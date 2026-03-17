@@ -11,6 +11,9 @@ export type Employee = {
   escala?: string
   vtDiario?: number
   vrDiario?: number
+  healthPlan?: string
+  healthPlanDiscountType?: 'Valor' | 'Percentual'
+  healthPlanDiscountValue?: number
   avatarSeed: number
   gender: 'male' | 'female'
 }

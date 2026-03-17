@@ -113,6 +113,20 @@ export function EmployeeProfile({
                 </p>
               </div>
               <div>
+                <p className="text-muted-foreground">Plano de Saúde</p>
+                <p className="font-medium">{employee.healthPlan || 'Não cadastrado'}</p>
+              </div>
+              {employee.healthPlan && employee.healthPlanDiscountValue !== undefined && (
+                <div>
+                  <p className="text-muted-foreground">Desconto do Plano</p>
+                  <p className="font-medium text-destructive">
+                    {employee.healthPlanDiscountType === 'Valor'
+                      ? `R$ ${employee.healthPlanDiscountValue.toFixed(2)}`
+                      : `${employee.healthPlanDiscountValue}%`}
+                  </p>
+                </div>
+              )}
+              <div>
                 <p className="text-muted-foreground">Escala</p>
                 <p className="font-medium">{employee.escala || 'Padrão'}</p>
               </div>
@@ -122,7 +136,6 @@ export function EmployeeProfile({
           <TabsContent value="ausencias" className="animate-fade-in text-center py-8">
             <p className="text-muted-foreground">Histórico de ausências do colaborador.</p>
           </TabsContent>
-
           <TabsContent value="documentos" className="animate-fade-in text-center py-8">
             <p className="text-muted-foreground">Cofre de documentos pessoais vazio.</p>
           </TabsContent>

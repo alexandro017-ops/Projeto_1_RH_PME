@@ -24383,6 +24383,9 @@ var initialEmployees = [
 		escala: "Seg a Sex (9h às 18h)",
 		vtDiario: 18.5,
 		vrDiario: 45,
+		healthPlan: "Amil 400",
+		healthPlanDiscountType: "Percentual",
+		healthPlanDiscountValue: 20,
 		avatarSeed: 1,
 		gender: "female"
 	},
@@ -24422,6 +24425,9 @@ var initialEmployees = [
 		hireDate: "2023-11-20",
 		vtDiario: 22,
 		vrDiario: 50,
+		healthPlan: "SulAmérica",
+		healthPlanDiscountType: "Valor",
+		healthPlanDiscountValue: 150,
 		avatarSeed: 4,
 		gender: "male"
 	}
@@ -24480,14 +24486,14 @@ var initialDocuments = [{
 var initialActivities = [
 	{
 		id: "1",
-		title: "Novo colaborador cadastrado",
+		title: "Novo colaborador",
 		description: "João Pedro foi adicionado ao time Financeiro.",
 		timestamp: "Há 2 horas",
 		icon: "user"
 	},
 	{
 		id: "2",
-		title: "Novo documento enviado",
+		title: "Novo documento",
 		description: "Código de Ética.pdf atualizado.",
 		timestamp: "Há 5 horas",
 		icon: "file"
@@ -24555,7 +24561,7 @@ function HrProvider({ children }) {
 		if (created > 0 || updated > 0) setActivities((prev) => [{
 			id: Math.random().toString(),
 			title: "Importação concluída",
-			description: `${created} criados e ${updated} atualizados via planilha.`,
+			description: `${created} criados e ${updated} atualizados.`,
 			timestamp: "Agora",
 			icon: "file"
 		}, ...prev]);
@@ -24573,7 +24579,7 @@ function HrProvider({ children }) {
 		setAbsences((prev) => [newAbs, ...prev]);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HrContext.Provider, {
-		"data-uid": "src/stores/useHrStore.tsx:243:5",
+		"data-uid": "src/stores/useHrStore.tsx:244:5",
 		"data-prohibitions": "[editContent]",
 		value: {
 			employees,
@@ -35886,6 +35892,17 @@ function cleanRegex(source) {
 	const end = source.endsWith("$") ? source.length - 1 : source.length;
 	return source.slice(start, end);
 }
+function floatSafeRemainder(val, step) {
+	const valDecCount = (val.toString().split(".")[1] || "").length;
+	const stepString = step.toString();
+	let stepDecCount = (stepString.split(".")[1] || "").length;
+	if (stepDecCount === 0 && /\d?e-\d?/.test(stepString)) {
+		const match = stepString.match(/\d?e-(\d?)/);
+		if (match?.[1]) stepDecCount = Number.parseInt(match[1]);
+	}
+	const decCount = valDecCount > stepDecCount ? valDecCount : stepDecCount;
+	return Number.parseInt(val.toFixed(decCount).replace(".", "")) % Number.parseInt(step.toFixed(decCount).replace(".", "")) / 10 ** decCount;
+}
 var EVALUATING = Symbol("evaluating");
 function defineLazy(object, key, getter) {
 	let value = void 0;
@@ -35987,7 +36004,13 @@ function optionalKeys(shape) {
 		return shape[k]._zod.optin === "optional" && shape[k]._zod.optout === "optional";
 	});
 }
-Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, -Number.MAX_VALUE, Number.MAX_VALUE;
+var NUMBER_FORMAT_RANGES = {
+	safeint: [Number.MIN_SAFE_INTEGER, Number.MAX_SAFE_INTEGER],
+	int32: [-2147483648, 2147483647],
+	uint32: [0, 4294967295],
+	float32: [-34028234663852886e22, 34028234663852886e22],
+	float64: [-Number.MAX_VALUE, Number.MAX_VALUE]
+};
 function pick(schema, mask) {
 	const currDef = schema._zod.def;
 	const checks = currDef.checks;
@@ -36359,6 +36382,8 @@ var string$1 = (params) => {
 	const regex = params ? `[\\s\\S]{${params?.minimum ?? 0},${params?.maximum ?? ""}}` : `[\\s\\S]*`;
 	return new RegExp(`^${regex}$`);
 };
+var integer = /^-?\d+$/;
+var number$4 = /^-?\d+(?:\.\d+)?$/;
 var lowercase = /^[^A-Z]*$/;
 var uppercase = /^[^a-z]*$/;
 //#endregion
@@ -36368,6 +36393,145 @@ var $ZodCheck = /* @__PURE__ */ $constructor("$ZodCheck", (inst, def) => {
 	inst._zod ?? (inst._zod = {});
 	inst._zod.def = def;
 	(_a = inst._zod).onattach ?? (_a.onattach = []);
+});
+var numericOriginMap = {
+	number: "number",
+	bigint: "bigint",
+	object: "date"
+};
+var $ZodCheckLessThan = /* @__PURE__ */ $constructor("$ZodCheckLessThan", (inst, def) => {
+	$ZodCheck.init(inst, def);
+	const origin = numericOriginMap[typeof def.value];
+	inst._zod.onattach.push((inst) => {
+		const bag = inst._zod.bag;
+		const curr = (def.inclusive ? bag.maximum : bag.exclusiveMaximum) ?? Number.POSITIVE_INFINITY;
+		if (def.value < curr) if (def.inclusive) bag.maximum = def.value;
+		else bag.exclusiveMaximum = def.value;
+	});
+	inst._zod.check = (payload) => {
+		if (def.inclusive ? payload.value <= def.value : payload.value < def.value) return;
+		payload.issues.push({
+			origin,
+			code: "too_big",
+			maximum: typeof def.value === "object" ? def.value.getTime() : def.value,
+			input: payload.value,
+			inclusive: def.inclusive,
+			inst,
+			continue: !def.abort
+		});
+	};
+});
+var $ZodCheckGreaterThan = /* @__PURE__ */ $constructor("$ZodCheckGreaterThan", (inst, def) => {
+	$ZodCheck.init(inst, def);
+	const origin = numericOriginMap[typeof def.value];
+	inst._zod.onattach.push((inst) => {
+		const bag = inst._zod.bag;
+		const curr = (def.inclusive ? bag.minimum : bag.exclusiveMinimum) ?? Number.NEGATIVE_INFINITY;
+		if (def.value > curr) if (def.inclusive) bag.minimum = def.value;
+		else bag.exclusiveMinimum = def.value;
+	});
+	inst._zod.check = (payload) => {
+		if (def.inclusive ? payload.value >= def.value : payload.value > def.value) return;
+		payload.issues.push({
+			origin,
+			code: "too_small",
+			minimum: typeof def.value === "object" ? def.value.getTime() : def.value,
+			input: payload.value,
+			inclusive: def.inclusive,
+			inst,
+			continue: !def.abort
+		});
+	};
+});
+var $ZodCheckMultipleOf = /* @__PURE__ */ $constructor("$ZodCheckMultipleOf", (inst, def) => {
+	$ZodCheck.init(inst, def);
+	inst._zod.onattach.push((inst) => {
+		var _a;
+		(_a = inst._zod.bag).multipleOf ?? (_a.multipleOf = def.value);
+	});
+	inst._zod.check = (payload) => {
+		if (typeof payload.value !== typeof def.value) throw new Error("Cannot mix number and bigint in multiple_of check.");
+		if (typeof payload.value === "bigint" ? payload.value % def.value === BigInt(0) : floatSafeRemainder(payload.value, def.value) === 0) return;
+		payload.issues.push({
+			origin: typeof payload.value,
+			code: "not_multiple_of",
+			divisor: def.value,
+			input: payload.value,
+			inst,
+			continue: !def.abort
+		});
+	};
+});
+var $ZodCheckNumberFormat = /* @__PURE__ */ $constructor("$ZodCheckNumberFormat", (inst, def) => {
+	$ZodCheck.init(inst, def);
+	def.format = def.format || "float64";
+	const isInt = def.format?.includes("int");
+	const origin = isInt ? "int" : "number";
+	const [minimum, maximum] = NUMBER_FORMAT_RANGES[def.format];
+	inst._zod.onattach.push((inst) => {
+		const bag = inst._zod.bag;
+		bag.format = def.format;
+		bag.minimum = minimum;
+		bag.maximum = maximum;
+		if (isInt) bag.pattern = integer;
+	});
+	inst._zod.check = (payload) => {
+		const input = payload.value;
+		if (isInt) {
+			if (!Number.isInteger(input)) {
+				payload.issues.push({
+					expected: origin,
+					format: def.format,
+					code: "invalid_type",
+					continue: false,
+					input,
+					inst
+				});
+				return;
+			}
+			if (!Number.isSafeInteger(input)) {
+				if (input > 0) payload.issues.push({
+					input,
+					code: "too_big",
+					maximum: Number.MAX_SAFE_INTEGER,
+					note: "Integers must be within the safe integer range.",
+					inst,
+					origin,
+					inclusive: true,
+					continue: !def.abort
+				});
+				else payload.issues.push({
+					input,
+					code: "too_small",
+					minimum: Number.MIN_SAFE_INTEGER,
+					note: "Integers must be within the safe integer range.",
+					inst,
+					origin,
+					inclusive: true,
+					continue: !def.abort
+				});
+				return;
+			}
+		}
+		if (input < minimum) payload.issues.push({
+			origin: "number",
+			input,
+			code: "too_small",
+			minimum,
+			inclusive: true,
+			inst,
+			continue: !def.abort
+		});
+		if (input > maximum) payload.issues.push({
+			origin: "number",
+			input,
+			code: "too_big",
+			maximum,
+			inclusive: true,
+			inst,
+			continue: !def.abort
+		});
+	};
 });
 var $ZodCheckMaxLength = /* @__PURE__ */ $constructor("$ZodCheckMaxLength", (inst, def) => {
 	var _a;
@@ -36969,6 +37133,30 @@ var $ZodJWT = /* @__PURE__ */ $constructor("$ZodJWT", (inst, def) => {
 			continue: !def.abort
 		});
 	};
+});
+var $ZodNumber = /* @__PURE__ */ $constructor("$ZodNumber", (inst, def) => {
+	$ZodType.init(inst, def);
+	inst._zod.pattern = inst._zod.bag.pattern ?? number$4;
+	inst._zod.parse = (payload, _ctx) => {
+		if (def.coerce) try {
+			payload.value = Number(payload.value);
+		} catch (_) {}
+		const input = payload.value;
+		if (typeof input === "number" && !Number.isNaN(input) && Number.isFinite(input)) return payload;
+		const received = typeof input === "number" ? Number.isNaN(input) ? "NaN" : !Number.isFinite(input) ? "Infinity" : void 0 : void 0;
+		payload.issues.push({
+			expected: "number",
+			code: "invalid_type",
+			input,
+			inst,
+			...received ? { received } : {}
+		});
+		return payload;
+	};
+});
+var $ZodNumberFormat = /* @__PURE__ */ $constructor("$ZodNumberFormat", (inst, def) => {
+	$ZodCheckNumberFormat.init(inst, def);
+	$ZodNumber.init(inst, def);
 });
 var $ZodUnknown = /* @__PURE__ */ $constructor("$ZodUnknown", (inst, def) => {
 	$ZodType.init(inst, def);
@@ -37932,6 +38120,25 @@ function _isoDuration(Class, params) {
 	});
 }
 /* @__NO_SIDE_EFFECTS__ */
+function _coercedNumber(Class, params) {
+	return new Class({
+		type: "number",
+		coerce: true,
+		checks: [],
+		...normalizeParams(params)
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _int(Class, params) {
+	return new Class({
+		type: "number",
+		check: "number_format",
+		abort: false,
+		format: "safeint",
+		...normalizeParams(params)
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
 function _unknown(Class) {
 	return new Class({ type: "unknown" });
 }
@@ -37940,6 +38147,50 @@ function _never(Class, params) {
 	return new Class({
 		type: "never",
 		...normalizeParams(params)
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _lt(value, params) {
+	return new $ZodCheckLessThan({
+		check: "less_than",
+		...normalizeParams(params),
+		value,
+		inclusive: false
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _lte(value, params) {
+	return new $ZodCheckLessThan({
+		check: "less_than",
+		...normalizeParams(params),
+		value,
+		inclusive: true
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _gt(value, params) {
+	return new $ZodCheckGreaterThan({
+		check: "greater_than",
+		...normalizeParams(params),
+		value,
+		inclusive: false
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _gte(value, params) {
+	return new $ZodCheckGreaterThan({
+		check: "greater_than",
+		...normalizeParams(params),
+		value,
+		inclusive: true
+	});
+}
+/* @__NO_SIDE_EFFECTS__ */
+function _multipleOf(value, params) {
+	return new $ZodCheckMultipleOf({
+		check: "multiple_of",
+		...normalizeParams(params),
+		value
 	});
 }
 /* @__NO_SIDE_EFFECTS__ */
@@ -38405,6 +38656,31 @@ var stringProcessor = (schema, ctx, _json, _params) => {
 		}))];
 	}
 };
+var numberProcessor = (schema, ctx, _json, _params) => {
+	const json = _json;
+	const { minimum, maximum, format, multipleOf, exclusiveMaximum, exclusiveMinimum } = schema._zod.bag;
+	if (typeof format === "string" && format.includes("int")) json.type = "integer";
+	else json.type = "number";
+	if (typeof exclusiveMinimum === "number") if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
+		json.minimum = exclusiveMinimum;
+		json.exclusiveMinimum = true;
+	} else json.exclusiveMinimum = exclusiveMinimum;
+	if (typeof minimum === "number") {
+		json.minimum = minimum;
+		if (typeof exclusiveMinimum === "number" && ctx.target !== "draft-04") if (exclusiveMinimum >= minimum) delete json.minimum;
+		else delete json.exclusiveMinimum;
+	}
+	if (typeof exclusiveMaximum === "number") if (ctx.target === "draft-04" || ctx.target === "openapi-3.0") {
+		json.maximum = exclusiveMaximum;
+		json.exclusiveMaximum = true;
+	} else json.exclusiveMaximum = exclusiveMaximum;
+	if (typeof maximum === "number") {
+		json.maximum = maximum;
+		if (typeof exclusiveMaximum === "number" && ctx.target !== "draft-04") if (exclusiveMaximum <= maximum) delete json.maximum;
+		else delete json.exclusiveMaximum;
+	}
+	if (typeof multipleOf === "number") json.multipleOf = multipleOf;
+};
 var neverProcessor = (_schema, _ctx, json, _params) => {
 	json.not = {};
 };
@@ -38844,6 +39120,39 @@ var ZodJWT = /* @__PURE__ */ $constructor("ZodJWT", (inst, def) => {
 	$ZodJWT.init(inst, def);
 	ZodStringFormat.init(inst, def);
 });
+var ZodNumber = /* @__PURE__ */ $constructor("ZodNumber", (inst, def) => {
+	$ZodNumber.init(inst, def);
+	ZodType.init(inst, def);
+	inst._zod.processJSONSchema = (ctx, json, params) => numberProcessor(inst, ctx, json, params);
+	inst.gt = (value, params) => inst.check(/* @__PURE__ */ _gt(value, params));
+	inst.gte = (value, params) => inst.check(/* @__PURE__ */ _gte(value, params));
+	inst.min = (value, params) => inst.check(/* @__PURE__ */ _gte(value, params));
+	inst.lt = (value, params) => inst.check(/* @__PURE__ */ _lt(value, params));
+	inst.lte = (value, params) => inst.check(/* @__PURE__ */ _lte(value, params));
+	inst.max = (value, params) => inst.check(/* @__PURE__ */ _lte(value, params));
+	inst.int = (params) => inst.check(int(params));
+	inst.safe = (params) => inst.check(int(params));
+	inst.positive = (params) => inst.check(/* @__PURE__ */ _gt(0, params));
+	inst.nonnegative = (params) => inst.check(/* @__PURE__ */ _gte(0, params));
+	inst.negative = (params) => inst.check(/* @__PURE__ */ _lt(0, params));
+	inst.nonpositive = (params) => inst.check(/* @__PURE__ */ _lte(0, params));
+	inst.multipleOf = (value, params) => inst.check(/* @__PURE__ */ _multipleOf(value, params));
+	inst.step = (value, params) => inst.check(/* @__PURE__ */ _multipleOf(value, params));
+	inst.finite = () => inst;
+	const bag = inst._zod.bag;
+	inst.minValue = Math.max(bag.minimum ?? Number.NEGATIVE_INFINITY, bag.exclusiveMinimum ?? Number.NEGATIVE_INFINITY) ?? null;
+	inst.maxValue = Math.min(bag.maximum ?? Number.POSITIVE_INFINITY, bag.exclusiveMaximum ?? Number.POSITIVE_INFINITY) ?? null;
+	inst.isInt = (bag.format ?? "").includes("int") || Number.isSafeInteger(bag.multipleOf ?? .5);
+	inst.isFinite = true;
+	inst.format = bag.format ?? null;
+});
+var ZodNumberFormat = /* @__PURE__ */ $constructor("ZodNumberFormat", (inst, def) => {
+	$ZodNumberFormat.init(inst, def);
+	ZodNumber.init(inst, def);
+});
+function int(params) {
+	return /* @__PURE__ */ _int(ZodNumberFormat, params);
+}
 var ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
 	$ZodUnknown.init(inst, def);
 	ZodType.init(inst, def);
@@ -39145,6 +39454,11 @@ function refine(fn, _params = {}) {
 }
 function superRefine(fn) {
 	return /* @__PURE__ */ _superRefine(fn);
+}
+//#endregion
+//#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/zod@4.3.6/node_modules/zod/v4/classic/coerce.js
+function number$3(params) {
+	return /* @__PURE__ */ _coercedNumber(ZodNumber, params);
 }
 //#endregion
 //#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/react-hook-form@7.71.2_react@19.2.4/node_modules/react-hook-form/dist/index.esm.mjs
@@ -42448,31 +42762,114 @@ var SelectSeparator = import_react.forwardRef(({ className, ...props }, ref) => 
 SelectSeparator.displayName = Separator.displayName;
 //#endregion
 //#region src/pages/employees/EmployeeForm.tsx
-var employeeSchema = object({
-	matricula: string().min(1, "Matrícula é obrigatória"),
-	name: string().min(2, "Nome deve ter pelo menos 2 caracteres"),
+var schema = object({
+	matricula: string().min(1, "Matrícula obrigatória"),
+	name: string().min(2, "Nome inválido"),
 	cpf: string().min(11, "CPF inválido"),
 	department: string().min(1, "Selecione um departamento"),
-	role: string().min(2, "Cargo é obrigatório"),
+	role: string().min(2, "Cargo obrigatório"),
 	status: _enum(["Ativo", "Inativo"]),
-	hireDate: string().min(1, "Data de admissão é obrigatória")
+	hireDate: string().min(1, "Data obrigatória"),
+	vtDiario: number$3().optional(),
+	vrDiario: number$3().optional(),
+	healthPlan: string().optional(),
+	healthPlanDiscountType: _enum(["Valor", "Percentual"]).optional(),
+	healthPlanDiscountValue: number$3().optional()
+});
+var InputField = ({ form, name, label, type = "text", ...props }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
+	"data-uid": "src/pages/employees/EmployeeForm.tsx:50:3",
+	"data-prohibitions": "[editContent]",
+	control: form.control,
+	name,
+	render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:54:7",
+		"data-prohibitions": "[editContent]",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:55:9",
+				"data-prohibitions": "[editContent]",
+				children: label
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:56:9",
+				"data-prohibitions": "[]",
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:57:11",
+					"data-prohibitions": "[editContent]",
+					type,
+					...field,
+					value: field.value ?? "",
+					...props
+				})
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:59:9",
+				"data-prohibitions": "[editContent]"
+			})
+		]
+	})
+});
+var SelectField = ({ form, name, label, options }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
+	"data-uid": "src/pages/employees/EmployeeForm.tsx:66:3",
+	"data-prohibitions": "[editContent]",
+	control: form.control,
+	name,
+	render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:70:7",
+		"data-prohibitions": "[editContent]",
+		children: [
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:71:9",
+				"data-prohibitions": "[editContent]",
+				children: label
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:72:9",
+				"data-prohibitions": "[editContent]",
+				onValueChange: field.onChange,
+				defaultValue: field.value,
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:73:11",
+					"data-prohibitions": "[]",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectTrigger, {
+						"data-uid": "src/pages/employees/EmployeeForm.tsx:74:13",
+						"data-prohibitions": "[]",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectValue, {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:75:15",
+							"data-prohibitions": "[editContent]",
+							placeholder: "Selecione"
+						})
+					})
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContent, {
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:78:11",
+					"data-prohibitions": "[editContent]",
+					children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
+						"data-uid": "src/pages/employees/EmployeeForm.tsx:80:15",
+						"data-prohibitions": "[editContent]",
+						value: o.value,
+						children: o.label
+					}, o.value))
+				})]
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:86:9",
+				"data-prohibitions": "[editContent]"
+			})
+		]
+	})
 });
 function EmployeeForm() {
 	const [open, setOpen] = (0, import_react.useState)(false);
 	const { addEmployee } = useHrStore();
 	const { toast } = useToast();
 	const form = useForm({
-		resolver: a$1(employeeSchema),
+		resolver: a$1(schema),
 		defaultValues: {
-			matricula: "",
 			status: "Ativo",
-			name: "",
-			cpf: "",
-			department: "",
-			role: "",
-			hireDate: ""
+			healthPlanDiscountType: "Valor"
 		}
 	});
+	const discountType = form.watch("healthPlanDiscountType");
 	function onSubmit(values) {
 		addEmployee(values);
 		setOpen(false);
@@ -42483,294 +42880,195 @@ function EmployeeForm() {
 		});
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Dialog, {
-		"data-uid": "src/pages/employees/EmployeeForm.tsx:70:5",
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:112:5",
 		"data-prohibitions": "[]",
 		open,
 		onOpenChange: setOpen,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTrigger, {
-			"data-uid": "src/pages/employees/EmployeeForm.tsx:71:7",
+			"data-uid": "src/pages/employees/EmployeeForm.tsx:113:7",
 			"data-prohibitions": "[]",
 			asChild: true,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button$1, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:72:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:114:9",
 				"data-prohibitions": "[]",
 				className: "bg-primary hover:bg-primary/90",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CirclePlus, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:73:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:115:11",
 					"data-prohibitions": "[editContent]",
 					className: "mr-2 h-4 w-4"
 				}), " Cadastrar Colaborador"]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogContent, {
-			"data-uid": "src/pages/employees/EmployeeForm.tsx:76:7",
+			"data-uid": "src/pages/employees/EmployeeForm.tsx:118:7",
 			"data-prohibitions": "[]",
-			className: "sm:max-w-[500px]",
+			className: "sm:max-w-[600px] max-h-[90vh] overflow-y-auto",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogHeader, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:77:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:119:9",
 				"data-prohibitions": "[]",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTitle, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:78:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:120:11",
 					"data-prohibitions": "[]",
 					children: "Novo Colaborador"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogDescription, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:79:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:121:11",
 					"data-prohibitions": "[]",
 					children: "Preencha os dados do novo membro da equipe."
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Form, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:81:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:123:9",
 				"data-prohibitions": "[]",
 				...form,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:82:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:124:11",
 					"data-prohibitions": "[]",
 					onSubmit: form.handleSubmit(onSubmit),
-					className: "space-y-4 py-4",
+					className: "space-y-4",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:83:13",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:125:13",
 							"data-prohibitions": "[editContent]",
-							control: form.control,
+							form,
 							name: "name",
-							render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:87:17",
-								"data-prohibitions": "[]",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:88:19",
-										"data-prohibitions": "[]",
-										children: "Nome Completo"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:89:19",
-										"data-prohibitions": "[]",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:90:21",
-											"data-prohibitions": "[editContent]",
-											placeholder: "João da Silva",
-											...field
-										})
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:92:19",
-										"data-prohibitions": "[editContent]"
-									})
-								]
-							})
+							label: "Nome Completo",
+							placeholder: "João da Silva"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:96:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:126:13",
 							"data-prohibitions": "[]",
 							className: "grid grid-cols-2 gap-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:97:15",
-								"data-prohibitions": "[editContent]",
-								control: form.control,
-								name: "matricula",
-								render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:101:19",
-									"data-prohibitions": "[]",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:102:21",
-											"data-prohibitions": "[]",
-											children: "Matrícula"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:103:21",
-											"data-prohibitions": "[]",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-												"data-uid": "src/pages/employees/EmployeeForm.tsx:104:23",
-												"data-prohibitions": "[editContent]",
-												placeholder: "EMP-001",
-												...field
-											})
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:106:21",
-											"data-prohibitions": "[editContent]"
-										})
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:127:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "matricula",
+									label: "Matrícula",
+									placeholder: "EMP-001"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:128:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "cpf",
+									label: "CPF",
+									placeholder: "000.000.000-00"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:129:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "hireDate",
+									label: "Data Admissão",
+									type: "date"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:130:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "department",
+									label: "Departamento",
+									options: [
+										{
+											value: "Tecnologia",
+											label: "Tecnologia"
+										},
+										{
+											value: "Recursos Humanos",
+											label: "RH"
+										},
+										{
+											value: "Vendas",
+											label: "Vendas"
+										},
+										{
+											value: "Financeiro",
+											label: "Financeiro"
+										},
+										{
+											value: "Marketing",
+											label: "Marketing"
+										}
 									]
 								})
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:110:15",
-								"data-prohibitions": "[editContent]",
-								control: form.control,
-								name: "cpf",
-								render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:114:19",
-									"data-prohibitions": "[]",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:115:21",
-											"data-prohibitions": "[]",
-											children: "CPF"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:116:21",
-											"data-prohibitions": "[]",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-												"data-uid": "src/pages/employees/EmployeeForm.tsx:117:23",
-												"data-prohibitions": "[editContent]",
-												placeholder: "000.000.000-00",
-												...field
-											})
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:119:21",
-											"data-prohibitions": "[editContent]"
-										})
-									]
-								})
-							})]
+							]
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:124:13",
-							"data-prohibitions": "[]",
-							className: "grid grid-cols-2 gap-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:125:15",
-								"data-prohibitions": "[editContent]",
-								control: form.control,
-								name: "hireDate",
-								render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:129:19",
-									"data-prohibitions": "[]",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:130:21",
-											"data-prohibitions": "[]",
-											children: "Data Admissão"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:131:21",
-											"data-prohibitions": "[]",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-												"data-uid": "src/pages/employees/EmployeeForm.tsx:132:23",
-												"data-prohibitions": "[editContent]",
-												type: "date",
-												...field
-											})
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:134:21",
-											"data-prohibitions": "[editContent]"
-										})
-									]
-								})
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:138:15",
-								"data-prohibitions": "[editContent]",
-								control: form.control,
-								name: "department",
-								render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:142:19",
-									"data-prohibitions": "[]",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:143:21",
-											"data-prohibitions": "[]",
-											children: "Departamento"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:144:21",
-											"data-prohibitions": "[]",
-											onValueChange: field.onChange,
-											defaultValue: field.value,
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-												"data-uid": "src/pages/employees/EmployeeForm.tsx:145:23",
-												"data-prohibitions": "[]",
-												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectTrigger, {
-													"data-uid": "src/pages/employees/EmployeeForm.tsx:146:25",
-													"data-prohibitions": "[]",
-													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectValue, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:147:27",
-														"data-prohibitions": "[editContent]",
-														placeholder: "Selecione"
-													})
-												})
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(SelectContent, {
-												"data-uid": "src/pages/employees/EmployeeForm.tsx:150:23",
-												"data-prohibitions": "[]",
-												children: [
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:151:25",
-														"data-prohibitions": "[]",
-														value: "Tecnologia",
-														children: "Tecnologia"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:152:25",
-														"data-prohibitions": "[]",
-														value: "Recursos Humanos",
-														children: "RH"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:153:25",
-														"data-prohibitions": "[]",
-														value: "Vendas",
-														children: "Vendas"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:154:25",
-														"data-prohibitions": "[]",
-														value: "Financeiro",
-														children: "Financeiro"
-													}),
-													/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-														"data-uid": "src/pages/employees/EmployeeForm.tsx:155:25",
-														"data-prohibitions": "[]",
-														value: "Marketing",
-														children: "Marketing"
-													})
-												]
-											})]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:158:21",
-											"data-prohibitions": "[editContent]"
-										})
-									]
-								})
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:163:13",
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:143:13",
 							"data-prohibitions": "[editContent]",
-							control: form.control,
+							form,
 							name: "role",
-							render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:167:17",
-								"data-prohibitions": "[]",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:168:19",
-										"data-prohibitions": "[]",
-										children: "Cargo"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:169:19",
-										"data-prohibitions": "[]",
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-											"data-uid": "src/pages/employees/EmployeeForm.tsx:170:21",
-											"data-prohibitions": "[editContent]",
-											placeholder: "Analista",
-											...field
-										})
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-										"data-uid": "src/pages/employees/EmployeeForm.tsx:172:19",
-										"data-prohibitions": "[editContent]"
-									})
-								]
-							})
+							label: "Cargo",
+							placeholder: "Analista"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:145:13",
+							"data-prohibitions": "[]",
+							className: "font-semibold text-sm mt-4 border-b pb-2",
+							children: "Benefícios"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:146:13",
+							"data-prohibitions": "[]",
+							className: "grid grid-cols-2 gap-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:147:15",
+								"data-prohibitions": "[editContent]",
+								form,
+								name: "vtDiario",
+								label: "VT Diário (R$)",
+								type: "number",
+								step: "0.01"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:154:15",
+								"data-prohibitions": "[editContent]",
+								form,
+								name: "vrDiario",
+								label: "VR Diário (R$)",
+								type: "number",
+								step: "0.01"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:162:13",
+							"data-prohibitions": "[editContent]",
+							form,
+							name: "healthPlan",
+							label: "Plano de Saúde",
+							placeholder: "Ex: SulAmérica"
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:168:13",
+							"data-prohibitions": "[]",
+							className: "grid grid-cols-2 gap-4",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:169:15",
+								"data-prohibitions": "[editContent]",
+								form,
+								name: "healthPlanDiscountType",
+								label: "Tipo de Desconto",
+								options: [{
+									value: "Valor",
+									label: "Fixo (R$)"
+								}, {
+									value: "Percentual",
+									label: "Percentual (%)"
+								}]
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:178:15",
+								"data-prohibitions": "[editContent]",
+								form,
+								name: "healthPlanDiscountValue",
+								label: `Desconto (${discountType === "Valor" ? "R$" : "%"})`,
+								type: "number",
+								step: "0.01"
+							})]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:176:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:186:13",
 							"data-prohibitions": "[]",
 							className: "flex justify-end pt-4",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:177:15",
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:187:15",
 								"data-prohibitions": "[]",
 								type: "submit",
 								children: "Salvar Cadastro"
@@ -43218,9 +43516,39 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 											"data-uid": "src/pages/employees/EmployeeProfile.tsx:116:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
-											children: "Escala"
+											children: "Plano de Saúde"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
 											"data-uid": "src/pages/employees/EmployeeProfile.tsx:117:17",
+											"data-prohibitions": "[editContent]",
+											className: "font-medium",
+											children: employee.healthPlan || "Não cadastrado"
+										})]
+									}),
+									employee.healthPlan && employee.healthPlanDiscountValue !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:120:17",
+										"data-prohibitions": "[editContent]",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:121:19",
+											"data-prohibitions": "[]",
+											className: "text-muted-foreground",
+											children: "Desconto do Plano"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:122:19",
+											"data-prohibitions": "[editContent]",
+											className: "font-medium text-destructive",
+											children: employee.healthPlanDiscountType === "Valor" ? `R$ ${employee.healthPlanDiscountValue.toFixed(2)}` : `${employee.healthPlanDiscountValue}%`
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:129:15",
+										"data-prohibitions": "[editContent]",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:130:17",
+											"data-prohibitions": "[]",
+											className: "text-muted-foreground",
+											children: "Escala"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:131:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.escala || "Padrão"
@@ -43231,24 +43559,24 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:122:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:136:11",
 						"data-prohibitions": "[]",
 						value: "ausencias",
 						className: "animate-fade-in text-center py-8",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							"data-uid": "src/pages/employees/EmployeeProfile.tsx:123:13",
+							"data-uid": "src/pages/employees/EmployeeProfile.tsx:137:13",
 							"data-prohibitions": "[]",
 							className: "text-muted-foreground",
 							children: "Histórico de ausências do colaborador."
 						})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:126:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:139:11",
 						"data-prohibitions": "[]",
 						value: "documentos",
 						className: "animate-fade-in text-center py-8",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							"data-uid": "src/pages/employees/EmployeeProfile.tsx:127:13",
+							"data-uid": "src/pages/employees/EmployeeProfile.tsx:140:13",
 							"data-prohibitions": "[]",
 							className: "text-muted-foreground",
 							children: "Cofre de documentos pessoais vazio."
@@ -43407,40 +43735,32 @@ function EmployeeImportModal() {
 	const validateFile = (selectedFile) => {
 		setError(null);
 		if (![".xlsx", ".xls"].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))) {
-			setError("Formato de arquivo inválido. Por favor, envie uma planilha Excel (.xlsx ou .xls).");
+			setError("Formato inválido. Envie uma planilha Excel (.xlsx ou .xls).");
 			return false;
 		}
 		return true;
 	};
 	const handleFileSelect = (e) => {
-		const selectedFile = e.target.files?.[0];
-		if (selectedFile && validateFile(selectedFile)) setFile(selectedFile);
+		const f = e.target.files?.[0];
+		if (f && validateFile(f)) setFile(f);
 	};
 	const handleDrop = (e) => {
 		e.preventDefault();
 		setIsDragging(false);
-		const droppedFile = e.dataTransfer.files?.[0];
-		if (droppedFile && validateFile(droppedFile)) setFile(droppedFile);
+		const f = e.dataTransfer.files?.[0];
+		if (f && validateFile(f)) setFile(f);
 	};
 	const simulateImport = () => {
 		if (!file) return;
 		setIsUploading(true);
 		setProgress(0);
 		setError(null);
-		const isErrorFile = file.name.toLowerCase().includes("erro");
-		const interval = setInterval(() => {
-			setProgress((prev) => {
-				if (prev >= 100) {
-					clearInterval(interval);
-					return 100;
-				}
-				return prev + 15;
-			});
-		}, 300);
+		const isError = file.name.toLowerCase().includes("erro");
+		const interval = setInterval(() => setProgress((p) => p >= 100 ? 100 : p + 15), 300);
 		setTimeout(() => {
 			clearInterval(interval);
-			if (isErrorFile) {
-				setError("A planilha contém erros na linha 4: O campo obrigatório \"Nome\" está vazio.");
+			if (isError) {
+				setError("A planilha contém erros: O campo obrigatório \"Nome\" está vazio.");
 				setIsUploading(false);
 				setProgress(0);
 				return;
@@ -43451,8 +43771,11 @@ function EmployeeImportModal() {
 				cpf: "123.456.789-00",
 				department: "Tecnologia",
 				hireDate: "2023-01-15",
-				vtDiario: 22.5,
-				vrDiario: 55
+				vtDiario: 25.5,
+				vrDiario: 65,
+				healthPlan: "Amil 400",
+				healthPlanDiscountType: "Percentual",
+				healthPlanDiscountValue: 15
 			}, {
 				matricula: "EMP-005",
 				name: "Fernanda Oliveira",
@@ -43462,55 +43785,59 @@ function EmployeeImportModal() {
 				role: "Designer Senior",
 				escala: "Híbrido",
 				vtDiario: 0,
-				vrDiario: 45
+				vrDiario: 45,
+				healthPlan: "SulAmérica",
+				healthPlanDiscountType: "Valor",
+				healthPlanDiscountValue: 150
 			}]);
 			setIsUploading(false);
 			setOpen(false);
 			toast({
 				title: "Importação concluída",
-				description: `${created} registros criados e ${updated} atualizados com sucesso.`
+				description: `${created} registros criados e ${updated} atualizados.`
 			});
 		}, 2500);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Dialog, {
-		"data-uid": "src/pages/employees/EmployeeImportModal.tsx:137:5",
+		"data-uid": "src/pages/employees/EmployeeImportModal.tsx:122:5",
 		"data-prohibitions": "[editContent]",
 		open,
 		onOpenChange: handleOpenChange,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTrigger, {
-			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:138:7",
+			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:123:7",
 			"data-prohibitions": "[]",
 			asChild: true,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button$1, {
-				"data-uid": "src/pages/employees/EmployeeImportModal.tsx:139:9",
+				"data-uid": "src/pages/employees/EmployeeImportModal.tsx:124:9",
 				"data-prohibitions": "[]",
 				variant: "outline",
 				className: "gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:140:11",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:125:11",
 					"data-prohibitions": "[editContent]",
 					className: "h-4 w-4"
 				}), " Importar Planilha"]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogContent, {
-			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:143:7",
+			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:128:7",
 			"data-prohibitions": "[editContent]",
 			className: "sm:max-w-[500px]",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogHeader, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:144:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:129:9",
 					"data-prohibitions": "[]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTitle, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:145:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:130:11",
 						"data-prohibitions": "[]",
 						children: "Importar Colaboradores"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogDescription, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:146:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:131:11",
 						"data-prohibitions": "[]",
 						children: [
-							"Faça upload de uma planilha Excel (.xlsx, .xls) para cadastrar ou atualizar colaboradores em lote. A ",
+							"Faça upload de uma planilha Excel (.xlsx, .xls) para cadastrar ou atualizar colaboradores, incluindo os benefícios (VT, VR, Plano de Saúde). A",
+							" ",
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:148:38",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:134:13",
 								"data-prohibitions": "[]",
 								children: "Matrícula"
 							}),
@@ -43519,11 +43846,11 @@ function EmployeeImportModal() {
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:152:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:138:9",
 					"data-prohibitions": "[editContent]",
 					className: "py-4",
 					children: [!file ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:154:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:140:13",
 						"data-prohibitions": "[editContent]",
 						className: cn$1("border-2 border-dashed rounded-lg p-10 flex flex-col items-center justify-center gap-4 transition-colors cursor-pointer", isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:bg-muted/50"),
 						onDragOver: (e) => {
@@ -43535,33 +43862,33 @@ function EmployeeImportModal() {
 						onClick: () => fileInputRef.current?.click(),
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:169:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:155:15",
 								"data-prohibitions": "[]",
 								className: "rounded-full bg-muted p-3",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:170:17",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:156:17",
 									"data-prohibitions": "[editContent]",
 									className: "h-6 w-6 text-muted-foreground"
 								})
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:172:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:158:15",
 								"data-prohibitions": "[]",
 								className: "text-center",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:173:17",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:159:17",
 									"data-prohibitions": "[]",
 									className: "text-sm font-medium",
 									children: "Clique para selecionar ou arraste o arquivo"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:174:17",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:160:17",
 									"data-prohibitions": "[]",
 									className: "text-xs text-muted-foreground mt-1",
 									children: "Suporta apenas arquivos .xlsx e .xls"
 								})]
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:178:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:164:15",
 								"data-prohibitions": "[editContent]",
 								type: "file",
 								ref: fileInputRef,
@@ -43571,90 +43898,90 @@ function EmployeeImportModal() {
 							})
 						]
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:187:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:173:13",
 						"data-prohibitions": "[editContent]",
 						className: "space-y-4",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:188:15",
+							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:174:15",
 							"data-prohibitions": "[editContent]",
 							className: "flex items-center justify-between p-4 border rounded-lg bg-muted/30",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:189:17",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:175:17",
 								"data-prohibitions": "[editContent]",
 								className: "flex items-center gap-3 overflow-hidden",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:190:19",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:176:19",
 									"data-prohibitions": "[editContent]",
 									className: "h-8 w-8 text-primary shrink-0"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:191:19",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:177:19",
 									"data-prohibitions": "[editContent]",
 									className: "overflow-hidden",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:192:21",
+										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:178:21",
 										"data-prohibitions": "[editContent]",
 										className: "text-sm font-medium truncate",
 										children: file.name
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:193:21",
+										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:179:21",
 										"data-prohibitions": "[editContent]",
 										className: "text-xs text-muted-foreground",
 										children: [(file.size / 1024).toFixed(1), " KB"]
 									})]
 								})]
 							}), !isUploading && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:199:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:185:19",
 								"data-prohibitions": "[]",
 								variant: "ghost",
 								size: "icon",
 								onClick: () => setFile(null),
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:200:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:186:21",
 									"data-prohibitions": "[editContent]",
 									className: "h-4 w-4"
 								})
 							})]
 						}), isUploading && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:206:17",
+							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:191:17",
 							"data-prohibitions": "[editContent]",
 							className: "space-y-2",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:207:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:192:19",
 								"data-prohibitions": "[editContent]",
 								className: "flex justify-between text-xs",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:208:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:193:21",
 									"data-prohibitions": "[]",
 									children: "Processando dados..."
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:209:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:194:21",
 									"data-prohibitions": "[editContent]",
 									children: [progress, "%"]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Progress, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:211:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:196:19",
 								"data-prohibitions": "[editContent]",
 								value: progress
 							})]
 						})]
 					}), error && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Alert, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:218:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:203:13",
 						"data-prohibitions": "[editContent]",
 						variant: "destructive",
 						className: "mt-4",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:219:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:204:15",
 								"data-prohibitions": "[editContent]",
 								className: "h-4 w-4"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertTitle, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:220:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:205:15",
 								"data-prohibitions": "[]",
-								children: "Erro na validação"
+								children: "Erro"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDescription, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:221:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:206:15",
 								"data-prohibitions": "[editContent]",
 								children: error
 							})
@@ -43662,17 +43989,17 @@ function EmployeeImportModal() {
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogFooter, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:226:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:211:9",
 					"data-prohibitions": "[editContent]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:227:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:212:11",
 						"data-prohibitions": "[]",
 						variant: "outline",
 						onClick: () => setOpen(false),
 						disabled: isUploading,
 						children: "Cancelar"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:230:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:215:11",
 						"data-prohibitions": "[editContent]",
 						onClick: simulateImport,
 						disabled: !file || isUploading,
@@ -69194,4 +69521,4 @@ var App = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BrowserRouter, {
 }));
 //#endregion
 
-//# sourceMappingURL=index-CSnww1Bw.js.map
+//# sourceMappingURL=index-3dtl908A.js.map

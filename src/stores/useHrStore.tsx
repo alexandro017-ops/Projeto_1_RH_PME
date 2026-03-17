@@ -25,6 +25,9 @@ const initialEmployees: Employee[] = [
     escala: 'Seg a Sex (9h às 18h)',
     vtDiario: 18.5,
     vrDiario: 45.0,
+    healthPlan: 'Amil 400',
+    healthPlanDiscountType: 'Percentual',
+    healthPlanDiscountValue: 20,
     avatarSeed: 1,
     gender: 'female',
   },
@@ -64,6 +67,9 @@ const initialEmployees: Employee[] = [
     hireDate: '2023-11-20',
     vtDiario: 22.0,
     vrDiario: 50.0,
+    healthPlan: 'SulAmérica',
+    healthPlanDiscountType: 'Valor',
+    healthPlanDiscountValue: 150.0,
     avatarSeed: 4,
     gender: 'male',
   },
@@ -132,14 +138,14 @@ const initialDocuments: Document[] = [
 const initialActivities: Activity[] = [
   {
     id: '1',
-    title: 'Novo colaborador cadastrado',
+    title: 'Novo colaborador',
     description: 'João Pedro foi adicionado ao time Financeiro.',
     timestamp: 'Há 2 horas',
     icon: 'user',
   },
   {
     id: '2',
-    title: 'Novo documento enviado',
+    title: 'Novo documento',
     description: 'Código de Ética.pdf atualizado.',
     timestamp: 'Há 5 horas',
     icon: 'file',
@@ -188,17 +194,14 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
     setEmployees((prev) => {
       const newEmployees = [...prev]
-
       importedData.forEach((data) => {
         if (!data.matricula) return
-
         const index = newEmployees.findIndex((e) => e.matricula === data.matricula)
         if (index >= 0) {
           newEmployees[index] = { ...newEmployees[index], ...data } as Employee
           updated++
         } else {
           if (!data.name || !data.department || !data.cpf || !data.hireDate) return
-
           newEmployees.push({
             ...data,
             id: Math.random().toString(36).substr(2, 9),
@@ -210,7 +213,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
           created++
         }
       })
-
       return newEmployees
     })
 
@@ -219,14 +221,13 @@ export function HrProvider({ children }: { children: ReactNode }) {
         {
           id: Math.random().toString(),
           title: 'Importação concluída',
-          description: `${created} criados e ${updated} atualizados via planilha.`,
+          description: `${created} criados e ${updated} atualizados.`,
           timestamp: 'Agora',
           icon: 'file',
         },
         ...prev,
       ])
     }
-
     return { created, updated }
   }
 

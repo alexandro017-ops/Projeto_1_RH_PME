@@ -1045,6 +1045,10 @@ section[aria-label='Notifications alt+T'] {
   max-height: 300px;
 }
 
+.max-h-\[90vh\]{
+  max-height: 90vh;
+}
+
 .max-h-\[var\(--radix-dropdown-menu-content-available-height\)\]{
   max-height: var(--radix-dropdown-menu-content-available-height);
 }
@@ -3468,6 +3472,10 @@ section[aria-label='Notifications alt+T'] {
 
   .sm\:max-w-\[500px\]{
     max-width: 500px;
+  }
+
+  .sm\:max-w-\[600px\]{
+    max-width: 600px;
   }
 
   .sm\:max-w-sm{

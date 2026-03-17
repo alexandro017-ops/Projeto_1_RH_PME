@@ -34,7 +34,6 @@ export function EmployeeImportModal() {
     setProgress(0)
     setError(null)
   }
-
   const handleOpenChange = (o: boolean) => {
     setOpen(o)
     if (!o) resetState()
@@ -42,74 +41,59 @@ export function EmployeeImportModal() {
 
   const validateFile = (selectedFile: File) => {
     setError(null)
-    const validExtensions = ['.xlsx', '.xls']
-    const isValid = validExtensions.some((ext) => selectedFile.name.toLowerCase().endsWith(ext))
-
-    if (!isValid) {
-      setError('Formato de arquivo inválido. Por favor, envie uma planilha Excel (.xlsx ou .xls).')
+    const valid = ['.xlsx', '.xls'].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))
+    if (!valid) {
+      setError('Formato inválido. Envie uma planilha Excel (.xlsx ou .xls).')
       return false
     }
     return true
   }
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const selectedFile = e.target.files?.[0]
-    if (selectedFile && validateFile(selectedFile)) {
-      setFile(selectedFile)
-    }
+    const f = e.target.files?.[0]
+    if (f && validateFile(f)) setFile(f)
   }
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault()
     setIsDragging(false)
-    const droppedFile = e.dataTransfer.files?.[0]
-    if (droppedFile && validateFile(droppedFile)) {
-      setFile(droppedFile)
-    }
+    const f = e.dataTransfer.files?.[0]
+    if (f && validateFile(f)) setFile(f)
   }
 
   const simulateImport = () => {
     if (!file) return
-
     setIsUploading(true)
     setProgress(0)
     setError(null)
 
-    const isErrorFile = file.name.toLowerCase().includes('erro')
-
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 100) {
-          clearInterval(interval)
-          return 100
-        }
-        return prev + 15
-      })
-    }, 300)
+    const isError = file.name.toLowerCase().includes('erro')
+    const interval = setInterval(() => setProgress((p) => (p >= 100 ? 100 : p + 15)), 300)
 
     setTimeout(() => {
       clearInterval(interval)
-
-      if (isErrorFile) {
-        setError('A planilha contém erros na linha 4: O campo obrigatório "Nome" está vazio.')
+      if (isError) {
+        setError('A planilha contém erros: O campo obrigatório "Nome" está vazio.')
         setIsUploading(false)
         setProgress(0)
         return
       }
 
-      // Mock parsed data to fulfill the User Story
       const mockData = [
         {
-          matricula: 'EMP-001', // Existing -> Update
+          matricula: 'EMP-001',
           name: 'Ana Silva',
           cpf: '123.456.789-00',
           department: 'Tecnologia',
           hireDate: '2023-01-15',
-          vtDiario: 22.5,
-          vrDiario: 55.0,
+          vtDiario: 25.5,
+          vrDiario: 65.0,
+          healthPlan: 'Amil 400',
+          healthPlanDiscountType: 'Percentual' as const,
+          healthPlanDiscountValue: 15,
         },
         {
-          matricula: 'EMP-005', // New -> Create
+          matricula: 'EMP-005',
           name: 'Fernanda Oliveira',
           cpf: '444.555.666-77',
           department: 'Marketing',
@@ -118,17 +102,18 @@ export function EmployeeImportModal() {
           escala: 'Híbrido',
           vtDiario: 0,
           vrDiario: 45.0,
+          healthPlan: 'SulAmérica',
+          healthPlanDiscountType: 'Valor' as const,
+          healthPlanDiscountValue: 150.0,
         },
       ]
 
       const { created, updated } = importEmployees(mockData)
-
       setIsUploading(false)
       setOpen(false)
-
       toast({
         title: 'Importação concluída',
-        description: `${created} registros criados e ${updated} atualizados com sucesso.`,
+        description: `${created} registros criados e ${updated} atualizados.`,
       })
     }, 2500)
   }
@@ -145,7 +130,8 @@ export function EmployeeImportModal() {
           <DialogTitle>Importar Colaboradores</DialogTitle>
           <DialogDescription>
             Faça upload de uma planilha Excel (.xlsx, .xls) para cadastrar ou atualizar
-            colaboradores em lote. A <strong>Matrícula</strong> será usada como identificador único.
+            colaboradores, incluindo os benefícios (VT, VR, Plano de Saúde). A{' '}
+            <strong>Matrícula</strong> será usada como identificador único.
           </DialogDescription>
         </DialogHeader>
 
@@ -201,7 +187,6 @@ export function EmployeeImportModal() {
                   </Button>
                 )}
               </div>
-
               {isUploading && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
@@ -217,7 +202,7 @@ export function EmployeeImportModal() {
           {error && (
             <Alert variant="destructive" className="mt-4">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Erro na validação</AlertTitle>
+              <AlertTitle>Erro</AlertTitle>
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
