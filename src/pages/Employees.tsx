@@ -16,6 +16,7 @@ import useHrStore from '@/stores/useHrStore'
 import { Employee } from '@/lib/types'
 import { EmployeeForm } from './employees/EmployeeForm'
 import { EmployeeProfile } from './employees/EmployeeProfile'
+import { EmployeeImportModal } from './employees/EmployeeImportModal'
 
 export default function Employees() {
   const { employees } = useHrStore()
@@ -25,7 +26,8 @@ export default function Employees() {
   const filtered = employees.filter(
     (e) =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.department.toLowerCase().includes(searchTerm.toLowerCase()),
+      e.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.matricula.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
   return (
@@ -35,7 +37,10 @@ export default function Employees() {
           <h1 className="text-2xl font-bold tracking-tight">Colaboradores</h1>
           <p className="text-muted-foreground">Gerencie o time e os dados da sua equipe.</p>
         </div>
-        <EmployeeForm />
+        <div className="flex items-center gap-2">
+          <EmployeeImportModal />
+          <EmployeeForm />
+        </div>
       </div>
 
       <Card className="shadow-sm">
@@ -44,7 +49,7 @@ export default function Employees() {
             <div className="relative max-w-sm">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
-                placeholder="Buscar por nome ou departamento..."
+                placeholder="Buscar por nome, matrícula ou departamento..."
                 className="pl-9"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -54,7 +59,8 @@ export default function Employees() {
           <Table>
             <TableHeader>
               <TableRow className="bg-muted/50">
-                <TableHead>Nome</TableHead>
+                <TableHead>Colaborador</TableHead>
+                <TableHead>Matrícula</TableHead>
                 <TableHead>Departamento</TableHead>
                 <TableHead>Cargo</TableHead>
                 <TableHead>Status</TableHead>
@@ -63,7 +69,7 @@ export default function Employees() {
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
                     Nenhum colaborador encontrado.
                   </TableCell>
                 </TableRow>
@@ -83,6 +89,7 @@ export default function Employees() {
                       </Avatar>
                       <span className="font-medium">{emp.name}</span>
                     </TableCell>
+                    <TableCell className="text-muted-foreground">{emp.matricula}</TableCell>
                     <TableCell>{emp.department}</TableCell>
                     <TableCell>{emp.role}</TableCell>
                     <TableCell>

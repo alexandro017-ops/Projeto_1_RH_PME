@@ -1,11 +1,16 @@
 export type Employee = {
   id: string
+  matricula: string
   name: string
   cpf: string
   department: string
   role: string
   status: 'Ativo' | 'Inativo'
   hireDate: string
+  dismissalDate?: string
+  escala?: string
+  vtDiario?: number
+  vrDiario?: number
   avatarSeed: number
   gender: 'male' | 'female'
 }

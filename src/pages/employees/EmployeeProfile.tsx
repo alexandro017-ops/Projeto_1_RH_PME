@@ -64,6 +64,10 @@ export function EmployeeProfile({
             <Separator />
             <div className="grid grid-cols-2 gap-y-4 text-sm">
               <div>
+                <p className="text-muted-foreground">Matrícula</p>
+                <p className="font-medium">{employee.matricula}</p>
+              </div>
+              <div>
                 <p className="text-muted-foreground">CPF</p>
                 <p className="font-medium">{employee.cpf}</p>
               </div>
@@ -77,6 +81,14 @@ export function EmployeeProfile({
                   {new Date(employee.hireDate).toLocaleDateString('pt-BR')}
                 </p>
               </div>
+              {employee.dismissalDate && (
+                <div>
+                  <p className="text-muted-foreground">Data de Demissão</p>
+                  <p className="font-medium">
+                    {new Date(employee.dismissalDate).toLocaleDateString('pt-BR')}
+                  </p>
+                </div>
+              )}
               <div>
                 <p className="text-muted-foreground">Cargo</p>
                 <p className="font-medium">{employee.role}</p>
@@ -84,8 +96,27 @@ export function EmployeeProfile({
             </div>
           </TabsContent>
 
-          <TabsContent value="beneficios" className="animate-fade-in text-center py-8">
-            <p className="text-muted-foreground">Benefícios vinculados aparecerão aqui.</p>
+          <TabsContent value="beneficios" className="animate-fade-in space-y-4">
+            <h3 className="font-semibold text-lg">Benefícios Adicionais</h3>
+            <Separator />
+            <div className="grid grid-cols-2 gap-y-4 text-sm">
+              <div>
+                <p className="text-muted-foreground">Vale Transporte Diário</p>
+                <p className="font-medium">
+                  {employee.vtDiario ? `R$ ${employee.vtDiario.toFixed(2)}` : 'Não cadastrado'}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Vale Refeição Diário</p>
+                <p className="font-medium">
+                  {employee.vrDiario ? `R$ ${employee.vrDiario.toFixed(2)}` : 'Não cadastrado'}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Escala</p>
+                <p className="font-medium">{employee.escala || 'Padrão'}</p>
+              </div>
+            </div>
           </TabsContent>
 
           <TabsContent value="ausencias" className="animate-fade-in text-center py-8">

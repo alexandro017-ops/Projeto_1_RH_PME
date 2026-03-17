@@ -32,6 +32,7 @@ import useHrStore from '@/stores/useHrStore'
 import { useToast } from '@/hooks/use-toast'
 
 const employeeSchema = z.object({
+  matricula: z.string().min(1, 'Matrícula é obrigatória'),
   name: z.string().min(2, 'Nome deve ter pelo menos 2 caracteres'),
   cpf: z.string().min(11, 'CPF inválido'),
   department: z.string().min(1, 'Selecione um departamento'),
@@ -47,7 +48,15 @@ export function EmployeeForm() {
 
   const form = useForm<z.infer<typeof employeeSchema>>({
     resolver: zodResolver(employeeSchema),
-    defaultValues: { status: 'Ativo', name: '', cpf: '', department: '', role: '', hireDate: '' },
+    defaultValues: {
+      matricula: '',
+      status: 'Ativo',
+      name: '',
+      cpf: '',
+      department: '',
+      role: '',
+      hireDate: '',
+    },
   })
 
   function onSubmit(values: z.infer<typeof employeeSchema>) {
@@ -87,6 +96,19 @@ export function EmployeeForm() {
             <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
+                name="matricula"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Matrícula</FormLabel>
+                    <FormControl>
+                      <Input placeholder="EMP-001" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
                 name="cpf"
                 render={({ field }) => (
                   <FormItem>
@@ -98,6 +120,8 @@ export function EmployeeForm() {
                   </FormItem>
                 )}
               />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="hireDate"
@@ -111,8 +135,6 @@ export function EmployeeForm() {
                   </FormItem>
                 )}
               />
-            </div>
-            <div className="grid grid-cols-2 gap-4">
               <FormField
                 control={form.control}
                 name="department"
@@ -130,26 +152,27 @@ export function EmployeeForm() {
                         <SelectItem value="Recursos Humanos">RH</SelectItem>
                         <SelectItem value="Vendas">Vendas</SelectItem>
                         <SelectItem value="Financeiro">Financeiro</SelectItem>
+                        <SelectItem value="Marketing">Marketing</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="role"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Cargo</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Analista" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
             </div>
+            <FormField
+              control={form.control}
+              name="role"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Cargo</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Analista" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <div className="flex justify-end pt-4">
               <Button type="submit">Salvar Cadastro</Button>
             </div>

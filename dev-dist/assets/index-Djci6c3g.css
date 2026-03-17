@@ -1661,6 +1661,10 @@ section[aria-label='Notifications alt+T'] {
   border-color: hsl(var(--input));
 }
 
+.border-muted-foreground\/25{
+  border-color: hsl(var(--muted-foreground) / 0.25);
+}
+
 .border-primary{
   border-color: hsl(var(--primary));
 }
@@ -1742,6 +1746,10 @@ section[aria-label='Notifications alt+T'] {
   background-color: hsl(var(--primary) / 0.1);
 }
 
+.bg-primary\/5{
+  background-color: hsl(var(--primary) / 0.05);
+}
+
 .bg-secondary{
   background-color: hsl(var(--secondary));
 }
@@ -1777,6 +1785,10 @@ section[aria-label='Notifications alt+T'] {
 
 .p-1{
   padding: 0.25rem;
+}
+
+.p-10{
+  padding: 2.5rem;
 }
 
 .p-2{

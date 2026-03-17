@@ -9,22 +9,28 @@ interface HrStoreState {
   activities: Activity[]
   addEmployee: (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => void
   addAbsence: (abs: Omit<Absence, 'id' | 'status'>) => void
+  importEmployees: (data: Partial<Employee>[]) => { created: number; updated: number }
 }
 
 const initialEmployees: Employee[] = [
   {
     id: '1',
+    matricula: 'EMP-001',
     name: 'Ana Silva',
     cpf: '123.456.789-00',
     department: 'Tecnologia',
     role: 'Desenvolvedora Frontend',
     status: 'Ativo',
     hireDate: '2023-01-15',
+    escala: 'Seg a Sex (9h às 18h)',
+    vtDiario: 18.5,
+    vrDiario: 45.0,
     avatarSeed: 1,
     gender: 'female',
   },
   {
     id: '2',
+    matricula: 'EMP-002',
     name: 'Carlos Souza',
     cpf: '098.765.432-11',
     department: 'Recursos Humanos',
@@ -36,23 +42,28 @@ const initialEmployees: Employee[] = [
   },
   {
     id: '3',
+    matricula: 'EMP-003',
     name: 'Mariana Costa',
     cpf: '456.789.123-22',
     department: 'Vendas',
     role: 'Executiva de Contas',
     status: 'Inativo',
     hireDate: '2021-08-01',
+    dismissalDate: '2024-01-20',
     avatarSeed: 3,
     gender: 'female',
   },
   {
     id: '4',
+    matricula: 'EMP-004',
     name: 'João Pedro',
     cpf: '321.654.987-33',
     department: 'Financeiro',
     role: 'Analista Financeiro',
     status: 'Ativo',
     hireDate: '2023-11-20',
+    vtDiario: 22.0,
+    vrDiario: 50.0,
     avatarSeed: 4,
     gender: 'male',
   },
@@ -171,6 +182,54 @@ export function HrProvider({ children }: { children: ReactNode }) {
     ])
   }
 
+  const importEmployees = (importedData: Partial<Employee>[]) => {
+    let created = 0
+    let updated = 0
+
+    setEmployees((prev) => {
+      const newEmployees = [...prev]
+
+      importedData.forEach((data) => {
+        if (!data.matricula) return
+
+        const index = newEmployees.findIndex((e) => e.matricula === data.matricula)
+        if (index >= 0) {
+          newEmployees[index] = { ...newEmployees[index], ...data } as Employee
+          updated++
+        } else {
+          if (!data.name || !data.department || !data.cpf || !data.hireDate) return
+
+          newEmployees.push({
+            ...data,
+            id: Math.random().toString(36).substr(2, 9),
+            status: data.dismissalDate ? 'Inativo' : 'Ativo',
+            avatarSeed: Math.floor(Math.random() * 100),
+            gender: Math.random() > 0.5 ? 'male' : 'female',
+            role: data.role || 'Não especificado',
+          } as Employee)
+          created++
+        }
+      })
+
+      return newEmployees
+    })
+
+    if (created > 0 || updated > 0) {
+      setActivities((prev) => [
+        {
+          id: Math.random().toString(),
+          title: 'Importação concluída',
+          description: `${created} criados e ${updated} atualizados via planilha.`,
+          timestamp: 'Agora',
+          icon: 'file',
+        },
+        ...prev,
+      ])
+    }
+
+    return { created, updated }
+  }
+
   const addAbsence = (abs: Omit<Absence, 'id' | 'status'>) => {
     const newAbs: Absence = {
       ...abs,
@@ -182,7 +241,16 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   return (
     <HrContext.Provider
-      value={{ employees, benefits, absences, documents, activities, addEmployee, addAbsence }}
+      value={{
+        employees,
+        benefits,
+        absences,
+        documents,
+        activities,
+        addEmployee,
+        addAbsence,
+        importEmployees,
+      }}
     >
       {children}
     </HrContext.Provider>
