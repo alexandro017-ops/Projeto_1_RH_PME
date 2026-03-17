@@ -1,0 +1,44 @@
+export type Employee = {
+  id: string
+  name: string
+  cpf: string
+  department: string
+  role: string
+  status: 'Ativo' | 'Inativo'
+  hireDate: string
+  avatarSeed: number
+  gender: 'male' | 'female'
+}
+
+export type Benefit = {
+  id: string
+  name: string
+  description: string
+  value: number
+  type: 'Saúde' | 'Alimentação' | 'Transporte' | 'Outros'
+}
+
+export type Absence = {
+  id: string
+  employeeId: string
+  startDate: string
+  endDate: string
+  reason: string
+  status: 'Pendente' | 'Aprovado' | 'Rejeitado'
+}
+
+export type Document = {
+  id: string
+  name: string
+  category: string
+  uploadDate: string
+  size: string
+}
+
+export type Activity = {
+  id: string
+  title: string
+  description: string
+  timestamp: string
+  icon: 'user' | 'file' | 'calendar'
+}
