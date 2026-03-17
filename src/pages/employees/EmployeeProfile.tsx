@@ -35,7 +35,10 @@ export function EmployeeProfile({
             </Avatar>
             <div>
               <SheetTitle className="text-xl">{employee.name}</SheetTitle>
-              <SheetDescription className="flex items-center gap-2 mt-1">
+              <SheetDescription className="sr-only">
+                Perfil e detalhes do colaborador
+              </SheetDescription>
+              <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                 {employee.role}
                 <Badge
                   variant={employee.status === 'Ativo' ? 'default' : 'destructive'}
@@ -43,7 +46,7 @@ export function EmployeeProfile({
                 >
                   {employee.status}
                 </Badge>
-              </SheetDescription>
+              </div>
             </div>
           </div>
         </SheetHeader>
