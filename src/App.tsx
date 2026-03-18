@@ -11,6 +11,7 @@ import Benefits from './pages/Benefits'
 import Absences from './pages/Absences'
 import Documents from './pages/Documents'
 import Reports from './pages/Reports'
+import CustomerParticularities from './pages/CustomerParticularities'
 import NotFound from './pages/NotFound'
 
 const App = () => (
@@ -27,6 +28,7 @@ const App = () => (
             <Route path="absences" element={<Absences />} />
             <Route path="documents" element={<Documents />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="customer-particularities" element={<CustomerParticularities />} />
             <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>

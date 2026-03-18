@@ -6,6 +6,7 @@ import {
   CalendarClock,
   FolderOpen,
   PieChart,
+  Settings,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -26,6 +27,7 @@ const navItems = [
   { title: 'Ausências', url: '/absences', icon: CalendarClock },
   { title: 'Documentos', url: '/documents', icon: FolderOpen },
   { title: 'Relatórios', url: '/reports', icon: PieChart },
+  { title: 'Particularidade de Clientes', url: '/customer-particularities', icon: Settings },
 ]
 
 export function AppSidebar() {
