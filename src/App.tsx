@@ -20,13 +20,13 @@ const App = () => (
         <Toaster />
         <Sonner />
         <Routes>
-          <Route element={<Layout />}>
-            <Route path="/" element={<Index />} />
-            <Route path="/employees" element={<Employees />} />
-            <Route path="/benefits" element={<Benefits />} />
-            <Route path="/absences" element={<Absences />} />
-            <Route path="/documents" element={<Documents />} />
-            <Route path="/reports" element={<Reports />} />
+          <Route path="/" element={<Layout />}>
+            <Route index element={<Index />} />
+            <Route path="employees" element={<Employees />} />
+            <Route path="benefits" element={<Benefits />} />
+            <Route path="absences" element={<Absences />} />
+            <Route path="documents" element={<Documents />} />
+            <Route path="reports" element={<Reports />} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>
