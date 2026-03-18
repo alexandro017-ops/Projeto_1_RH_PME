@@ -4,10 +4,12 @@ export type Employee = {
   name: string
   cpf: string
   department: string
+  deptCode?: string
   role: string
   status: 'Ativo' | 'Inativo'
   hireDate: string
   dismissalDate?: string
+  salary?: number
   escala?: string
   vtDiario?: number
   vrDiario?: number

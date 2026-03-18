@@ -35,9 +35,7 @@ export function EmployeeProfile({
             </Avatar>
             <div>
               <SheetTitle className="text-xl">{employee.name}</SheetTitle>
-              <SheetDescription className="sr-only">
-                Perfil e detalhes do colaborador
-              </SheetDescription>
+              <SheetDescription className="sr-only">Perfil do colaborador</SheetDescription>
               <div className="text-sm text-muted-foreground flex items-center gap-2 mt-1">
                 {employee.role}
                 <Badge
@@ -76,10 +74,26 @@ export function EmployeeProfile({
                 <p className="font-medium">{employee.department}</p>
               </div>
               <div>
+                <p className="text-muted-foreground">Cód Dpto</p>
+                <p className="font-medium">{employee.deptCode || '-'}</p>
+              </div>
+              <div>
                 <p className="text-muted-foreground">Data de Admissão</p>
                 <p className="font-medium">
                   {new Date(employee.hireDate).toLocaleDateString('pt-BR')}
                 </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Salário</p>
+                <p className="font-medium">
+                  {employee.salary
+                    ? `R$ ${employee.salary.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`
+                    : 'Não informado'}
+                </p>
+              </div>
+              <div>
+                <p className="text-muted-foreground">Cargo</p>
+                <p className="font-medium">{employee.role}</p>
               </div>
               {employee.dismissalDate && (
                 <div>
@@ -89,15 +103,11 @@ export function EmployeeProfile({
                   </p>
                 </div>
               )}
-              <div>
-                <p className="text-muted-foreground">Cargo</p>
-                <p className="font-medium">{employee.role}</p>
-              </div>
             </div>
           </TabsContent>
 
           <TabsContent value="beneficios" className="animate-fade-in space-y-4">
-            <h3 className="font-semibold text-lg">Benefícios Adicionais</h3>
+            <h3 className="font-semibold text-lg">Benefícios e Escala</h3>
             <Separator />
             <div className="grid grid-cols-2 gap-y-4 text-sm">
               <div>
@@ -126,7 +136,7 @@ export function EmployeeProfile({
                   </p>
                 </div>
               )}
-              <div>
+              <div className="col-span-2">
                 <p className="text-muted-foreground">Escala</p>
                 <p className="font-medium">{employee.escala || 'Padrão'}</p>
               </div>

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { Search, PlusCircle, MoreHorizontal, Edit, Copy, Trash } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
   Table,
@@ -12,16 +12,41 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import useHrStore from '@/stores/useHrStore'
 import { Employee } from '@/lib/types'
 import { EmployeeForm } from './employees/EmployeeForm'
 import { EmployeeProfile } from './employees/EmployeeProfile'
 import { EmployeeImportModal } from './employees/EmployeeImportModal'
+import { useToast } from '@/hooks/use-toast'
 
 export default function Employees() {
-  const { employees } = useHrStore()
+  const { employees, deleteEmployee } = useHrStore()
+  const { toast } = useToast()
+
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedEmp, setSelectedEmp] = useState<Employee | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [formMode, setFormMode] = useState<'create' | 'edit' | 'duplicate'>('create')
+  const [actionEmp, setActionEmp] = useState<Employee | null>(null)
+  const [deleteOpen, setDeleteOpen] = useState(false)
+  const [empToDelete, setEmpToDelete] = useState<Employee | null>(null)
 
   const filtered = employees.filter(
     (e) =>
@@ -29,6 +54,29 @@ export default function Employees() {
       e.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
       e.matricula.toLowerCase().includes(searchTerm.toLowerCase()),
   )
+
+  const handleEdit = (emp: Employee) => {
+    setActionEmp(emp)
+    setFormMode('edit')
+    setFormOpen(true)
+  }
+  const handleDuplicate = (emp: Employee) => {
+    setActionEmp(emp)
+    setFormMode('duplicate')
+    setFormOpen(true)
+  }
+  const handleDelete = (emp: Employee) => {
+    setEmpToDelete(emp)
+    setDeleteOpen(true)
+  }
+
+  const confirmDelete = () => {
+    if (empToDelete) {
+      deleteEmployee(empToDelete.id)
+      toast({ title: 'Sucesso', description: 'Colaborador removido.' })
+      if (selectedEmp?.id === empToDelete.id) setSelectedEmp(null)
+    }
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up">
@@ -39,7 +87,15 @@ export default function Employees() {
         </div>
         <div className="flex items-center gap-2">
           <EmployeeImportModal />
-          <EmployeeForm />
+          <Button
+            onClick={() => {
+              setFormMode('create')
+              setActionEmp(null)
+              setFormOpen(true)
+            }}
+          >
+            <PlusCircle className="mr-2 h-4 w-4" /> Adicionar
+          </Button>
         </div>
       </div>
 
@@ -64,12 +120,13 @@ export default function Employees() {
                 <TableHead>Departamento</TableHead>
                 <TableHead>Cargo</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="w-[50px]"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="h-24 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
                     Nenhum colaborador encontrado.
                   </TableCell>
                 </TableRow>
@@ -102,6 +159,29 @@ export default function Employees() {
                         {emp.status}
                       </Badge>
                     </TableCell>
+                    <TableCell onClick={(e) => e.stopPropagation()}>
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <MoreHorizontal className="h-4 w-4" />
+                          </Button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end">
+                          <DropdownMenuItem onClick={() => handleEdit(emp)}>
+                            <Edit className="mr-2 h-4 w-4" /> Editar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => handleDuplicate(emp)}>
+                            <Copy className="mr-2 h-4 w-4" /> Duplicar
+                          </DropdownMenuItem>
+                          <DropdownMenuItem
+                            onClick={() => handleDelete(emp)}
+                            className="text-destructive"
+                          >
+                            <Trash className="mr-2 h-4 w-4" /> Excluir
+                          </DropdownMenuItem>
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    </TableCell>
                   </TableRow>
                 ))
               )}
@@ -115,6 +195,31 @@ export default function Employees() {
         open={!!selectedEmp}
         onOpenChange={(o) => !o && setSelectedEmp(null)}
       />
+      <EmployeeForm
+        open={formOpen}
+        onOpenChange={setFormOpen}
+        employee={actionEmp}
+        mode={formMode}
+      />
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir colaborador?</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja remover {empToDelete?.name}? Esta ação não poderá ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-destructive hover:bg-destructive/90"
+              onClick={confirmDelete}
+            >
+              Excluir
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   )
 }

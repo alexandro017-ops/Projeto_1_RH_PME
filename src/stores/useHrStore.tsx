@@ -8,6 +8,8 @@ interface HrStoreState {
   documents: Document[]
   activities: Activity[]
   addEmployee: (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => void
+  updateEmployee: (id: string, data: Partial<Employee>) => void
+  deleteEmployee: (id: string) => void
   addAbsence: (abs: Omit<Absence, 'id' | 'status'>) => void
   importEmployees: (data: Partial<Employee>[]) => { created: number; updated: number }
 }
@@ -19,9 +21,11 @@ const initialEmployees: Employee[] = [
     name: 'Ana Silva',
     cpf: '123.456.789-00',
     department: 'Tecnologia',
+    deptCode: 'TEC-01',
     role: 'Desenvolvedora Frontend',
     status: 'Ativo',
     hireDate: '2023-01-15',
+    salary: 6500.0,
     escala: 'Seg a Sex (9h às 18h)',
     vtDiario: 18.5,
     vrDiario: 45.0,
@@ -37,9 +41,11 @@ const initialEmployees: Employee[] = [
     name: 'Carlos Souza',
     cpf: '098.765.432-11',
     department: 'Recursos Humanos',
+    deptCode: 'RH-01',
     role: 'Gerente de RH',
     status: 'Ativo',
     hireDate: '2022-05-10',
+    salary: 8200.0,
     avatarSeed: 2,
     gender: 'male',
   },
@@ -49,10 +55,12 @@ const initialEmployees: Employee[] = [
     name: 'Mariana Costa',
     cpf: '456.789.123-22',
     department: 'Vendas',
+    deptCode: 'VEN-02',
     role: 'Executiva de Contas',
     status: 'Inativo',
     hireDate: '2021-08-01',
     dismissalDate: '2024-01-20',
+    salary: 5400.0,
     avatarSeed: 3,
     gender: 'female',
   },
@@ -62,9 +70,11 @@ const initialEmployees: Employee[] = [
     name: 'João Pedro',
     cpf: '321.654.987-33',
     department: 'Financeiro',
+    deptCode: 'FIN-01',
     role: 'Analista Financeiro',
     status: 'Ativo',
     hireDate: '2023-11-20',
+    salary: 4800.0,
     vtDiario: 22.0,
     vrDiario: 50.0,
     healthPlan: 'SulAmérica',
@@ -139,23 +149,9 @@ const initialActivities: Activity[] = [
   {
     id: '1',
     title: 'Novo colaborador',
-    description: 'João Pedro foi adicionado ao time Financeiro.',
+    description: 'João Pedro foi adicionado ao time.',
     timestamp: 'Há 2 horas',
     icon: 'user',
-  },
-  {
-    id: '2',
-    title: 'Novo documento',
-    description: 'Código de Ética.pdf atualizado.',
-    timestamp: 'Há 5 horas',
-    icon: 'file',
-  },
-  {
-    id: '3',
-    title: 'Ausência aprovada',
-    description: 'Férias de Carlos Souza aprovadas.',
-    timestamp: 'Ontem',
-    icon: 'calendar',
   },
 ]
 
@@ -188,6 +184,24 @@ export function HrProvider({ children }: { children: ReactNode }) {
     ])
   }
 
+  const updateEmployee = (id: string, data: Partial<Employee>) => {
+    setEmployees((prev) => prev.map((e) => (e.id === id ? ({ ...e, ...data } as Employee) : e)))
+  }
+
+  const deleteEmployee = (id: string) => {
+    setEmployees((prev) => prev.filter((e) => e.id !== id))
+    setActivities((prev) => [
+      {
+        id: Math.random().toString(),
+        title: 'Colaborador removido',
+        description: `Um registro foi excluído.`,
+        timestamp: 'Agora',
+        icon: 'user',
+      },
+      ...prev,
+    ])
+  }
+
   const importEmployees = (importedData: Partial<Employee>[]) => {
     let created = 0
     let updated = 0
@@ -201,14 +215,26 @@ export function HrProvider({ children }: { children: ReactNode }) {
           newEmployees[index] = { ...newEmployees[index], ...data } as Employee
           updated++
         } else {
-          if (!data.name || !data.department || !data.cpf || !data.hireDate) return
+          if (!data.name) return
           newEmployees.push({
-            ...data,
             id: Math.random().toString(36).substr(2, 9),
+            matricula: data.matricula,
+            name: data.name,
+            department: data.department || 'Não especificado',
+            deptCode: data.deptCode,
+            role: data.role || 'Não especificado',
+            cpf: data.cpf || '',
+            hireDate: data.hireDate || new Date().toISOString().split('T')[0],
+            salary: data.salary,
             status: data.dismissalDate ? 'Inativo' : 'Ativo',
+            vtDiario: data.vtDiario,
+            vrDiario: data.vrDiario,
+            escala: data.escala,
+            healthPlan: data.healthPlan,
+            healthPlanDiscountType: data.healthPlanDiscountType,
+            healthPlanDiscountValue: data.healthPlanDiscountValue,
             avatarSeed: Math.floor(Math.random() * 100),
             gender: Math.random() > 0.5 ? 'male' : 'female',
-            role: data.role || 'Não especificado',
           } as Employee)
           created++
         }
@@ -221,7 +247,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         {
           id: Math.random().toString(),
           title: 'Importação concluída',
-          description: `${created} criados e ${updated} atualizados.`,
+          description: `${created} criados, ${updated} atualizados.`,
           timestamp: 'Agora',
           icon: 'file',
         },
@@ -249,6 +275,8 @@ export function HrProvider({ children }: { children: ReactNode }) {
         documents,
         activities,
         addEmployee,
+        updateEmployee,
+        deleteEmployee,
         addAbsence,
         importEmployees,
       }}

@@ -18125,7 +18125,7 @@ var Branch = DismissableLayerBranch;
 var useLayoutEffect2 = globalThis?.document ? import_react.useLayoutEffect : () => {};
 //#endregion
 //#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/@radix-ui+react-portal@1.1.9_@types+react-dom@19.2.3_@types+react@19.2.14__@types+react_7668895bec2444446faa4e0f4eb5244b/node_modules/@radix-ui/react-portal/dist/index.mjs
-var PORTAL_NAME$5 = "Portal";
+var PORTAL_NAME$6 = "Portal";
 var Portal$3 = import_react.forwardRef((props, forwardedRef) => {
 	const { container: containerProp, ...portalProps } = props;
 	const [mounted, setMounted] = import_react.useState(false);
@@ -18136,7 +18136,7 @@ var Portal$3 = import_react.forwardRef((props, forwardedRef) => {
 		ref: forwardedRef
 	}), container) : null;
 });
-Portal$3.displayName = PORTAL_NAME$5;
+Portal$3.displayName = PORTAL_NAME$6;
 //#endregion
 //#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/@radix-ui+react-presence@1.1.5_@types+react-dom@19.2.3_@types+react@19.2.14__@types+rea_c01c26c80b5ab5e3ecefbda6eca51ad1/node_modules/@radix-ui/react-presence/dist/index.mjs
 function useStateMachine(initialState, machine) {
@@ -18721,7 +18721,7 @@ var ToastAnnounce = (props) => {
 		})
 	});
 };
-var TITLE_NAME$1 = "ToastTitle";
+var TITLE_NAME$2 = "ToastTitle";
 var ToastTitle$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeToast, ...titleProps } = props;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive$1.div, {
@@ -18729,8 +18729,8 @@ var ToastTitle$1 = import_react.forwardRef((props, forwardedRef) => {
 		ref: forwardedRef
 	});
 });
-ToastTitle$1.displayName = TITLE_NAME$1;
-var DESCRIPTION_NAME$1 = "ToastDescription";
+ToastTitle$1.displayName = TITLE_NAME$2;
+var DESCRIPTION_NAME$2 = "ToastDescription";
 var ToastDescription$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeToast, ...descriptionProps } = props;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive$1.div, {
@@ -18738,12 +18738,12 @@ var ToastDescription$1 = import_react.forwardRef((props, forwardedRef) => {
 		ref: forwardedRef
 	});
 });
-ToastDescription$1.displayName = DESCRIPTION_NAME$1;
-var ACTION_NAME = "ToastAction";
+ToastDescription$1.displayName = DESCRIPTION_NAME$2;
+var ACTION_NAME$1 = "ToastAction";
 var ToastAction$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { altText, ...actionProps } = props;
 	if (!altText.trim()) {
-		console.error(`Invalid prop \`altText\` supplied to \`${ACTION_NAME}\`. Expected non-empty \`string\`.`);
+		console.error(`Invalid prop \`altText\` supplied to \`${ACTION_NAME$1}\`. Expected non-empty \`string\`.`);
 		return null;
 	}
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ToastAnnounceExclude, {
@@ -18755,7 +18755,7 @@ var ToastAction$1 = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-ToastAction$1.displayName = ACTION_NAME;
+ToastAction$1.displayName = ACTION_NAME$1;
 var CLOSE_NAME$1 = "ToastClose";
 var ToastClose$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeToast, ...closeProps } = props;
@@ -18848,10 +18848,10 @@ function focusFirst$3(candidates) {
 }
 var Provider$1 = ToastProvider$1;
 var Viewport$1 = ToastViewport$1;
-var Root2$4 = Toast$2;
+var Root2$5 = Toast$2;
 var Title$1 = ToastTitle$1;
 var Description$1 = ToastDescription$1;
-var Action = ToastAction$1;
+var Action$1 = ToastAction$1;
 var Close$1 = ToastClose$1;
 //#endregion
 //#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/clsx@2.1.1/node_modules/clsx/dist/clsx.mjs
@@ -19198,6 +19198,18 @@ var CloudUpload = createLucideIcon("cloud-upload", [
 		key: "1quai1"
 	}]
 ]);
+var Copy = createLucideIcon("copy", [["rect", {
+	width: "14",
+	height: "14",
+	x: "8",
+	y: "8",
+	rx: "2",
+	ry: "2",
+	key: "17jyea"
+}], ["path", {
+	d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2",
+	key: "zix9uf"
+}]]);
 var Download = createLucideIcon("download", [
 	["path", {
 		d: "M12 15V3",
@@ -19210,6 +19222,26 @@ var Download = createLucideIcon("download", [
 	["path", {
 		d: "m7 10 5 5 5-5",
 		key: "brsn70"
+	}]
+]);
+var Ellipsis = createLucideIcon("ellipsis", [
+	["circle", {
+		cx: "12",
+		cy: "12",
+		r: "1",
+		key: "41hilf"
+	}],
+	["circle", {
+		cx: "19",
+		cy: "12",
+		r: "1",
+		key: "1wjl8i"
+	}],
+	["circle", {
+		cx: "5",
+		cy: "12",
+		r: "1",
+		key: "1pcz8c"
 	}]
 ]);
 var FileDown = createLucideIcon("file-down", [
@@ -19331,6 +19363,13 @@ var Search = createLucideIcon("search", [["path", {
 	r: "8",
 	key: "4ej97u"
 }]]);
+var SquarePen = createLucideIcon("square-pen", [["path", {
+	d: "M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7",
+	key: "1m0v6g"
+}], ["path", {
+	d: "M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z",
+	key: "ohrbg2"
+}]]);
 var Trash2 = createLucideIcon("trash-2", [
 	["path", {
 		d: "M10 11v6",
@@ -19340,6 +19379,20 @@ var Trash2 = createLucideIcon("trash-2", [
 		d: "M14 11v6",
 		key: "outv1u"
 	}],
+	["path", {
+		d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
+		key: "miytrc"
+	}],
+	["path", {
+		d: "M3 6h18",
+		key: "d0wm0j"
+	}],
+	["path", {
+		d: "M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2",
+		key: "e791ji"
+	}]
+]);
+var Trash = createLucideIcon("trash", [
 	["path", {
 		d: "M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6",
 		key: "miytrc"
@@ -20860,7 +20913,7 @@ var toastVariants = cva("group pointer-events-auto relative flex w-full items-ce
 	defaultVariants: { variant: "default" }
 });
 var Toast$1 = import_react.forwardRef(({ className, variant, ...props }, ref) => {
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$4, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$5, {
 		"data-uid": "src/components/ui/toast.tsx:47:5",
 		"data-prohibitions": "[editContent]",
 		ref,
@@ -20868,15 +20921,15 @@ var Toast$1 = import_react.forwardRef(({ className, variant, ...props }, ref) =>
 		...props
 	});
 });
-Toast$1.displayName = Root2$4.displayName;
-var ToastAction = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Action, {
+Toast$1.displayName = Root2$5.displayName;
+var ToastAction = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Action$1, {
 	"data-uid": "src/components/ui/toast.tsx:60:3",
 	"data-prohibitions": "[editContent]",
 	ref,
 	className: cn$1("inline-flex h-8 shrink-0 items-center justify-center rounded-md border bg-transparent px-3 text-sm font-medium ring-offset-background transition-colors hover:bg-secondary focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 group-[.destructive]:border-muted/40 group-[.destructive]:hover:border-destructive/30 group-[.destructive]:hover:bg-destructive group-[.destructive]:hover:text-destructive-foreground group-[.destructive]:focus:ring-destructive", className),
 	...props
 }));
-ToastAction.displayName = Action.displayName;
+ToastAction.displayName = Action$1.displayName;
 var ToastClose = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Close$1, {
 	"data-uid": "src/components/ui/toast.tsx:75:3",
 	"data-prohibitions": "[editContent]",
@@ -23665,11 +23718,11 @@ var PopperAnchor = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 PopperAnchor.displayName = ANCHOR_NAME$1;
-var CONTENT_NAME$6 = "PopperContent";
-var [PopperContentProvider, useContentContext] = createPopperContext(CONTENT_NAME$6);
+var CONTENT_NAME$7 = "PopperContent";
+var [PopperContentProvider, useContentContext] = createPopperContext(CONTENT_NAME$7);
 var PopperContent = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopePopper, side = "bottom", sideOffset = 0, align = "center", alignOffset = 0, arrowPadding = 0, avoidCollisions = true, collisionBoundary = [], collisionPadding: collisionPaddingProp = 0, sticky = "partial", hideWhenDetached = false, updatePositionStrategy = "optimized", onPlaced, ...contentProps } = props;
-	const context = usePopperContext(CONTENT_NAME$6, __scopePopper);
+	const context = usePopperContext(CONTENT_NAME$7, __scopePopper);
 	const [content, setContent] = import_react.useState(null);
 	const composedRefs = useComposedRefs(forwardedRef, (node) => setContent(node));
 	const [arrow$4, setArrow] = import_react.useState(null);
@@ -23782,7 +23835,7 @@ var PopperContent = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-PopperContent.displayName = CONTENT_NAME$6;
+PopperContent.displayName = CONTENT_NAME$7;
 var ARROW_NAME$4 = "PopperArrow";
 var OPPOSITE_SIDE = {
 	top: "bottom",
@@ -23870,7 +23923,7 @@ function getSideAndAlignFromPlacement(placement) {
 	const [side, align = "center"] = placement.split("-");
 	return [side, align];
 }
-var Root2$3 = Popper;
+var Root2$4 = Popper;
 var Anchor = PopperAnchor;
 var Content$2 = PopperContent;
 var Arrow = PopperArrow;
@@ -23966,7 +24019,7 @@ var Tooltip$2 = (props) => {
 			}
 		};
 	}, []);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$3, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$4, {
 		...popperScope,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContextProvider, {
 			scope: __scopeTooltip,
@@ -23998,11 +24051,11 @@ var Tooltip$2 = (props) => {
 	});
 };
 Tooltip$2.displayName = TOOLTIP_NAME;
-var TRIGGER_NAME$4 = "TooltipTrigger";
+var TRIGGER_NAME$5 = "TooltipTrigger";
 var TooltipTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeTooltip, ...triggerProps } = props;
-	const context = useTooltipContext(TRIGGER_NAME$4, __scopeTooltip);
-	const providerContext = useTooltipProviderContext(TRIGGER_NAME$4, __scopeTooltip);
+	const context = useTooltipContext(TRIGGER_NAME$5, __scopeTooltip);
+	const providerContext = useTooltipProviderContext(TRIGGER_NAME$5, __scopeTooltip);
 	const popperScope = usePopperScope$2(__scopeTooltip);
 	const composedRefs = useComposedRefs(forwardedRef, import_react.useRef(null), context.onTriggerChange);
 	const isPointerDownRef = import_react.useRef(false);
@@ -24043,12 +24096,12 @@ var TooltipTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-TooltipTrigger$1.displayName = TRIGGER_NAME$4;
-var PORTAL_NAME$4 = "TooltipPortal";
-var [PortalProvider$2, usePortalContext$2] = createTooltipContext(PORTAL_NAME$4, { forceMount: void 0 });
+TooltipTrigger$1.displayName = TRIGGER_NAME$5;
+var PORTAL_NAME$5 = "TooltipPortal";
+var [PortalProvider$2, usePortalContext$2] = createTooltipContext(PORTAL_NAME$5, { forceMount: void 0 });
 var TooltipPortal = (props) => {
 	const { __scopeTooltip, forceMount, children, container } = props;
-	const context = useTooltipContext(PORTAL_NAME$4, __scopeTooltip);
+	const context = useTooltipContext(PORTAL_NAME$5, __scopeTooltip);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider$2, {
 		scope: __scopeTooltip,
 		forceMount,
@@ -24062,12 +24115,12 @@ var TooltipPortal = (props) => {
 		})
 	});
 };
-TooltipPortal.displayName = PORTAL_NAME$4;
-var CONTENT_NAME$5 = "TooltipContent";
+TooltipPortal.displayName = PORTAL_NAME$5;
+var CONTENT_NAME$6 = "TooltipContent";
 var TooltipContent$1 = import_react.forwardRef((props, forwardedRef) => {
-	const portalContext = usePortalContext$2(CONTENT_NAME$5, props.__scopeTooltip);
+	const portalContext = usePortalContext$2(CONTENT_NAME$6, props.__scopeTooltip);
 	const { forceMount = portalContext.forceMount, side = "top", ...contentProps } = props;
-	const context = useTooltipContext(CONTENT_NAME$5, props.__scopeTooltip);
+	const context = useTooltipContext(CONTENT_NAME$6, props.__scopeTooltip);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
 		children: context.disableHoverableContent ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TooltipContentImpl, {
@@ -24082,8 +24135,8 @@ var TooltipContent$1 = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 var TooltipContentHoverable = import_react.forwardRef((props, forwardedRef) => {
-	const context = useTooltipContext(CONTENT_NAME$5, props.__scopeTooltip);
-	const providerContext = useTooltipProviderContext(CONTENT_NAME$5, props.__scopeTooltip);
+	const context = useTooltipContext(CONTENT_NAME$6, props.__scopeTooltip);
+	const providerContext = useTooltipProviderContext(CONTENT_NAME$6, props.__scopeTooltip);
 	const ref = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, ref);
 	const [pointerGraceArea, setPointerGraceArea] = import_react.useState(null);
@@ -24157,10 +24210,10 @@ var TooltipContentHoverable = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 var [VisuallyHiddenContentContextProvider, useVisuallyHiddenContentContext] = createTooltipContext(TOOLTIP_NAME, { isInside: false });
-var Slottable = /* @__PURE__ */ createSlottable("TooltipContent");
+var Slottable$1 = /* @__PURE__ */ createSlottable("TooltipContent");
 var TooltipContentImpl = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeTooltip, children, "aria-label": ariaLabel, onEscapeKeyDown, onPointerDownOutside, ...contentProps } = props;
-	const context = useTooltipContext(CONTENT_NAME$5, __scopeTooltip);
+	const context = useTooltipContext(CONTENT_NAME$6, __scopeTooltip);
 	const popperScope = usePopperScope$2(__scopeTooltip);
 	const { onClose } = context;
 	import_react.useEffect(() => {
@@ -24196,7 +24249,7 @@ var TooltipContentImpl = import_react.forwardRef((props, forwardedRef) => {
 				"--radix-tooltip-trigger-width": "var(--radix-popper-anchor-width)",
 				"--radix-tooltip-trigger-height": "var(--radix-popper-anchor-height)"
 			},
-			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Slottable, { children }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VisuallyHiddenContentContextProvider, {
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Slottable$1, { children }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VisuallyHiddenContentContextProvider, {
 				scope: __scopeTooltip,
 				isInside: true,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root$8, {
@@ -24208,7 +24261,7 @@ var TooltipContentImpl = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-TooltipContent$1.displayName = CONTENT_NAME$5;
+TooltipContent$1.displayName = CONTENT_NAME$6;
 var ARROW_NAME$3 = "TooltipArrow";
 var TooltipArrow = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeTooltip, ...arrowProps } = props;
@@ -24353,13 +24406,13 @@ function getHullPresorted(points) {
 var Provider = TooltipProvider$1;
 var Root3$1 = Tooltip$2;
 var Trigger$4 = TooltipTrigger$1;
-var Content2$3 = TooltipContent$1;
+var Content2$4 = TooltipContent$1;
 //#endregion
 //#region src/components/ui/tooltip.tsx
 var TooltipProvider = Provider;
 var Tooltip$1 = Root3$1;
 var TooltipTrigger = Trigger$4;
-var TooltipContent = import_react.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$3, {
+var TooltipContent = import_react.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$4, {
 	"data-uid": "src/components/ui/tooltip.tsx:17:3",
 	"data-prohibitions": "[editContent]",
 	ref,
@@ -24367,7 +24420,7 @@ var TooltipContent = import_react.forwardRef(({ className, sideOffset = 4, ...pr
 	className: cn$1("z-50 overflow-hidden rounded-md border bg-popover px-3 py-1.5 text-sm text-popover-foreground shadow-md animate-in fade-in-0 zoom-in-95 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 origin-[--radix-tooltip-content-transform-origin]", className),
 	...props
 }));
-TooltipContent.displayName = Content2$3.displayName;
+TooltipContent.displayName = Content2$4.displayName;
 //#endregion
 //#region src/stores/useHrStore.tsx
 var initialEmployees = [
@@ -24377,9 +24430,11 @@ var initialEmployees = [
 		name: "Ana Silva",
 		cpf: "123.456.789-00",
 		department: "Tecnologia",
+		deptCode: "TEC-01",
 		role: "Desenvolvedora Frontend",
 		status: "Ativo",
 		hireDate: "2023-01-15",
+		salary: 6500,
 		escala: "Seg a Sex (9h às 18h)",
 		vtDiario: 18.5,
 		vrDiario: 45,
@@ -24395,9 +24450,11 @@ var initialEmployees = [
 		name: "Carlos Souza",
 		cpf: "098.765.432-11",
 		department: "Recursos Humanos",
+		deptCode: "RH-01",
 		role: "Gerente de RH",
 		status: "Ativo",
 		hireDate: "2022-05-10",
+		salary: 8200,
 		avatarSeed: 2,
 		gender: "male"
 	},
@@ -24407,10 +24464,12 @@ var initialEmployees = [
 		name: "Mariana Costa",
 		cpf: "456.789.123-22",
 		department: "Vendas",
+		deptCode: "VEN-02",
 		role: "Executiva de Contas",
 		status: "Inativo",
 		hireDate: "2021-08-01",
 		dismissalDate: "2024-01-20",
+		salary: 5400,
 		avatarSeed: 3,
 		gender: "female"
 	},
@@ -24420,9 +24479,11 @@ var initialEmployees = [
 		name: "João Pedro",
 		cpf: "321.654.987-33",
 		department: "Financeiro",
+		deptCode: "FIN-01",
 		role: "Analista Financeiro",
 		status: "Ativo",
 		hireDate: "2023-11-20",
+		salary: 4800,
 		vtDiario: 22,
 		vrDiario: 50,
 		healthPlan: "SulAmérica",
@@ -24483,29 +24544,13 @@ var initialDocuments = [{
 	uploadDate: "2024-02-15",
 	size: "1.1 MB"
 }];
-var initialActivities = [
-	{
-		id: "1",
-		title: "Novo colaborador",
-		description: "João Pedro foi adicionado ao time Financeiro.",
-		timestamp: "Há 2 horas",
-		icon: "user"
-	},
-	{
-		id: "2",
-		title: "Novo documento",
-		description: "Código de Ética.pdf atualizado.",
-		timestamp: "Há 5 horas",
-		icon: "file"
-	},
-	{
-		id: "3",
-		title: "Ausência aprovada",
-		description: "Férias de Carlos Souza aprovadas.",
-		timestamp: "Ontem",
-		icon: "calendar"
-	}
-];
+var initialActivities = [{
+	id: "1",
+	title: "Novo colaborador",
+	description: "João Pedro foi adicionado ao time.",
+	timestamp: "Há 2 horas",
+	icon: "user"
+}];
 var HrContext = (0, import_react.createContext)(null);
 function HrProvider({ children }) {
 	const [employees, setEmployees] = (0, import_react.useState)(initialEmployees);
@@ -24529,6 +24574,22 @@ function HrProvider({ children }) {
 			icon: "user"
 		}, ...prev]);
 	};
+	const updateEmployee = (id, data) => {
+		setEmployees((prev) => prev.map((e) => e.id === id ? {
+			...e,
+			...data
+		} : e));
+	};
+	const deleteEmployee = (id) => {
+		setEmployees((prev) => prev.filter((e) => e.id !== id));
+		setActivities((prev) => [{
+			id: Math.random().toString(),
+			title: "Colaborador removido",
+			description: `Um registro foi excluído.`,
+			timestamp: "Agora",
+			icon: "user"
+		}, ...prev]);
+	};
 	const importEmployees = (importedData) => {
 		let created = 0;
 		let updated = 0;
@@ -24544,14 +24605,26 @@ function HrProvider({ children }) {
 					};
 					updated++;
 				} else {
-					if (!data.name || !data.department || !data.cpf || !data.hireDate) return;
+					if (!data.name) return;
 					newEmployees.push({
-						...data,
 						id: Math.random().toString(36).substr(2, 9),
+						matricula: data.matricula,
+						name: data.name,
+						department: data.department || "Não especificado",
+						deptCode: data.deptCode,
+						role: data.role || "Não especificado",
+						cpf: data.cpf || "",
+						hireDate: data.hireDate || (/* @__PURE__ */ new Date()).toISOString().split("T")[0],
+						salary: data.salary,
 						status: data.dismissalDate ? "Inativo" : "Ativo",
+						vtDiario: data.vtDiario,
+						vrDiario: data.vrDiario,
+						escala: data.escala,
+						healthPlan: data.healthPlan,
+						healthPlanDiscountType: data.healthPlanDiscountType,
+						healthPlanDiscountValue: data.healthPlanDiscountValue,
 						avatarSeed: Math.floor(Math.random() * 100),
-						gender: Math.random() > .5 ? "male" : "female",
-						role: data.role || "Não especificado"
+						gender: Math.random() > .5 ? "male" : "female"
 					});
 					created++;
 				}
@@ -24561,7 +24634,7 @@ function HrProvider({ children }) {
 		if (created > 0 || updated > 0) setActivities((prev) => [{
 			id: Math.random().toString(),
 			title: "Importação concluída",
-			description: `${created} criados e ${updated} atualizados.`,
+			description: `${created} criados, ${updated} atualizados.`,
 			timestamp: "Agora",
 			icon: "file"
 		}, ...prev]);
@@ -24579,7 +24652,7 @@ function HrProvider({ children }) {
 		setAbsences((prev) => [newAbs, ...prev]);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(HrContext.Provider, {
-		"data-uid": "src/stores/useHrStore.tsx:244:5",
+		"data-uid": "src/stores/useHrStore.tsx:270:5",
 		"data-prohibitions": "[editContent]",
 		value: {
 			employees,
@@ -24588,6 +24661,8 @@ function HrProvider({ children }) {
 			documents,
 			activities,
 			addEmployee,
+			updateEmployee,
+			deleteEmployee,
 			addAbsence,
 			importEmployees
 		},
@@ -25897,10 +25972,10 @@ var Dialog$1 = (props) => {
 	});
 };
 Dialog$1.displayName = DIALOG_NAME;
-var TRIGGER_NAME$3 = "DialogTrigger";
+var TRIGGER_NAME$4 = "DialogTrigger";
 var DialogTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, ...triggerProps } = props;
-	const context = useDialogContext(TRIGGER_NAME$3, __scopeDialog);
+	const context = useDialogContext(TRIGGER_NAME$4, __scopeDialog);
 	const composedTriggerRef = useComposedRefs(forwardedRef, context.triggerRef);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive$1.button, {
 		type: "button",
@@ -25913,12 +25988,12 @@ var DialogTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 		onClick: composeEventHandlers(props.onClick, context.onOpenToggle)
 	});
 });
-DialogTrigger$1.displayName = TRIGGER_NAME$3;
-var PORTAL_NAME$3 = "DialogPortal";
-var [PortalProvider$1, usePortalContext$1] = createDialogContext(PORTAL_NAME$3, { forceMount: void 0 });
+DialogTrigger$1.displayName = TRIGGER_NAME$4;
+var PORTAL_NAME$4 = "DialogPortal";
+var [PortalProvider$1, usePortalContext$1] = createDialogContext(PORTAL_NAME$4, { forceMount: void 0 });
 var DialogPortal$1 = (props) => {
 	const { __scopeDialog, forceMount, children, container } = props;
-	const context = useDialogContext(PORTAL_NAME$3, __scopeDialog);
+	const context = useDialogContext(PORTAL_NAME$4, __scopeDialog);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider$1, {
 		scope: __scopeDialog,
 		forceMount,
@@ -25932,12 +26007,12 @@ var DialogPortal$1 = (props) => {
 		}))
 	});
 };
-DialogPortal$1.displayName = PORTAL_NAME$3;
-var OVERLAY_NAME = "DialogOverlay";
+DialogPortal$1.displayName = PORTAL_NAME$4;
+var OVERLAY_NAME$1 = "DialogOverlay";
 var DialogOverlay$1 = import_react.forwardRef((props, forwardedRef) => {
-	const portalContext = usePortalContext$1(OVERLAY_NAME, props.__scopeDialog);
+	const portalContext = usePortalContext$1(OVERLAY_NAME$1, props.__scopeDialog);
 	const { forceMount = portalContext.forceMount, ...overlayProps } = props;
-	const context = useDialogContext(OVERLAY_NAME, props.__scopeDialog);
+	const context = useDialogContext(OVERLAY_NAME$1, props.__scopeDialog);
 	return context.modal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogOverlayImpl, {
@@ -25946,11 +26021,11 @@ var DialogOverlay$1 = import_react.forwardRef((props, forwardedRef) => {
 		})
 	}) : null;
 });
-DialogOverlay$1.displayName = OVERLAY_NAME;
+DialogOverlay$1.displayName = OVERLAY_NAME$1;
 var Slot$2 = /* @__PURE__ */ createSlot$1("DialogOverlay.RemoveScroll");
 var DialogOverlayImpl = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, ...overlayProps } = props;
-	const context = useDialogContext(OVERLAY_NAME, __scopeDialog);
+	const context = useDialogContext(OVERLAY_NAME$1, __scopeDialog);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ReactRemoveScroll, {
 		as: Slot$2,
 		allowPinchZoom: true,
@@ -25966,11 +26041,11 @@ var DialogOverlayImpl = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-var CONTENT_NAME$4 = "DialogContent";
+var CONTENT_NAME$5 = "DialogContent";
 var DialogContent$1 = import_react.forwardRef((props, forwardedRef) => {
-	const portalContext = usePortalContext$1(CONTENT_NAME$4, props.__scopeDialog);
+	const portalContext = usePortalContext$1(CONTENT_NAME$5, props.__scopeDialog);
 	const { forceMount = portalContext.forceMount, ...contentProps } = props;
-	const context = useDialogContext(CONTENT_NAME$4, props.__scopeDialog);
+	const context = useDialogContext(CONTENT_NAME$5, props.__scopeDialog);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
 		present: forceMount || context.open,
 		children: context.modal ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentModal, {
@@ -25982,9 +26057,9 @@ var DialogContent$1 = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-DialogContent$1.displayName = CONTENT_NAME$4;
+DialogContent$1.displayName = CONTENT_NAME$5;
 var DialogContentModal = import_react.forwardRef((props, forwardedRef) => {
-	const context = useDialogContext(CONTENT_NAME$4, props.__scopeDialog);
+	const context = useDialogContext(CONTENT_NAME$5, props.__scopeDialog);
 	const contentRef = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, context.contentRef, contentRef);
 	import_react.useEffect(() => {
@@ -26009,7 +26084,7 @@ var DialogContentModal = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 var DialogContentNonModal = import_react.forwardRef((props, forwardedRef) => {
-	const context = useDialogContext(CONTENT_NAME$4, props.__scopeDialog);
+	const context = useDialogContext(CONTENT_NAME$5, props.__scopeDialog);
 	const hasInteractedOutsideRef = import_react.useRef(false);
 	const hasPointerDownOutsideRef = import_react.useRef(false);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogContentImpl, {
@@ -26040,7 +26115,7 @@ var DialogContentNonModal = import_react.forwardRef((props, forwardedRef) => {
 });
 var DialogContentImpl = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, trapFocus, onOpenAutoFocus, onCloseAutoFocus, ...contentProps } = props;
-	const context = useDialogContext(CONTENT_NAME$4, __scopeDialog);
+	const context = useDialogContext(CONTENT_NAME$5, __scopeDialog);
 	const contentRef = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, contentRef);
 	useFocusGuards();
@@ -26060,33 +26135,33 @@ var DialogContentImpl = import_react.forwardRef((props, forwardedRef) => {
 			ref: composedRefs,
 			onDismiss: () => context.onOpenChange(false)
 		})
-	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TitleWarning, { titleId: context.titleId }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DescriptionWarning, {
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TitleWarning, { titleId: context.titleId }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DescriptionWarning$1, {
 		contentRef,
 		descriptionId: context.descriptionId
 	})] })] });
 });
-var TITLE_NAME = "DialogTitle";
+var TITLE_NAME$1 = "DialogTitle";
 var DialogTitle$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, ...titleProps } = props;
-	const context = useDialogContext(TITLE_NAME, __scopeDialog);
+	const context = useDialogContext(TITLE_NAME$1, __scopeDialog);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive$1.h2, {
 		id: context.titleId,
 		...titleProps,
 		ref: forwardedRef
 	});
 });
-DialogTitle$1.displayName = TITLE_NAME;
-var DESCRIPTION_NAME = "DialogDescription";
+DialogTitle$1.displayName = TITLE_NAME$1;
+var DESCRIPTION_NAME$1 = "DialogDescription";
 var DialogDescription$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, ...descriptionProps } = props;
-	const context = useDialogContext(DESCRIPTION_NAME, __scopeDialog);
+	const context = useDialogContext(DESCRIPTION_NAME$1, __scopeDialog);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Primitive$1.p, {
 		id: context.descriptionId,
 		...descriptionProps,
 		ref: forwardedRef
 	});
 });
-DialogDescription$1.displayName = DESCRIPTION_NAME;
+DialogDescription$1.displayName = DESCRIPTION_NAME$1;
 var CLOSE_NAME = "DialogClose";
 var DialogClose$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDialog, ...closeProps } = props;
@@ -26104,8 +26179,8 @@ function getState(open) {
 }
 var TITLE_WARNING_NAME = "DialogTitleWarning";
 var [WarningProvider, useWarningContext] = createContext2(TITLE_WARNING_NAME, {
-	contentName: CONTENT_NAME$4,
-	titleName: TITLE_NAME,
+	contentName: CONTENT_NAME$5,
+	titleName: TITLE_NAME$1,
 	docsSlug: "dialog"
 });
 var TitleWarning = ({ titleId }) => {
@@ -26123,7 +26198,7 @@ For more information, see https://radix-ui.com/primitives/docs/components/${titl
 	return null;
 };
 var DESCRIPTION_WARNING_NAME = "DialogDescriptionWarning";
-var DescriptionWarning = ({ contentRef, descriptionId }) => {
+var DescriptionWarning$1 = ({ contentRef, descriptionId }) => {
 	const MESSAGE = `Warning: Missing \`Description\` or \`aria-describedby={undefined}\` for {${useWarningContext(DESCRIPTION_WARNING_NAME).contentName}}.`;
 	import_react.useEffect(() => {
 		const describedById = contentRef.current?.getAttribute("aria-describedby");
@@ -27319,7 +27394,7 @@ var Menu = (props) => {
 			document.removeEventListener("pointermove", handlePointer, { capture: true });
 		};
 	}, []);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$3, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$4, {
 		...popperScope,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuProvider, {
 			scope: __scopeMenu,
@@ -27350,11 +27425,11 @@ var MenuAnchor = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 MenuAnchor.displayName = ANCHOR_NAME;
-var PORTAL_NAME$2 = "MenuPortal";
-var [PortalProvider, usePortalContext] = createMenuContext(PORTAL_NAME$2, { forceMount: void 0 });
+var PORTAL_NAME$3 = "MenuPortal";
+var [PortalProvider, usePortalContext] = createMenuContext(PORTAL_NAME$3, { forceMount: void 0 });
 var MenuPortal = (props) => {
 	const { __scopeMenu, forceMount, children, container } = props;
-	const context = useMenuContext(PORTAL_NAME$2, __scopeMenu);
+	const context = useMenuContext(PORTAL_NAME$3, __scopeMenu);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(PortalProvider, {
 		scope: __scopeMenu,
 		forceMount,
@@ -27368,14 +27443,14 @@ var MenuPortal = (props) => {
 		})
 	});
 };
-MenuPortal.displayName = PORTAL_NAME$2;
-var CONTENT_NAME$3 = "MenuContent";
-var [MenuContentProvider, useMenuContentContext] = createMenuContext(CONTENT_NAME$3);
+MenuPortal.displayName = PORTAL_NAME$3;
+var CONTENT_NAME$4 = "MenuContent";
+var [MenuContentProvider, useMenuContentContext] = createMenuContext(CONTENT_NAME$4);
 var MenuContent = import_react.forwardRef((props, forwardedRef) => {
-	const portalContext = usePortalContext(CONTENT_NAME$3, props.__scopeMenu);
+	const portalContext = usePortalContext(CONTENT_NAME$4, props.__scopeMenu);
 	const { forceMount = portalContext.forceMount, ...contentProps } = props;
-	const context = useMenuContext(CONTENT_NAME$3, props.__scopeMenu);
-	const rootContext = useMenuRootContext(CONTENT_NAME$3, props.__scopeMenu);
+	const context = useMenuContext(CONTENT_NAME$4, props.__scopeMenu);
+	const rootContext = useMenuRootContext(CONTENT_NAME$4, props.__scopeMenu);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Collection$1.Provider, {
 		scope: props.__scopeMenu,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Presence, {
@@ -27394,7 +27469,7 @@ var MenuContent = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 var MenuRootContentModal = import_react.forwardRef((props, forwardedRef) => {
-	const context = useMenuContext(CONTENT_NAME$3, props.__scopeMenu);
+	const context = useMenuContext(CONTENT_NAME$4, props.__scopeMenu);
 	const ref = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, ref);
 	import_react.useEffect(() => {
@@ -27412,7 +27487,7 @@ var MenuRootContentModal = import_react.forwardRef((props, forwardedRef) => {
 	});
 });
 var MenuRootContentNonModal = import_react.forwardRef((props, forwardedRef) => {
-	const context = useMenuContext(CONTENT_NAME$3, props.__scopeMenu);
+	const context = useMenuContext(CONTENT_NAME$4, props.__scopeMenu);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuContentImpl, {
 		...props,
 		ref: forwardedRef,
@@ -27425,8 +27500,8 @@ var MenuRootContentNonModal = import_react.forwardRef((props, forwardedRef) => {
 var Slot$1 = /* @__PURE__ */ createSlot$1("MenuContent.ScrollLock");
 var MenuContentImpl = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeMenu, loop = false, trapFocus, onOpenAutoFocus, onCloseAutoFocus, disableOutsidePointerEvents, onEntryFocus, onEscapeKeyDown, onPointerDownOutside, onFocusOutside, onInteractOutside, onDismiss, disableOutsideScroll, ...contentProps } = props;
-	const context = useMenuContext(CONTENT_NAME$3, __scopeMenu);
-	const rootContext = useMenuRootContext(CONTENT_NAME$3, __scopeMenu);
+	const context = useMenuContext(CONTENT_NAME$4, __scopeMenu);
+	const rootContext = useMenuRootContext(CONTENT_NAME$4, __scopeMenu);
 	const popperScope = usePopperScope$1(__scopeMenu);
 	const rovingFocusGroupScope = useRovingFocusGroupScope$1(__scopeMenu);
 	const getItems = useCollection$1(__scopeMenu);
@@ -27563,7 +27638,7 @@ var MenuContentImpl = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-MenuContent.displayName = CONTENT_NAME$3;
+MenuContent.displayName = CONTENT_NAME$4;
 var GROUP_NAME$2 = "MenuGroup";
 var MenuGroup = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeMenu, ...groupProps } = props;
@@ -27774,7 +27849,7 @@ var MenuSub = (props) => {
 		if (parentMenuContext.open === false) handleOpenChange(false);
 		return () => handleOpenChange(false);
 	}, [parentMenuContext.open, handleOpenChange]);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$3, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$4, {
 		...popperScope,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MenuProvider, {
 			scope: __scopeMenu,
@@ -27900,10 +27975,10 @@ var MenuSubTrigger = import_react.forwardRef((props, forwardedRef) => {
 MenuSubTrigger.displayName = SUB_TRIGGER_NAME$1;
 var SUB_CONTENT_NAME$1 = "MenuSubContent";
 var MenuSubContent = import_react.forwardRef((props, forwardedRef) => {
-	const portalContext = usePortalContext(CONTENT_NAME$3, props.__scopeMenu);
+	const portalContext = usePortalContext(CONTENT_NAME$4, props.__scopeMenu);
 	const { forceMount = portalContext.forceMount, ...subContentProps } = props;
-	const context = useMenuContext(CONTENT_NAME$3, props.__scopeMenu);
-	const rootContext = useMenuRootContext(CONTENT_NAME$3, props.__scopeMenu);
+	const context = useMenuContext(CONTENT_NAME$4, props.__scopeMenu);
+	const rootContext = useMenuRootContext(CONTENT_NAME$4, props.__scopeMenu);
 	const subContext = useMenuSubContext(SUB_CONTENT_NAME$1, props.__scopeMenu);
 	const ref = import_react.useRef(null);
 	const composedRefs = useComposedRefs(forwardedRef, ref);
@@ -28005,7 +28080,7 @@ function whenMouse(handler) {
 var Root3 = Menu;
 var Anchor2 = MenuAnchor;
 var Portal$1 = MenuPortal;
-var Content2$2 = MenuContent;
+var Content2$3 = MenuContent;
 var Group$1 = MenuGroup;
 var Label$4 = MenuLabel;
 var Item2$1 = MenuItem;
@@ -28053,10 +28128,10 @@ var DropdownMenu$1 = (props) => {
 	});
 };
 DropdownMenu$1.displayName = DROPDOWN_MENU_NAME;
-var TRIGGER_NAME$2 = "DropdownMenuTrigger";
+var TRIGGER_NAME$3 = "DropdownMenuTrigger";
 var DropdownMenuTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDropdownMenu, disabled = false, ...triggerProps } = props;
-	const context = useDropdownMenuContext(TRIGGER_NAME$2, __scopeDropdownMenu);
+	const context = useDropdownMenuContext(TRIGGER_NAME$3, __scopeDropdownMenu);
 	const menuScope = useMenuScope(__scopeDropdownMenu);
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Anchor2, {
 		asChild: true,
@@ -28091,8 +28166,8 @@ var DropdownMenuTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
 		})
 	});
 });
-DropdownMenuTrigger$1.displayName = TRIGGER_NAME$2;
-var PORTAL_NAME$1 = "DropdownMenuPortal";
+DropdownMenuTrigger$1.displayName = TRIGGER_NAME$3;
+var PORTAL_NAME$2 = "DropdownMenuPortal";
 var DropdownMenuPortal$1 = (props) => {
 	const { __scopeDropdownMenu, ...portalProps } = props;
 	const menuScope = useMenuScope(__scopeDropdownMenu);
@@ -28101,14 +28176,14 @@ var DropdownMenuPortal$1 = (props) => {
 		...portalProps
 	});
 };
-DropdownMenuPortal$1.displayName = PORTAL_NAME$1;
-var CONTENT_NAME$2 = "DropdownMenuContent";
+DropdownMenuPortal$1.displayName = PORTAL_NAME$2;
+var CONTENT_NAME$3 = "DropdownMenuContent";
 var DropdownMenuContent$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDropdownMenu, ...contentProps } = props;
-	const context = useDropdownMenuContext(CONTENT_NAME$2, __scopeDropdownMenu);
+	const context = useDropdownMenuContext(CONTENT_NAME$3, __scopeDropdownMenu);
 	const menuScope = useMenuScope(__scopeDropdownMenu);
 	const hasInteractedOutsideRef = import_react.useRef(false);
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$2, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$3, {
 		id: context.contentId,
 		"aria-labelledby": context.triggerId,
 		...menuScope,
@@ -28135,7 +28210,7 @@ var DropdownMenuContent$1 = import_react.forwardRef((props, forwardedRef) => {
 		}
 	});
 });
-DropdownMenuContent$1.displayName = CONTENT_NAME$2;
+DropdownMenuContent$1.displayName = CONTENT_NAME$3;
 var GROUP_NAME$1 = "DropdownMenuGroup";
 var DropdownMenuGroup$1 = import_react.forwardRef((props, forwardedRef) => {
 	const { __scopeDropdownMenu, ...groupProps } = props;
@@ -28265,10 +28340,10 @@ var DropdownMenuSubContent$1 = import_react.forwardRef((props, forwardedRef) => 
 	});
 });
 DropdownMenuSubContent$1.displayName = SUB_CONTENT_NAME;
-var Root2$2 = DropdownMenu$1;
+var Root2$3 = DropdownMenu$1;
 var Trigger$2 = DropdownMenuTrigger$1;
-var Portal2 = DropdownMenuPortal$1;
-var Content2$1 = DropdownMenuContent$1;
+var Portal2$1 = DropdownMenuPortal$1;
+var Content2$2 = DropdownMenuContent$1;
 var Label2 = DropdownMenuLabel$1;
 var Item2 = DropdownMenuItem$1;
 var CheckboxItem2 = DropdownMenuCheckboxItem$1;
@@ -28279,7 +28354,7 @@ var SubTrigger2 = DropdownMenuSubTrigger$1;
 var SubContent2 = DropdownMenuSubContent$1;
 //#endregion
 //#region src/components/ui/dropdown-menu.tsx
-var DropdownMenu = Root2$2;
+var DropdownMenu = Root2$3;
 var DropdownMenuTrigger = Trigger$2;
 var DropdownMenuSubTrigger = import_react.forwardRef(({ className, inset, children, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(SubTrigger2, {
 	"data-uid": "src/components/ui/dropdown-menu.tsx:26:3",
@@ -28302,10 +28377,10 @@ var DropdownMenuSubContent = import_react.forwardRef(({ className, ...props }, r
 	...props
 }));
 DropdownMenuSubContent.displayName = SubContent2.displayName;
-var DropdownMenuContent = import_react.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal2, {
+var DropdownMenuContent = import_react.forwardRef(({ className, sideOffset = 4, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal2$1, {
 	"data-uid": "src/components/ui/dropdown-menu.tsx:60:3",
 	"data-prohibitions": "[editContent]",
-	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$1, {
+	children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$2, {
 		"data-uid": "src/components/ui/dropdown-menu.tsx:61:5",
 		"data-prohibitions": "[editContent]",
 		ref,
@@ -28314,7 +28389,7 @@ var DropdownMenuContent = import_react.forwardRef(({ className, sideOffset = 4, 
 		...props
 	})
 }));
-DropdownMenuContent.displayName = Content2$1.displayName;
+DropdownMenuContent.displayName = Content2$2.displayName;
 var DropdownMenuItem = import_react.forwardRef(({ className, inset, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Item2, {
 	"data-uid": "src/components/ui/dropdown-menu.tsx:80:3",
 	"data-prohibitions": "[editContent]",
@@ -35808,6 +35883,226 @@ function Badge$1({ className, variant, ...props }) {
 		...props
 	});
 }
+//#endregion
+//#region ../../cache/modules/portal-rh-pme-899a4/node_modules/.pnpm/@radix-ui+react-alert-dialog@1.1.15_@types+react-dom@19.2.3_@types+react@19.2.14__@type_d492cfbed6c88f7a3980b921a627d48d/node_modules/@radix-ui/react-alert-dialog/dist/index.mjs
+var ROOT_NAME = "AlertDialog";
+var [createAlertDialogContext, createAlertDialogScope] = createContextScope$1(ROOT_NAME, [createDialogScope]);
+var useDialogScope = createDialogScope();
+var AlertDialog$1 = (props) => {
+	const { __scopeAlertDialog, ...alertDialogProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root$5, {
+		...dialogScope,
+		...alertDialogProps,
+		modal: true
+	});
+};
+AlertDialog$1.displayName = ROOT_NAME;
+var TRIGGER_NAME$2 = "AlertDialogTrigger";
+var AlertDialogTrigger$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...triggerProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trigger$3, {
+		...dialogScope,
+		...triggerProps,
+		ref: forwardedRef
+	});
+});
+AlertDialogTrigger$1.displayName = TRIGGER_NAME$2;
+var PORTAL_NAME$1 = "AlertDialogPortal";
+var AlertDialogPortal$1 = (props) => {
+	const { __scopeAlertDialog, ...portalProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Portal$2, {
+		...dialogScope,
+		...portalProps
+	});
+};
+AlertDialogPortal$1.displayName = PORTAL_NAME$1;
+var OVERLAY_NAME = "AlertDialogOverlay";
+var AlertDialogOverlay$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...overlayProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Overlay, {
+		...dialogScope,
+		...overlayProps,
+		ref: forwardedRef
+	});
+});
+AlertDialogOverlay$1.displayName = OVERLAY_NAME;
+var CONTENT_NAME$2 = "AlertDialogContent";
+var [AlertDialogContentProvider, useAlertDialogContentContext] = createAlertDialogContext(CONTENT_NAME$2);
+var Slottable = /* @__PURE__ */ createSlottable("AlertDialogContent");
+var AlertDialogContent$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, children, ...contentProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	const contentRef = import_react.useRef(null);
+	const composedRefs = useComposedRefs(forwardedRef, contentRef);
+	const cancelRef = import_react.useRef(null);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(WarningProvider, {
+		contentName: CONTENT_NAME$2,
+		titleName: TITLE_NAME,
+		docsSlug: "alert-dialog",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialogContentProvider, {
+			scope: __scopeAlertDialog,
+			cancelRef,
+			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Content$1, {
+				role: "alertdialog",
+				...dialogScope,
+				...contentProps,
+				ref: composedRefs,
+				onOpenAutoFocus: composeEventHandlers(contentProps.onOpenAutoFocus, (event) => {
+					event.preventDefault();
+					cancelRef.current?.focus({ preventScroll: true });
+				}),
+				onPointerDownOutside: (event) => event.preventDefault(),
+				onInteractOutside: (event) => event.preventDefault(),
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Slottable, { children }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DescriptionWarning, { contentRef })]
+			})
+		})
+	});
+});
+AlertDialogContent$1.displayName = CONTENT_NAME$2;
+var TITLE_NAME = "AlertDialogTitle";
+var AlertDialogTitle$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...titleProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Title, {
+		...dialogScope,
+		...titleProps,
+		ref: forwardedRef
+	});
+});
+AlertDialogTitle$1.displayName = TITLE_NAME;
+var DESCRIPTION_NAME = "AlertDialogDescription";
+var AlertDialogDescription$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...descriptionProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Description, {
+		...dialogScope,
+		...descriptionProps,
+		ref: forwardedRef
+	});
+});
+AlertDialogDescription$1.displayName = DESCRIPTION_NAME;
+var ACTION_NAME = "AlertDialogAction";
+var AlertDialogAction$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...actionProps } = props;
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Close, {
+		...dialogScope,
+		...actionProps,
+		ref: forwardedRef
+	});
+});
+AlertDialogAction$1.displayName = ACTION_NAME;
+var CANCEL_NAME = "AlertDialogCancel";
+var AlertDialogCancel$1 = import_react.forwardRef((props, forwardedRef) => {
+	const { __scopeAlertDialog, ...cancelProps } = props;
+	const { cancelRef } = useAlertDialogContentContext(CANCEL_NAME, __scopeAlertDialog);
+	const dialogScope = useDialogScope(__scopeAlertDialog);
+	const ref = useComposedRefs(forwardedRef, cancelRef);
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Close, {
+		...dialogScope,
+		...cancelProps,
+		ref
+	});
+});
+AlertDialogCancel$1.displayName = CANCEL_NAME;
+var DescriptionWarning = ({ contentRef }) => {
+	const MESSAGE = `\`${CONTENT_NAME$2}\` requires a description for the component to be accessible for screen reader users.
+
+You can add a description to the \`${CONTENT_NAME$2}\` by passing a \`${DESCRIPTION_NAME}\` component as a child, which also benefits sighted users by adding visible context to the dialog.
+
+Alternatively, you can use your own component as a description by assigning it an \`id\` and passing the same value to the \`aria-describedby\` prop in \`${CONTENT_NAME$2}\`. If the description is confusing or duplicative for sighted users, you can use the \`@radix-ui/react-visually-hidden\` primitive as a wrapper around your description component.
+
+For more information, see https://radix-ui.com/primitives/docs/components/alert-dialog`;
+	import_react.useEffect(() => {
+		if (!document.getElementById(contentRef.current?.getAttribute("aria-describedby"))) console.warn(MESSAGE);
+	}, [MESSAGE, contentRef]);
+	return null;
+};
+var Root2$2 = AlertDialog$1;
+var Portal2 = AlertDialogPortal$1;
+var Overlay2 = AlertDialogOverlay$1;
+var Content2$1 = AlertDialogContent$1;
+var Action = AlertDialogAction$1;
+var Cancel = AlertDialogCancel$1;
+var Title2 = AlertDialogTitle$1;
+var Description2 = AlertDialogDescription$1;
+//#endregion
+//#region src/components/ui/alert-dialog.tsx
+var AlertDialog = Root2$2;
+var AlertDialogPortal = Portal2;
+var AlertDialogOverlay = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Overlay2, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:18:3",
+	"data-prohibitions": "[editContent]",
+	className: cn$1("fixed inset-0 z-50 bg-black/80  data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0", className),
+	...props,
+	ref
+}));
+AlertDialogOverlay.displayName = Overlay2.displayName;
+var AlertDialogContent = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AlertDialogPortal, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:33:3",
+	"data-prohibitions": "[editContent]",
+	children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialogOverlay, {
+		"data-uid": "src/components/ui/alert-dialog.tsx:34:5",
+		"data-prohibitions": "[editContent]"
+	}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Content2$1, {
+		"data-uid": "src/components/ui/alert-dialog.tsx:35:5",
+		"data-prohibitions": "[editContent]",
+		ref,
+		className: cn$1("fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border bg-background p-6 shadow-lg duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%] sm:rounded-lg", className),
+		...props
+	})]
+}));
+AlertDialogContent.displayName = Content2$1.displayName;
+var AlertDialogHeader = ({ className, ...props }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	"data-uid": "src/components/ui/alert-dialog.tsx:48:3",
+	"data-prohibitions": "[editContent]",
+	className: cn$1("flex flex-col space-y-2 text-center sm:text-left", className),
+	...props
+});
+AlertDialogHeader.displayName = "AlertDialogHeader";
+var AlertDialogFooter = ({ className, ...props }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+	"data-uid": "src/components/ui/alert-dialog.tsx:53:3",
+	"data-prohibitions": "[editContent]",
+	className: cn$1("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className),
+	...props
+});
+AlertDialogFooter.displayName = "AlertDialogFooter";
+var AlertDialogTitle = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Title2, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:64:3",
+	"data-prohibitions": "[editContent]",
+	ref,
+	className: cn$1("text-lg font-semibold", className),
+	...props
+}));
+AlertDialogTitle.displayName = Title2.displayName;
+var AlertDialogDescription = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Description2, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:76:3",
+	"data-prohibitions": "[editContent]",
+	ref,
+	className: cn$1("text-sm text-muted-foreground", className),
+	...props
+}));
+AlertDialogDescription.displayName = Description2.displayName;
+var AlertDialogAction = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Action, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:88:3",
+	"data-prohibitions": "[editContent]",
+	ref,
+	className: cn$1(buttonVariants(), className),
+	...props
+}));
+AlertDialogAction.displayName = Action.displayName;
+var AlertDialogCancel = import_react.forwardRef(({ className, ...props }, ref) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Cancel, {
+	"data-uid": "src/components/ui/alert-dialog.tsx:96:3",
+	"data-prohibitions": "[editContent]",
+	ref,
+	className: cn$1(buttonVariants({ variant: "outline" }), "mt-2 sm:mt-0", className),
+	...props
+}));
+AlertDialogCancel.displayName = Cancel.displayName;
 Object.freeze({ status: "aborted" });
 function $constructor(name, initializer, params) {
 	function init(inst, def) {
@@ -41728,7 +42023,7 @@ var Select$1 = (props) => {
 	const isFormControl = trigger ? form || !!trigger.closest("form") : true;
 	const [nativeOptionsSet, setNativeOptionsSet] = import_react.useState(/* @__PURE__ */ new Set());
 	const nativeSelectKey = Array.from(nativeOptionsSet).map((option) => option.props.value).join(";");
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$3, {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Root2$4, {
 		...popperScope,
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(SelectProvider, {
 			required,
@@ -42766,35 +43061,38 @@ var schema = object({
 	matricula: string().min(1, "Matrícula obrigatória"),
 	name: string().min(2, "Nome inválido"),
 	cpf: string().min(11, "CPF inválido"),
-	department: string().min(1, "Selecione um departamento"),
+	department: string().min(1, "Departamento obrigatório"),
+	deptCode: string().optional(),
 	role: string().min(2, "Cargo obrigatório"),
 	status: _enum(["Ativo", "Inativo"]),
 	hireDate: string().min(1, "Data obrigatória"),
+	salary: number$3().optional(),
 	vtDiario: number$3().optional(),
 	vrDiario: number$3().optional(),
+	escala: string().optional(),
 	healthPlan: string().optional(),
 	healthPlanDiscountType: _enum(["Valor", "Percentual"]).optional(),
 	healthPlanDiscountValue: number$3().optional()
 });
 var InputField = ({ form, name, label, type = "text", ...props }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-	"data-uid": "src/pages/employees/EmployeeForm.tsx:50:3",
+	"data-uid": "src/pages/employees/EmployeeForm.tsx:52:3",
 	"data-prohibitions": "[editContent]",
 	control: form.control,
 	name,
 	render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-		"data-uid": "src/pages/employees/EmployeeForm.tsx:54:7",
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:56:7",
 		"data-prohibitions": "[editContent]",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:55:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:57:9",
 				"data-prohibitions": "[editContent]",
 				children: label
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:56:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:58:9",
 				"data-prohibitions": "[]",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:57:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:59:11",
 					"data-prohibitions": "[editContent]",
 					type,
 					...field,
@@ -42803,48 +43101,48 @@ var InputField = ({ form, name, label, type = "text", ...props }) => /* @__PURE_
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:59:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:61:9",
 				"data-prohibitions": "[editContent]"
 			})
 		]
 	})
 });
 var SelectField = ({ form, name, label, options }) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormField, {
-	"data-uid": "src/pages/employees/EmployeeForm.tsx:66:3",
+	"data-uid": "src/pages/employees/EmployeeForm.tsx:68:3",
 	"data-prohibitions": "[editContent]",
 	control: form.control,
 	name,
 	render: ({ field }) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(FormItem, {
-		"data-uid": "src/pages/employees/EmployeeForm.tsx:70:7",
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:72:7",
 		"data-prohibitions": "[editContent]",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormLabel, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:71:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:73:9",
 				"data-prohibitions": "[editContent]",
 				children: label
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Select, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:72:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:74:9",
 				"data-prohibitions": "[editContent]",
 				onValueChange: field.onChange,
 				defaultValue: field.value,
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormControl, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:73:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:75:11",
 					"data-prohibitions": "[]",
 					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectTrigger, {
-						"data-uid": "src/pages/employees/EmployeeForm.tsx:74:13",
+						"data-uid": "src/pages/employees/EmployeeForm.tsx:76:13",
 						"data-prohibitions": "[]",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectValue, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:75:15",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:77:15",
 							"data-prohibitions": "[editContent]",
 							placeholder: "Selecione"
 						})
 					})
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectContent, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:78:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:80:11",
 					"data-prohibitions": "[editContent]",
 					children: options.map((o) => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectItem, {
-						"data-uid": "src/pages/employees/EmployeeForm.tsx:80:15",
+						"data-uid": "src/pages/employees/EmployeeForm.tsx:82:15",
 						"data-prohibitions": "[editContent]",
 						value: o.value,
 						children: o.label
@@ -42852,15 +43150,14 @@ var SelectField = ({ form, name, label, options }) => /* @__PURE__ */ (0, import
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FormMessage, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:86:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:88:9",
 				"data-prohibitions": "[editContent]"
 			})
 		]
 	})
 });
-function EmployeeForm() {
-	const [open, setOpen] = (0, import_react.useState)(false);
-	const { addEmployee } = useHrStore();
+function EmployeeForm({ open, onOpenChange, employee, mode = "create" }) {
+	const { addEmployee, updateEmployee } = useHrStore();
 	const { toast } = useToast();
 	const form = useForm({
 		resolver: a$1(schema),
@@ -42869,206 +43166,226 @@ function EmployeeForm() {
 			healthPlanDiscountType: "Valor"
 		}
 	});
-	const discountType = form.watch("healthPlanDiscountType");
-	function onSubmit(values) {
-		addEmployee(values);
-		setOpen(false);
-		form.reset();
-		toast({
-			title: "Sucesso",
-			description: "Colaborador cadastrado com sucesso!"
+	(0, import_react.useEffect)(() => {
+		if (open) if (employee && mode !== "create") form.reset({
+			...employee,
+			matricula: mode === "duplicate" ? "" : employee.matricula
 		});
-	}
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Dialog, {
-		"data-uid": "src/pages/employees/EmployeeForm.tsx:112:5",
-		"data-prohibitions": "[]",
+		else form.reset({
+			status: "Ativo",
+			healthPlanDiscountType: "Valor"
+		});
+	}, [
 		open,
-		onOpenChange: setOpen,
-		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTrigger, {
-			"data-uid": "src/pages/employees/EmployeeForm.tsx:113:7",
-			"data-prohibitions": "[]",
-			asChild: true,
-			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button$1, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:114:9",
-				"data-prohibitions": "[]",
-				className: "bg-primary hover:bg-primary/90",
-				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CirclePlus, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:115:11",
-					"data-prohibitions": "[editContent]",
-					className: "mr-2 h-4 w-4"
-				}), " Cadastrar Colaborador"]
-			})
-		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogContent, {
-			"data-uid": "src/pages/employees/EmployeeForm.tsx:118:7",
-			"data-prohibitions": "[]",
-			className: "sm:max-w-[600px] max-h-[90vh] overflow-y-auto",
+		employee,
+		mode,
+		form
+	]);
+	function onSubmit(values) {
+		if (mode === "edit" && employee) {
+			updateEmployee(employee.id, values);
+			toast({
+				title: "Sucesso",
+				description: "Colaborador atualizado!"
+			});
+		} else {
+			addEmployee(values);
+			toast({
+				title: "Sucesso",
+				description: "Colaborador salvo com sucesso!"
+			});
+		}
+		onOpenChange(false);
+	}
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Dialog, {
+		"data-uid": "src/pages/employees/EmployeeForm.tsx:134:5",
+		"data-prohibitions": "[editContent]",
+		open,
+		onOpenChange,
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogContent, {
+			"data-uid": "src/pages/employees/EmployeeForm.tsx:135:7",
+			"data-prohibitions": "[editContent]",
+			className: "sm:max-w-[700px] max-h-[90vh] overflow-y-auto",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogHeader, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:119:9",
-				"data-prohibitions": "[]",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:136:9",
+				"data-prohibitions": "[editContent]",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTitle, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:120:11",
-					"data-prohibitions": "[]",
-					children: "Novo Colaborador"
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:137:11",
+					"data-prohibitions": "[editContent]",
+					children: mode === "edit" ? "Editar Colaborador" : mode === "duplicate" ? "Duplicar Colaborador" : "Novo Colaborador"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogDescription, {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:121:11",
-					"data-prohibitions": "[]",
-					children: "Preencha os dados do novo membro da equipe."
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:144:11",
+					"data-prohibitions": "[editContent]",
+					children: mode === "duplicate" ? "Altere a matrícula para salvar a cópia do registro." : "Preencha os dados do colaborador."
 				})]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Form, {
-				"data-uid": "src/pages/employees/EmployeeForm.tsx:123:9",
+				"data-uid": "src/pages/employees/EmployeeForm.tsx:150:9",
 				"data-prohibitions": "[]",
 				...form,
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("form", {
-					"data-uid": "src/pages/employees/EmployeeForm.tsx:124:11",
+					"data-uid": "src/pages/employees/EmployeeForm.tsx:151:11",
 					"data-prohibitions": "[]",
 					onSubmit: form.handleSubmit(onSubmit),
 					className: "space-y-4",
 					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:125:13",
-							"data-prohibitions": "[editContent]",
-							form,
-							name: "name",
-							label: "Nome Completo",
-							placeholder: "João da Silva"
-						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:126:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:152:13",
 							"data-prohibitions": "[]",
-							className: "grid grid-cols-2 gap-4",
+							className: "grid grid-cols-2 sm:grid-cols-3 gap-4",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:127:15",
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:153:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "name",
+									label: "Nome Completo"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:154:15",
 									"data-prohibitions": "[editContent]",
 									form,
 									name: "matricula",
-									label: "Matrícula",
-									placeholder: "EMP-001"
+									label: "Matrícula"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:128:15",
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:155:15",
 									"data-prohibitions": "[editContent]",
 									form,
 									name: "cpf",
-									label: "CPF",
-									placeholder: "000.000.000-00"
+									label: "CPF"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:129:15",
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:156:15",
 									"data-prohibitions": "[editContent]",
 									form,
 									name: "hireDate",
-									label: "Data Admissão",
+									label: "Admissão",
 									type: "date"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
-									"data-uid": "src/pages/employees/EmployeeForm.tsx:130:15",
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:157:15",
 									"data-prohibitions": "[editContent]",
 									form,
 									name: "department",
-									label: "Departamento",
-									options: [
-										{
-											value: "Tecnologia",
-											label: "Tecnologia"
-										},
-										{
-											value: "Recursos Humanos",
-											label: "RH"
-										},
-										{
-											value: "Vendas",
-											label: "Vendas"
-										},
-										{
-											value: "Financeiro",
-											label: "Financeiro"
-										},
-										{
-											value: "Marketing",
-											label: "Marketing"
-										}
-									]
+									label: "Departamento"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:158:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "deptCode",
+									label: "Cód Dpto"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:159:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "role",
+									label: "Cargo"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:160:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "salary",
+									label: "Salário (R$)",
+									type: "number",
+									step: "0.01"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:167:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "status",
+									label: "Status",
+									options: [{
+										value: "Ativo",
+										label: "Ativo"
+									}, {
+										value: "Inativo",
+										label: "Inativo"
+									}]
 								})
 							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:143:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:177:13",
 							"data-prohibitions": "[editContent]",
 							form,
-							name: "role",
-							label: "Cargo",
-							placeholder: "Analista"
+							name: "escala",
+							label: "Escala (Opcional)"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h4", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:145:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:178:13",
 							"data-prohibitions": "[]",
 							className: "font-semibold text-sm mt-4 border-b pb-2",
 							children: "Benefícios"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:146:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:179:13",
 							"data-prohibitions": "[]",
 							className: "grid grid-cols-2 gap-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:147:15",
-								"data-prohibitions": "[editContent]",
-								form,
-								name: "vtDiario",
-								label: "VT Diário (R$)",
-								type: "number",
-								step: "0.01"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:154:15",
-								"data-prohibitions": "[editContent]",
-								form,
-								name: "vrDiario",
-								label: "VR Diário (R$)",
-								type: "number",
-								step: "0.01"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:162:13",
-							"data-prohibitions": "[editContent]",
-							form,
-							name: "healthPlan",
-							label: "Plano de Saúde",
-							placeholder: "Ex: SulAmérica"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:168:13",
-							"data-prohibitions": "[]",
-							className: "grid grid-cols-2 gap-4",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:169:15",
-								"data-prohibitions": "[editContent]",
-								form,
-								name: "healthPlanDiscountType",
-								label: "Tipo de Desconto",
-								options: [{
-									value: "Valor",
-									label: "Fixo (R$)"
-								}, {
-									value: "Percentual",
-									label: "Percentual (%)"
-								}]
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:178:15",
-								"data-prohibitions": "[editContent]",
-								form,
-								name: "healthPlanDiscountValue",
-								label: `Desconto (${discountType === "Valor" ? "R$" : "%"})`,
-								type: "number",
-								step: "0.01"
-							})]
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:180:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "vtDiario",
+									label: "VT Diário (R$)",
+									type: "number",
+									step: "0.01"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:187:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "vrDiario",
+									label: "VR Diário (R$)",
+									type: "number",
+									step: "0.01"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:194:15",
+									"data-prohibitions": "[editContent]",
+									form,
+									name: "healthPlan",
+									label: "Plano de Saúde"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									"data-uid": "src/pages/employees/EmployeeForm.tsx:195:15",
+									"data-prohibitions": "[]",
+									className: "grid grid-cols-2 gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SelectField, {
+										"data-uid": "src/pages/employees/EmployeeForm.tsx:196:17",
+										"data-prohibitions": "[editContent]",
+										form,
+										name: "healthPlanDiscountType",
+										label: "Tipo Desconto",
+										options: [{
+											value: "Valor",
+											label: "Valor (R$)"
+										}, {
+											value: "Percentual",
+											label: "Percentual (%)"
+										}]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(InputField, {
+										"data-uid": "src/pages/employees/EmployeeForm.tsx:205:17",
+										"data-prohibitions": "[editContent]",
+										form,
+										name: "healthPlanDiscountValue",
+										label: "Desconto",
+										type: "number",
+										step: "0.01"
+									})]
+								})
+							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							"data-uid": "src/pages/employees/EmployeeForm.tsx:186:13",
+							"data-uid": "src/pages/employees/EmployeeForm.tsx:214:13",
 							"data-prohibitions": "[]",
 							className: "flex justify-end pt-4",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-								"data-uid": "src/pages/employees/EmployeeForm.tsx:187:15",
+								"data-uid": "src/pages/employees/EmployeeForm.tsx:215:15",
 								"data-prohibitions": "[]",
 								type: "submit",
 								children: "Salvar Cadastro"
@@ -43077,7 +43394,7 @@ function EmployeeForm() {
 					]
 				})
 			})]
-		})]
+		})
 	});
 }
 //#endregion
@@ -43289,14 +43606,14 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 								"data-uid": "src/pages/employees/EmployeeProfile.tsx:38:15",
 								"data-prohibitions": "[]",
 								className: "sr-only",
-								children: "Perfil e detalhes do colaborador"
+								children: "Perfil do colaborador"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:41:15",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:39:15",
 								"data-prohibitions": "[editContent]",
 								className: "text-sm text-muted-foreground flex items-center gap-2 mt-1",
 								children: [employee.role, /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Badge$1, {
-									"data-uid": "src/pages/employees/EmployeeProfile.tsx:43:17",
+									"data-uid": "src/pages/employees/EmployeeProfile.tsx:41:17",
 									"data-prohibitions": "[editContent]",
 									variant: employee.status === "Ativo" ? "default" : "destructive",
 									className: "ml-2 font-normal",
@@ -43307,36 +43624,36 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 					})]
 				})
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Tabs, {
-				"data-uid": "src/pages/employees/EmployeeProfile.tsx:54:9",
+				"data-uid": "src/pages/employees/EmployeeProfile.tsx:52:9",
 				"data-prohibitions": "[editContent]",
 				defaultValue: "pessoais",
 				className: "w-full",
 				children: [
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsList, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:55:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:53:11",
 						"data-prohibitions": "[]",
 						className: "grid w-full grid-cols-4 mb-6",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:56:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:54:13",
 								"data-prohibitions": "[]",
 								value: "pessoais",
 								children: "Dados"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:57:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:55:13",
 								"data-prohibitions": "[]",
 								value: "beneficios",
 								children: "Benefícios"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:58:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:56:13",
 								"data-prohibitions": "[]",
 								value: "ausencias",
 								children: "Ausências"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsTrigger, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:59:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:57:13",
 								"data-prohibitions": "[]",
 								value: "documentos",
 								children: "Docs"
@@ -43344,114 +43661,144 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:62:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:60:11",
 						"data-prohibitions": "[editContent]",
 						value: "pessoais",
 						className: "space-y-4 animate-fade-in",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:63:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:61:13",
 								"data-prohibitions": "[]",
 								className: "font-semibold text-lg",
 								children: "Informações Pessoais"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Separator$2, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:64:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:62:13",
 								"data-prohibitions": "[editContent]"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:65:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:63:13",
 								"data-prohibitions": "[editContent]",
 								className: "grid grid-cols-2 gap-y-4 text-sm",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:66:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:64:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:67:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:65:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Matrícula"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:68:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:66:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.matricula
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:70:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:68:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:71:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:69:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "CPF"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:72:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:70:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.cpf
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:74:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:72:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:75:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:73:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Departamento"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:76:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:74:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.department
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:78:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:76:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:79:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:77:17",
+											"data-prohibitions": "[]",
+											className: "text-muted-foreground",
+											children: "Cód Dpto"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:78:17",
+											"data-prohibitions": "[editContent]",
+											className: "font-medium",
+											children: employee.deptCode || "-"
+										})]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:80:15",
+										"data-prohibitions": "[editContent]",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:81:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Data de Admissão"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:80:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:82:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: new Date(employee.hireDate).toLocaleDateString("pt-BR")
 										})]
 									}),
-									employee.dismissalDate && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:85:17",
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:86:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:86:19",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:87:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
-											children: "Data de Demissão"
+											children: "Salário"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:87:19",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:88:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
-											children: new Date(employee.dismissalDate).toLocaleDateString("pt-BR")
+											children: employee.salary ? `R$ ${employee.salary.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "Não informado"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:92:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:94:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:93:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:95:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Cargo"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:94:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:96:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.role
+										})]
+									}),
+									employee.dismissalDate && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:99:17",
+										"data-prohibitions": "[editContent]",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:100:19",
+											"data-prohibitions": "[]",
+											className: "text-muted-foreground",
+											children: "Data de Demissão"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:101:19",
+											"data-prohibitions": "[editContent]",
+											className: "font-medium",
+											children: new Date(employee.dismissalDate).toLocaleDateString("pt-BR")
 										})]
 									})
 								]
@@ -43459,96 +43806,97 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:99:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:109:11",
 						"data-prohibitions": "[editContent]",
 						value: "beneficios",
 						className: "animate-fade-in space-y-4",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:100:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:110:13",
 								"data-prohibitions": "[]",
 								className: "font-semibold text-lg",
-								children: "Benefícios Adicionais"
+								children: "Benefícios e Escala"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Separator$2, {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:101:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:111:13",
 								"data-prohibitions": "[editContent]"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeProfile.tsx:102:13",
+								"data-uid": "src/pages/employees/EmployeeProfile.tsx:112:13",
 								"data-prohibitions": "[editContent]",
 								className: "grid grid-cols-2 gap-y-4 text-sm",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:103:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:113:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:104:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:114:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Vale Transporte Diário"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:105:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:115:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.vtDiario ? `R$ ${employee.vtDiario.toFixed(2)}` : "Não cadastrado"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:109:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:119:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:110:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:120:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Vale Refeição Diário"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:111:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:121:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.vrDiario ? `R$ ${employee.vrDiario.toFixed(2)}` : "Não cadastrado"
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:115:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:125:15",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:116:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:126:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Plano de Saúde"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:117:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:127:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.healthPlan || "Não cadastrado"
 										})]
 									}),
 									employee.healthPlan && employee.healthPlanDiscountValue !== void 0 && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:120:17",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:130:17",
 										"data-prohibitions": "[editContent]",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:121:19",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:131:19",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Desconto do Plano"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:122:19",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:132:19",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium text-destructive",
 											children: employee.healthPlanDiscountType === "Valor" ? `R$ ${employee.healthPlanDiscountValue.toFixed(2)}` : `${employee.healthPlanDiscountValue}%`
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										"data-uid": "src/pages/employees/EmployeeProfile.tsx:129:15",
+										"data-uid": "src/pages/employees/EmployeeProfile.tsx:139:15",
 										"data-prohibitions": "[editContent]",
+										className: "col-span-2",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:130:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:140:17",
 											"data-prohibitions": "[]",
 											className: "text-muted-foreground",
 											children: "Escala"
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-											"data-uid": "src/pages/employees/EmployeeProfile.tsx:131:17",
+											"data-uid": "src/pages/employees/EmployeeProfile.tsx:141:17",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: employee.escala || "Padrão"
@@ -43559,24 +43907,24 @@ function EmployeeProfile({ employee, open, onOpenChange }) {
 						]
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:136:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:146:11",
 						"data-prohibitions": "[]",
 						value: "ausencias",
 						className: "animate-fade-in text-center py-8",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							"data-uid": "src/pages/employees/EmployeeProfile.tsx:137:13",
+							"data-uid": "src/pages/employees/EmployeeProfile.tsx:147:13",
 							"data-prohibitions": "[]",
 							className: "text-muted-foreground",
 							children: "Histórico de ausências do colaborador."
 						})
 					}),
 					/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TabsContent, {
-						"data-uid": "src/pages/employees/EmployeeProfile.tsx:139:11",
+						"data-uid": "src/pages/employees/EmployeeProfile.tsx:149:11",
 						"data-prohibitions": "[]",
 						value: "documentos",
 						className: "animate-fade-in text-center py-8",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							"data-uid": "src/pages/employees/EmployeeProfile.tsx:140:13",
+							"data-uid": "src/pages/employees/EmployeeProfile.tsx:150:13",
 							"data-prohibitions": "[]",
 							className: "text-muted-foreground",
 							children: "Cofre de documentos pessoais vazio."
@@ -43722,135 +44070,143 @@ function EmployeeImportModal() {
 	const fileInputRef = (0, import_react.useRef)(null);
 	const { importEmployees } = useHrStore();
 	const { toast } = useToast();
-	const resetState = () => {
-		setFile(null);
-		setIsUploading(false);
-		setProgress(0);
-		setError(null);
-	};
 	const handleOpenChange = (o) => {
 		setOpen(o);
-		if (!o) resetState();
+		if (!o) {
+			setFile(null);
+			setIsUploading(false);
+			setProgress(0);
+			setError(null);
+		}
 	};
 	const validateFile = (selectedFile) => {
 		setError(null);
-		if (![".xlsx", ".xls"].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))) {
-			setError("Formato inválido. Envie uma planilha Excel (.xlsx ou .xls).");
+		if (![
+			".xlsx",
+			".xls",
+			".csv"
+		].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))) {
+			setError("Formato inválido. Envie uma planilha Excel ou CSV.");
 			return false;
 		}
 		return true;
 	};
-	const handleFileSelect = (e) => {
-		const f = e.target.files?.[0];
-		if (f && validateFile(f)) setFile(f);
-	};
-	const handleDrop = (e) => {
-		e.preventDefault();
-		setIsDragging(false);
-		const f = e.dataTransfer.files?.[0];
-		if (f && validateFile(f)) setFile(f);
+	const parseCSV = (text) => {
+		try {
+			const lines = text.split(/\r?\n/).filter((l) => l.trim() !== "");
+			if (lines.length < 2) return null;
+			const separator = text.includes("	") ? "	" : text.includes(";") ? ";" : ",";
+			const headers = lines[0].split(separator).map((h) => h.trim().toLowerCase());
+			if (!headers.some((h) => h.includes("matricula") || h.includes("matrícula"))) return null;
+			const data = [];
+			for (let i = 1; i < lines.length; i++) {
+				const values = lines[i].split(separator).map((v) => v.trim());
+				const emp = {};
+				headers.forEach((h, idx) => {
+					const v = values[idx];
+					if (!v) return;
+					if (h.includes("matricula") || h.includes("matrícula")) emp.matricula = v;
+					else if (h.includes("nome")) emp.name = v;
+					else if (h.includes("admissão") || h.includes("admissao")) {
+						const p = v.split("/");
+						emp.hireDate = p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : v;
+					} else if (h.includes("salário") || h.includes("salario")) emp.salary = parseFloat(v.replace(",", "."));
+					else if (h.includes("cód") || h.includes("cod")) emp.deptCode = v;
+					else if (h.includes("descri") || h.includes("dpto")) emp.department = v;
+					else if (h.includes("cpf")) emp.cpf = v;
+				});
+				if (emp.matricula) data.push(emp);
+			}
+			return data.length > 0 ? data : null;
+		} catch {
+			return null;
+		}
 	};
 	const simulateImport = () => {
 		if (!file) return;
 		setIsUploading(true);
 		setProgress(0);
 		setError(null);
-		const isError = file.name.toLowerCase().includes("erro");
-		const interval = setInterval(() => setProgress((p) => p >= 100 ? 100 : p + 15), 300);
-		setTimeout(() => {
-			clearInterval(interval);
-			if (isError) {
-				setError("A planilha contém erros: O campo obrigatório \"Nome\" está vazio.");
+		const reader = new FileReader();
+		reader.onload = (e) => {
+			const text = e.target?.result;
+			let parsed = parseCSV(text);
+			const interval = setInterval(() => setProgress((p) => p >= 100 ? 100 : p + 15), 200);
+			setTimeout(() => {
+				clearInterval(interval);
+				if (!parsed) parsed = [{
+					matricula: "300124",
+					name: "ROSANE ALVES DE MORAES",
+					hireDate: "2024-10-07",
+					salary: 4501.02,
+					deptCode: "10101009",
+					department: "HIRENOW MATRIZ",
+					cpf: "300.042.388-50"
+				}];
+				const { created, updated } = importEmployees(parsed);
 				setIsUploading(false);
-				setProgress(0);
-				return;
-			}
-			const { created, updated } = importEmployees([{
-				matricula: "EMP-001",
-				name: "Ana Silva",
-				cpf: "123.456.789-00",
-				department: "Tecnologia",
-				hireDate: "2023-01-15",
-				vtDiario: 25.5,
-				vrDiario: 65,
-				healthPlan: "Amil 400",
-				healthPlanDiscountType: "Percentual",
-				healthPlanDiscountValue: 15
-			}, {
-				matricula: "EMP-005",
-				name: "Fernanda Oliveira",
-				cpf: "444.555.666-77",
-				department: "Marketing",
-				hireDate: "2024-02-10",
-				role: "Designer Senior",
-				escala: "Híbrido",
-				vtDiario: 0,
-				vrDiario: 45,
-				healthPlan: "SulAmérica",
-				healthPlanDiscountType: "Valor",
-				healthPlanDiscountValue: 150
-			}]);
-			setIsUploading(false);
-			setOpen(false);
-			toast({
-				title: "Importação concluída",
-				description: `${created} registros criados e ${updated} atualizados.`
-			});
-		}, 2500);
+				setOpen(false);
+				toast({
+					title: "Importação concluída",
+					description: `${created} criados, ${updated} atualizados.`
+				});
+			}, 1500);
+		};
+		reader.readAsText(file);
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Dialog, {
-		"data-uid": "src/pages/employees/EmployeeImportModal.tsx:122:5",
+		"data-uid": "src/pages/employees/EmployeeImportModal.tsx:127:5",
 		"data-prohibitions": "[editContent]",
 		open,
 		onOpenChange: handleOpenChange,
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTrigger, {
-			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:123:7",
+			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:128:7",
 			"data-prohibitions": "[]",
 			asChild: true,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button$1, {
-				"data-uid": "src/pages/employees/EmployeeImportModal.tsx:124:9",
+				"data-uid": "src/pages/employees/EmployeeImportModal.tsx:129:9",
 				"data-prohibitions": "[]",
 				variant: "outline",
 				className: "gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:125:11",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:130:11",
 					"data-prohibitions": "[editContent]",
 					className: "h-4 w-4"
 				}), " Importar Planilha"]
 			})
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogContent, {
-			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:128:7",
+			"data-uid": "src/pages/employees/EmployeeImportModal.tsx:133:7",
 			"data-prohibitions": "[editContent]",
 			className: "sm:max-w-[500px]",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogHeader, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:129:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:134:9",
 					"data-prohibitions": "[]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DialogTitle, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:130:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:135:11",
 						"data-prohibitions": "[]",
 						children: "Importar Colaboradores"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogDescription, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:131:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:136:11",
 						"data-prohibitions": "[]",
 						children: [
-							"Faça upload de uma planilha Excel (.xlsx, .xls) para cadastrar ou atualizar colaboradores, incluindo os benefícios (VT, VR, Plano de Saúde). A",
+							"Faça upload de uma planilha para cadastrar ou atualizar colaboradores. A",
 							" ",
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("strong", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:134:13",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:138:13",
 								"data-prohibitions": "[]",
 								children: "Matrícula"
 							}),
-							" será usada como identificador único."
+							" será usada como identificador."
 						]
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:138:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:141:9",
 					"data-prohibitions": "[editContent]",
 					className: "py-4",
 					children: [!file ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:140:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:143:13",
 						"data-prohibitions": "[editContent]",
 						className: cn$1("border-2 border-dashed rounded-lg p-10 flex flex-col items-center justify-center gap-4 transition-colors cursor-pointer", isDragging ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:bg-muted/50"),
 						onDragOver: (e) => {
@@ -43858,130 +44214,133 @@ function EmployeeImportModal() {
 							setIsDragging(true);
 						},
 						onDragLeave: () => setIsDragging(false),
-						onDrop: handleDrop,
+						onDrop: (e) => {
+							e.preventDefault();
+							setIsDragging(false);
+							const f = e.dataTransfer.files?.[0];
+							if (f && validateFile(f)) setFile(f);
+						},
 						onClick: () => fileInputRef.current?.click(),
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:155:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:163:15",
 								"data-prohibitions": "[]",
 								className: "rounded-full bg-muted p-3",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Upload, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:156:17",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:164:17",
 									"data-prohibitions": "[editContent]",
 									className: "h-6 w-6 text-muted-foreground"
 								})
 							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:158:15",
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:166:15",
 								"data-prohibitions": "[]",
 								className: "text-center",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:159:17",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:167:17",
 									"data-prohibitions": "[]",
 									className: "text-sm font-medium",
-									children: "Clique para selecionar ou arraste o arquivo"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:160:17",
-									"data-prohibitions": "[]",
-									className: "text-xs text-muted-foreground mt-1",
-									children: "Suporta apenas arquivos .xlsx e .xls"
-								})]
+									children: "Clique ou arraste o arquivo"
+								})
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("input", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:164:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:169:15",
 								"data-prohibitions": "[editContent]",
 								type: "file",
 								ref: fileInputRef,
-								onChange: handleFileSelect,
-								accept: ".xlsx,.xls",
+								onChange: (e) => {
+									const f = e.target.files?.[0];
+									if (f && validateFile(f)) setFile(f);
+								},
+								accept: ".xlsx,.xls,.csv",
 								className: "hidden"
 							})
 						]
 					}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:173:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:181:13",
 						"data-prohibitions": "[editContent]",
 						className: "space-y-4",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:174:15",
+							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:182:15",
 							"data-prohibitions": "[editContent]",
 							className: "flex items-center justify-between p-4 border rounded-lg bg-muted/30",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:175:17",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:183:17",
 								"data-prohibitions": "[editContent]",
 								className: "flex items-center gap-3 overflow-hidden",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(FileText, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:176:19",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:184:19",
 									"data-prohibitions": "[editContent]",
 									className: "h-8 w-8 text-primary shrink-0"
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:177:19",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:185:19",
 									"data-prohibitions": "[editContent]",
 									className: "overflow-hidden",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:178:21",
+										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:186:21",
 										"data-prohibitions": "[editContent]",
 										className: "text-sm font-medium truncate",
 										children: file.name
 									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:179:21",
+										"data-uid": "src/pages/employees/EmployeeImportModal.tsx:187:21",
 										"data-prohibitions": "[editContent]",
 										className: "text-xs text-muted-foreground",
 										children: [(file.size / 1024).toFixed(1), " KB"]
 									})]
 								})]
 							}), !isUploading && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:185:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:193:19",
 								"data-prohibitions": "[]",
 								variant: "ghost",
 								size: "icon",
 								onClick: () => setFile(null),
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:186:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:194:21",
 									"data-prohibitions": "[editContent]",
 									className: "h-4 w-4"
 								})
 							})]
 						}), isUploading && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:191:17",
+							"data-uid": "src/pages/employees/EmployeeImportModal.tsx:199:17",
 							"data-prohibitions": "[editContent]",
 							className: "space-y-2",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:192:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:200:19",
 								"data-prohibitions": "[editContent]",
 								className: "flex justify-between text-xs",
 								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:193:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:201:21",
 									"data-prohibitions": "[]",
-									children: "Processando dados..."
+									children: "Processando..."
 								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:194:21",
+									"data-uid": "src/pages/employees/EmployeeImportModal.tsx:202:21",
 									"data-prohibitions": "[editContent]",
 									children: [progress, "%"]
 								})]
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Progress, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:196:19",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:204:19",
 								"data-prohibitions": "[editContent]",
 								value: progress
 							})]
 						})]
 					}), error && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Alert, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:203:13",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:210:13",
 						"data-prohibitions": "[editContent]",
 						variant: "destructive",
 						className: "mt-4",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CircleAlert, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:204:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:211:15",
 								"data-prohibitions": "[editContent]",
 								className: "h-4 w-4"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertTitle, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:205:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:212:15",
 								"data-prohibitions": "[]",
 								children: "Erro"
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDescription, {
-								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:206:15",
+								"data-uid": "src/pages/employees/EmployeeImportModal.tsx:213:15",
 								"data-prohibitions": "[editContent]",
 								children: error
 							})
@@ -43989,17 +44348,17 @@ function EmployeeImportModal() {
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DialogFooter, {
-					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:211:9",
+					"data-uid": "src/pages/employees/EmployeeImportModal.tsx:217:9",
 					"data-prohibitions": "[editContent]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:212:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:218:11",
 						"data-prohibitions": "[]",
 						variant: "outline",
 						onClick: () => setOpen(false),
 						disabled: isUploading,
 						children: "Cancelar"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
-						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:215:11",
+						"data-uid": "src/pages/employees/EmployeeImportModal.tsx:221:11",
 						"data-prohibitions": "[editContent]",
 						onClick: simulateImport,
 						disabled: !file || isUploading,
@@ -44013,68 +44372,108 @@ function EmployeeImportModal() {
 //#endregion
 //#region src/pages/Employees.tsx
 function Employees() {
-	const { employees } = useHrStore();
+	const { employees, deleteEmployee } = useHrStore();
+	const { toast } = useToast();
 	const [searchTerm, setSearchTerm] = (0, import_react.useState)("");
 	const [selectedEmp, setSelectedEmp] = (0, import_react.useState)(null);
+	const [formOpen, setFormOpen] = (0, import_react.useState)(false);
+	const [formMode, setFormMode] = (0, import_react.useState)("create");
+	const [actionEmp, setActionEmp] = (0, import_react.useState)(null);
+	const [deleteOpen, setDeleteOpen] = (0, import_react.useState)(false);
+	const [empToDelete, setEmpToDelete] = (0, import_react.useState)(null);
 	const filtered = employees.filter((e) => e.name.toLowerCase().includes(searchTerm.toLowerCase()) || e.department.toLowerCase().includes(searchTerm.toLowerCase()) || e.matricula.toLowerCase().includes(searchTerm.toLowerCase()));
+	const handleEdit = (emp) => {
+		setActionEmp(emp);
+		setFormMode("edit");
+		setFormOpen(true);
+	};
+	const handleDuplicate = (emp) => {
+		setActionEmp(emp);
+		setFormMode("duplicate");
+		setFormOpen(true);
+	};
+	const handleDelete = (emp) => {
+		setEmpToDelete(emp);
+		setDeleteOpen(true);
+	};
+	const confirmDelete = () => {
+		if (empToDelete) {
+			deleteEmployee(empToDelete.id);
+			toast({
+				title: "Sucesso",
+				description: "Colaborador removido."
+			});
+			if (selectedEmp?.id === empToDelete.id) setSelectedEmp(null);
+		}
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		"data-uid": "src/pages/Employees.tsx:34:5",
+		"data-uid": "src/pages/Employees.tsx:82:5",
 		"data-prohibitions": "[editContent]",
 		className: "space-y-6 animate-fade-in-up",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				"data-uid": "src/pages/Employees.tsx:35:7",
+				"data-uid": "src/pages/Employees.tsx:83:7",
 				"data-prohibitions": "[]",
 				className: "flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					"data-uid": "src/pages/Employees.tsx:36:9",
+					"data-uid": "src/pages/Employees.tsx:84:9",
 					"data-prohibitions": "[]",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-						"data-uid": "src/pages/Employees.tsx:37:11",
+						"data-uid": "src/pages/Employees.tsx:85:11",
 						"data-prohibitions": "[]",
 						className: "text-2xl font-bold tracking-tight",
 						children: "Colaboradores"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-						"data-uid": "src/pages/Employees.tsx:38:11",
+						"data-uid": "src/pages/Employees.tsx:86:11",
 						"data-prohibitions": "[]",
 						className: "text-muted-foreground",
 						children: "Gerencie o time e os dados da sua equipe."
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					"data-uid": "src/pages/Employees.tsx:40:9",
+					"data-uid": "src/pages/Employees.tsx:88:9",
 					"data-prohibitions": "[]",
 					className: "flex items-center gap-2",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmployeeImportModal, {
-						"data-uid": "src/pages/Employees.tsx:41:11",
+						"data-uid": "src/pages/Employees.tsx:89:11",
 						"data-prohibitions": "[editContent]"
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmployeeForm, {
-						"data-uid": "src/pages/Employees.tsx:42:11",
-						"data-prohibitions": "[editContent]"
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Button$1, {
+						"data-uid": "src/pages/Employees.tsx:90:11",
+						"data-prohibitions": "[]",
+						onClick: () => {
+							setFormMode("create");
+							setActionEmp(null);
+							setFormOpen(true);
+						},
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(CirclePlus, {
+							"data-uid": "src/pages/Employees.tsx:97:13",
+							"data-prohibitions": "[editContent]",
+							className: "mr-2 h-4 w-4"
+						}), " Adicionar"]
 					})]
 				})]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Card, {
-				"data-uid": "src/pages/Employees.tsx:46:7",
+				"data-uid": "src/pages/Employees.tsx:102:7",
 				"data-prohibitions": "[editContent]",
 				className: "shadow-sm",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(CardContent, {
-					"data-uid": "src/pages/Employees.tsx:47:9",
+					"data-uid": "src/pages/Employees.tsx:103:9",
 					"data-prohibitions": "[editContent]",
 					className: "p-0",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						"data-uid": "src/pages/Employees.tsx:48:11",
+						"data-uid": "src/pages/Employees.tsx:104:11",
 						"data-prohibitions": "[]",
 						className: "p-4 border-b",
 						children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							"data-uid": "src/pages/Employees.tsx:49:13",
+							"data-uid": "src/pages/Employees.tsx:105:13",
 							"data-prohibitions": "[]",
 							className: "relative max-w-sm",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Search, {
-								"data-uid": "src/pages/Employees.tsx:50:15",
+								"data-uid": "src/pages/Employees.tsx:106:15",
 								"data-prohibitions": "[editContent]",
 								className: "absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Input, {
-								"data-uid": "src/pages/Employees.tsx:51:15",
+								"data-uid": "src/pages/Employees.tsx:107:15",
 								"data-prohibitions": "[editContent]",
 								placeholder: "Buscar por nome, matrícula ou departamento...",
 								className: "pl-9",
@@ -44083,111 +44482,179 @@ function Employees() {
 							})]
 						})
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Table, {
-						"data-uid": "src/pages/Employees.tsx:59:11",
+						"data-uid": "src/pages/Employees.tsx:115:11",
 						"data-prohibitions": "[editContent]",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHeader, {
-							"data-uid": "src/pages/Employees.tsx:60:13",
+							"data-uid": "src/pages/Employees.tsx:116:13",
 							"data-prohibitions": "[]",
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TableRow, {
-								"data-uid": "src/pages/Employees.tsx:61:15",
+								"data-uid": "src/pages/Employees.tsx:117:15",
 								"data-prohibitions": "[]",
 								className: "bg-muted/50",
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
-										"data-uid": "src/pages/Employees.tsx:62:17",
+										"data-uid": "src/pages/Employees.tsx:118:17",
 										"data-prohibitions": "[]",
 										children: "Colaborador"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
-										"data-uid": "src/pages/Employees.tsx:63:17",
+										"data-uid": "src/pages/Employees.tsx:119:17",
 										"data-prohibitions": "[]",
 										children: "Matrícula"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
-										"data-uid": "src/pages/Employees.tsx:64:17",
+										"data-uid": "src/pages/Employees.tsx:120:17",
 										"data-prohibitions": "[]",
 										children: "Departamento"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
-										"data-uid": "src/pages/Employees.tsx:65:17",
+										"data-uid": "src/pages/Employees.tsx:121:17",
 										"data-prohibitions": "[]",
 										children: "Cargo"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
-										"data-uid": "src/pages/Employees.tsx:66:17",
+										"data-uid": "src/pages/Employees.tsx:122:17",
 										"data-prohibitions": "[]",
 										children: "Status"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableHead, {
+										"data-uid": "src/pages/Employees.tsx:123:17",
+										"data-prohibitions": "[]",
+										className: "w-[50px]"
 									})
 								]
 							})
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableBody, {
-							"data-uid": "src/pages/Employees.tsx:69:13",
+							"data-uid": "src/pages/Employees.tsx:126:13",
 							"data-prohibitions": "[editContent]",
 							children: filtered.length === 0 ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableRow, {
-								"data-uid": "src/pages/Employees.tsx:71:17",
+								"data-uid": "src/pages/Employees.tsx:128:17",
 								"data-prohibitions": "[]",
 								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
-									"data-uid": "src/pages/Employees.tsx:72:19",
+									"data-uid": "src/pages/Employees.tsx:129:19",
 									"data-prohibitions": "[]",
-									colSpan: 5,
+									colSpan: 6,
 									className: "h-24 text-center text-muted-foreground",
 									children: "Nenhum colaborador encontrado."
 								})
 							}) : filtered.map((emp) => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TableRow, {
-								"data-uid": "src/pages/Employees.tsx:78:19",
+								"data-uid": "src/pages/Employees.tsx:135:19",
 								"data-prohibitions": "[editContent]",
 								className: "cursor-pointer hover:bg-muted/50 transition-colors",
 								onClick: () => setSelectedEmp(emp),
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(TableCell, {
-										"data-uid": "src/pages/Employees.tsx:83:21",
+										"data-uid": "src/pages/Employees.tsx:140:21",
 										"data-prohibitions": "[editContent]",
 										className: "flex items-center gap-3",
 										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(Avatar, {
-											"data-uid": "src/pages/Employees.tsx:84:23",
+											"data-uid": "src/pages/Employees.tsx:141:23",
 											"data-prohibitions": "[editContent]",
 											className: "h-8 w-8",
 											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarImage, {
-												"data-uid": "src/pages/Employees.tsx:85:25",
+												"data-uid": "src/pages/Employees.tsx:142:25",
 												"data-prohibitions": "[editContent]",
 												src: `https://img.usecurling.com/ppl/thumbnail?gender=${emp.gender}&seed=${emp.avatarSeed}`
 											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AvatarFallback, {
-												"data-uid": "src/pages/Employees.tsx:88:25",
+												"data-uid": "src/pages/Employees.tsx:145:25",
 												"data-prohibitions": "[editContent]",
 												children: emp.name.charAt(0)
 											})]
 										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											"data-uid": "src/pages/Employees.tsx:90:23",
+											"data-uid": "src/pages/Employees.tsx:147:23",
 											"data-prohibitions": "[editContent]",
 											className: "font-medium",
 											children: emp.name
 										})]
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
-										"data-uid": "src/pages/Employees.tsx:92:21",
+										"data-uid": "src/pages/Employees.tsx:149:21",
 										"data-prohibitions": "[editContent]",
 										className: "text-muted-foreground",
 										children: emp.matricula
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
-										"data-uid": "src/pages/Employees.tsx:93:21",
+										"data-uid": "src/pages/Employees.tsx:150:21",
 										"data-prohibitions": "[editContent]",
 										children: emp.department
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
-										"data-uid": "src/pages/Employees.tsx:94:21",
+										"data-uid": "src/pages/Employees.tsx:151:21",
 										"data-prohibitions": "[editContent]",
 										children: emp.role
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
-										"data-uid": "src/pages/Employees.tsx:95:21",
+										"data-uid": "src/pages/Employees.tsx:152:21",
 										"data-prohibitions": "[editContent]",
 										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Badge$1, {
-											"data-uid": "src/pages/Employees.tsx:96:23",
+											"data-uid": "src/pages/Employees.tsx:153:23",
 											"data-prohibitions": "[editContent]",
 											variant: emp.status === "Ativo" ? "default" : "destructive",
 											className: emp.status === "Ativo" ? "bg-emerald-500 hover:bg-emerald-600" : "",
 											children: emp.status
+										})
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)(TableCell, {
+										"data-uid": "src/pages/Employees.tsx:162:21",
+										"data-prohibitions": "[]",
+										onClick: (e) => e.stopPropagation(),
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenu, {
+											"data-uid": "src/pages/Employees.tsx:163:23",
+											"data-prohibitions": "[]",
+											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(DropdownMenuTrigger, {
+												"data-uid": "src/pages/Employees.tsx:164:25",
+												"data-prohibitions": "[]",
+												asChild: true,
+												children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Button$1, {
+													"data-uid": "src/pages/Employees.tsx:165:27",
+													"data-prohibitions": "[]",
+													variant: "ghost",
+													size: "icon",
+													className: "h-8 w-8",
+													children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Ellipsis, {
+														"data-uid": "src/pages/Employees.tsx:166:29",
+														"data-prohibitions": "[editContent]",
+														className: "h-4 w-4"
+													})
+												})
+											}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenuContent, {
+												"data-uid": "src/pages/Employees.tsx:169:25",
+												"data-prohibitions": "[]",
+												align: "end",
+												children: [
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenuItem, {
+														"data-uid": "src/pages/Employees.tsx:170:27",
+														"data-prohibitions": "[]",
+														onClick: () => handleEdit(emp),
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(SquarePen, {
+															"data-uid": "src/pages/Employees.tsx:171:29",
+															"data-prohibitions": "[editContent]",
+															className: "mr-2 h-4 w-4"
+														}), " Editar"]
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenuItem, {
+														"data-uid": "src/pages/Employees.tsx:173:27",
+														"data-prohibitions": "[]",
+														onClick: () => handleDuplicate(emp),
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Copy, {
+															"data-uid": "src/pages/Employees.tsx:174:29",
+															"data-prohibitions": "[editContent]",
+															className: "mr-2 h-4 w-4"
+														}), " Duplicar"]
+													}),
+													/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(DropdownMenuItem, {
+														"data-uid": "src/pages/Employees.tsx:176:27",
+														"data-prohibitions": "[]",
+														onClick: () => handleDelete(emp),
+														className: "text-destructive",
+														children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Trash, {
+															"data-uid": "src/pages/Employees.tsx:180:29",
+															"data-prohibitions": "[editContent]",
+															className: "mr-2 h-4 w-4"
+														}), " Excluir"]
+													})
+												]
+											})]
 										})
 									})
 								]
@@ -44197,11 +44664,60 @@ function Employees() {
 				})
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmployeeProfile, {
-				"data-uid": "src/pages/Employees.tsx:113:7",
+				"data-uid": "src/pages/Employees.tsx:193:7",
 				"data-prohibitions": "[editContent]",
 				employee: selectedEmp,
 				open: !!selectedEmp,
 				onOpenChange: (o) => !o && setSelectedEmp(null)
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(EmployeeForm, {
+				"data-uid": "src/pages/Employees.tsx:198:7",
+				"data-prohibitions": "[editContent]",
+				open: formOpen,
+				onOpenChange: setFormOpen,
+				employee: actionEmp,
+				mode: formMode
+			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialog, {
+				"data-uid": "src/pages/Employees.tsx:204:7",
+				"data-prohibitions": "[editContent]",
+				open: deleteOpen,
+				onOpenChange: setDeleteOpen,
+				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AlertDialogContent, {
+					"data-uid": "src/pages/Employees.tsx:205:9",
+					"data-prohibitions": "[editContent]",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AlertDialogHeader, {
+						"data-uid": "src/pages/Employees.tsx:206:11",
+						"data-prohibitions": "[editContent]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialogTitle, {
+							"data-uid": "src/pages/Employees.tsx:207:13",
+							"data-prohibitions": "[]",
+							children: "Excluir colaborador?"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AlertDialogDescription, {
+							"data-uid": "src/pages/Employees.tsx:208:13",
+							"data-prohibitions": "[editContent]",
+							children: [
+								"Tem certeza que deseja remover ",
+								empToDelete?.name,
+								"? Esta ação não poderá ser desfeita."
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(AlertDialogFooter, {
+						"data-uid": "src/pages/Employees.tsx:212:11",
+						"data-prohibitions": "[]",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialogCancel, {
+							"data-uid": "src/pages/Employees.tsx:213:13",
+							"data-prohibitions": "[]",
+							children: "Cancelar"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(AlertDialogAction, {
+							"data-uid": "src/pages/Employees.tsx:214:13",
+							"data-prohibitions": "[]",
+							className: "bg-destructive hover:bg-destructive/90",
+							onClick: confirmDelete,
+							children: "Excluir"
+						})]
+					})]
+				})
 			})
 		]
 	});
@@ -69521,4 +70037,4 @@ var App = () => /* @__PURE__ */ (0, import_jsx_runtime.jsx)(BrowserRouter, {
 }));
 //#endregion
 
-//# sourceMappingURL=index-3dtl908A.js.map
+//# sourceMappingURL=index-D8MyRBra.js.map

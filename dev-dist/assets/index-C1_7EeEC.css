@@ -797,6 +797,10 @@ section[aria-label='Notifications alt+T'] {
   grid-column: span 1 / span 1;
 }
 
+.col-span-2{
+  grid-column: span 2 / span 2;
+}
+
 .-mx-1{
   margin-left: -0.25rem;
   margin-right: -0.25rem;
@@ -1171,6 +1175,10 @@ section[aria-label='Notifications alt+T'] {
 
 .w-\[1px\]{
   width: 1px;
+}
+
+.w-\[50px\]{
+  width: 50px;
 }
 
 .w-auto{
@@ -3474,8 +3482,8 @@ section[aria-label='Notifications alt+T'] {
     max-width: 500px;
   }
 
-  .sm\:max-w-\[600px\]{
-    max-width: 600px;
+  .sm\:max-w-\[700px\]{
+    max-width: 700px;
   }
 
   .sm\:max-w-sm{
@@ -3484,6 +3492,10 @@ section[aria-label='Notifications alt+T'] {
 
   .sm\:max-w-xl{
     max-width: 36rem;
+  }
+
+  .sm\:grid-cols-3{
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .sm\:flex-row{

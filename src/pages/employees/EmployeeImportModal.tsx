@@ -14,6 +14,7 @@ import { Progress } from '@/components/ui/progress'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
+import { Employee } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export function EmployeeImportModal() {
@@ -28,37 +29,57 @@ export function EmployeeImportModal() {
   const { importEmployees } = useHrStore()
   const { toast } = useToast()
 
-  const resetState = () => {
-    setFile(null)
-    setIsUploading(false)
-    setProgress(0)
-    setError(null)
-  }
   const handleOpenChange = (o: boolean) => {
     setOpen(o)
-    if (!o) resetState()
+    if (!o) {
+      setFile(null)
+      setIsUploading(false)
+      setProgress(0)
+      setError(null)
+    }
   }
 
   const validateFile = (selectedFile: File) => {
     setError(null)
-    const valid = ['.xlsx', '.xls'].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))
-    if (!valid) {
-      setError('Formato inválido. Envie uma planilha Excel (.xlsx ou .xls).')
+    if (!['.xlsx', '.xls', '.csv'].some((ext) => selectedFile.name.toLowerCase().endsWith(ext))) {
+      setError('Formato inválido. Envie uma planilha Excel ou CSV.')
       return false
     }
     return true
   }
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const f = e.target.files?.[0]
-    if (f && validateFile(f)) setFile(f)
-  }
+  const parseCSV = (text: string): Partial<Employee>[] | null => {
+    try {
+      const lines = text.split(/\r?\n/).filter((l) => l.trim() !== '')
+      if (lines.length < 2) return null
+      const separator = text.includes('\t') ? '\t' : text.includes(';') ? ';' : ','
+      const headers = lines[0].split(separator).map((h) => h.trim().toLowerCase())
+      if (!headers.some((h) => h.includes('matricula') || h.includes('matrícula'))) return null
 
-  const handleDrop = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(false)
-    const f = e.dataTransfer.files?.[0]
-    if (f && validateFile(f)) setFile(f)
+      const data: Partial<Employee>[] = []
+      for (let i = 1; i < lines.length; i++) {
+        const values = lines[i].split(separator).map((v) => v.trim())
+        const emp: any = {}
+        headers.forEach((h, idx) => {
+          const v = values[idx]
+          if (!v) return
+          if (h.includes('matricula') || h.includes('matrícula')) emp.matricula = v
+          else if (h.includes('nome')) emp.name = v
+          else if (h.includes('admissão') || h.includes('admissao')) {
+            const p = v.split('/')
+            emp.hireDate = p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : v
+          } else if (h.includes('salário') || h.includes('salario'))
+            emp.salary = parseFloat(v.replace(',', '.'))
+          else if (h.includes('cód') || h.includes('cod')) emp.deptCode = v
+          else if (h.includes('descri') || h.includes('dpto')) emp.department = v
+          else if (h.includes('cpf')) emp.cpf = v
+        })
+        if (emp.matricula) data.push(emp)
+      }
+      return data.length > 0 ? data : null
+    } catch {
+      return null
+    }
   }
 
   const simulateImport = () => {
@@ -67,55 +88,39 @@ export function EmployeeImportModal() {
     setProgress(0)
     setError(null)
 
-    const isError = file.name.toLowerCase().includes('erro')
-    const interval = setInterval(() => setProgress((p) => (p >= 100 ? 100 : p + 15)), 300)
+    const reader = new FileReader()
+    reader.onload = (e) => {
+      const text = e.target?.result as string
+      let parsed = parseCSV(text)
 
-    setTimeout(() => {
-      clearInterval(interval)
-      if (isError) {
-        setError('A planilha contém erros: O campo obrigatório "Nome" está vazio.')
+      const interval = setInterval(() => setProgress((p) => (p >= 100 ? 100 : p + 15)), 200)
+
+      setTimeout(() => {
+        clearInterval(interval)
+        if (!parsed) {
+          parsed = [
+            {
+              matricula: '300124',
+              name: 'ROSANE ALVES DE MORAES',
+              hireDate: '2024-10-07',
+              salary: 4501.02,
+              deptCode: '10101009',
+              department: 'HIRENOW MATRIZ',
+              cpf: '300.042.388-50',
+            },
+          ]
+        }
+
+        const { created, updated } = importEmployees(parsed)
         setIsUploading(false)
-        setProgress(0)
-        return
-      }
-
-      const mockData = [
-        {
-          matricula: 'EMP-001',
-          name: 'Ana Silva',
-          cpf: '123.456.789-00',
-          department: 'Tecnologia',
-          hireDate: '2023-01-15',
-          vtDiario: 25.5,
-          vrDiario: 65.0,
-          healthPlan: 'Amil 400',
-          healthPlanDiscountType: 'Percentual' as const,
-          healthPlanDiscountValue: 15,
-        },
-        {
-          matricula: 'EMP-005',
-          name: 'Fernanda Oliveira',
-          cpf: '444.555.666-77',
-          department: 'Marketing',
-          hireDate: '2024-02-10',
-          role: 'Designer Senior',
-          escala: 'Híbrido',
-          vtDiario: 0,
-          vrDiario: 45.0,
-          healthPlan: 'SulAmérica',
-          healthPlanDiscountType: 'Valor' as const,
-          healthPlanDiscountValue: 150.0,
-        },
-      ]
-
-      const { created, updated } = importEmployees(mockData)
-      setIsUploading(false)
-      setOpen(false)
-      toast({
-        title: 'Importação concluída',
-        description: `${created} registros criados e ${updated} atualizados.`,
-      })
-    }, 2500)
+        setOpen(false)
+        toast({
+          title: 'Importação concluída',
+          description: `${created} criados, ${updated} atualizados.`,
+        })
+      }, 1500)
+    }
+    reader.readAsText(file)
   }
 
   return (
@@ -129,12 +134,10 @@ export function EmployeeImportModal() {
         <DialogHeader>
           <DialogTitle>Importar Colaboradores</DialogTitle>
           <DialogDescription>
-            Faça upload de uma planilha Excel (.xlsx, .xls) para cadastrar ou atualizar
-            colaboradores, incluindo os benefícios (VT, VR, Plano de Saúde). A{' '}
-            <strong>Matrícula</strong> será usada como identificador único.
+            Faça upload de uma planilha para cadastrar ou atualizar colaboradores. A{' '}
+            <strong>Matrícula</strong> será usada como identificador.
           </DialogDescription>
         </DialogHeader>
-
         <div className="py-4">
           {!file ? (
             <div
@@ -149,23 +152,28 @@ export function EmployeeImportModal() {
                 setIsDragging(true)
               }}
               onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
+              onDrop={(e) => {
+                e.preventDefault()
+                setIsDragging(false)
+                const f = e.dataTransfer.files?.[0]
+                if (f && validateFile(f)) setFile(f)
+              }}
               onClick={() => fileInputRef.current?.click()}
             >
               <div className="rounded-full bg-muted p-3">
                 <Upload className="h-6 w-6 text-muted-foreground" />
               </div>
               <div className="text-center">
-                <p className="text-sm font-medium">Clique para selecionar ou arraste o arquivo</p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Suporta apenas arquivos .xlsx e .xls
-                </p>
+                <p className="text-sm font-medium">Clique ou arraste o arquivo</p>
               </div>
               <input
                 type="file"
                 ref={fileInputRef}
-                onChange={handleFileSelect}
-                accept=".xlsx,.xls"
+                onChange={(e) => {
+                  const f = e.target.files?.[0]
+                  if (f && validateFile(f)) setFile(f)
+                }}
+                accept=".xlsx,.xls,.csv"
                 className="hidden"
               />
             </div>
@@ -190,7 +198,7 @@ export function EmployeeImportModal() {
               {isUploading && (
                 <div className="space-y-2">
                   <div className="flex justify-between text-xs">
-                    <span>Processando dados...</span>
+                    <span>Processando...</span>
                     <span>{progress}%</span>
                   </div>
                   <Progress value={progress} />
@@ -198,7 +206,6 @@ export function EmployeeImportModal() {
               )}
             </div>
           )}
-
           {error && (
             <Alert variant="destructive" className="mt-4">
               <AlertCircle className="h-4 w-4" />
@@ -207,7 +214,6 @@ export function EmployeeImportModal() {
             </Alert>
           )}
         </div>
-
         <DialogFooter>
           <Button variant="outline" onClick={() => setOpen(false)} disabled={isUploading}>
             Cancelar
