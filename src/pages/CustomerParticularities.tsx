@@ -1,7 +1,9 @@
-import { Download, Search, Settings2 } from 'lucide-react'
+import { useState, useMemo } from 'react'
+import { AlertCircle, Download, Search, Settings2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import {
   Table,
   TableBody,
@@ -10,6 +12,16 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { cn } from '@/lib/utils'
 
 const COLUMNS = [
   'Nº DEPARTAMENTO',
@@ -135,7 +147,72 @@ const mockData: Record<string, string>[] = [
   },
 ]
 
+function validateCell(column: string, value: string) {
+  const v = value?.trim() || ''
+  const mandatory = ['Nº DEPARTAMENTO', 'NOME', 'REGRA HORAS EXTRAS', 'RELATÓRIO DE CATRACA']
+
+  if (mandatory.includes(column) && !v) {
+    return { isValid: false, message: 'Violação de política: Campo obrigatório não preenchido' }
+  }
+
+  const num = parseFloat(v.replace(',', '.').replace('%', ''))
+  if (v && !isNaN(num)) {
+    if (column.startsWith('HORAS EXTRAS') && num > 100) {
+      return { isValid: false, message: 'Alerta: Hora extra excede o limite de 100%' }
+    }
+    const percentFields = [
+      'DESC VR - %',
+      'DESC VA - %',
+      'DESC VT - %',
+      'FRETADO - %',
+      'ADICIONAL NOTURNO',
+      'NONA HORA',
+    ]
+    if (percentFields.includes(column) && (num < 0 || num > 100)) {
+      return { isValid: false, message: 'Alerta: Percentual deve estar entre 0% e 100%' }
+    }
+  }
+  return { isValid: true }
+}
+
+function renderCellValue(value: string) {
+  if (value === 'SIM') {
+    return (
+      <Badge className="bg-emerald-500 hover:bg-emerald-600 border-transparent text-white rounded-md">
+        SIM
+      </Badge>
+    )
+  }
+  if (value === 'NÃO') {
+    return (
+      <Badge variant="secondary" className="text-muted-foreground font-medium rounded-md">
+        NÃO
+      </Badge>
+    )
+  }
+  return value || <span className="text-muted-foreground/30">-</span>
+}
+
 export default function CustomerParticularities() {
+  const [searchTerm, setSearchTerm] = useState('')
+  const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
+    COLUMNS.reduce((acc, col) => ({ ...acc, [col]: true }), {}),
+  )
+
+  const activeColumns = useMemo(
+    () => COLUMNS.filter((col) => visibleColumns[col]),
+    [visibleColumns],
+  )
+
+  const filteredData = useMemo(() => {
+    return mockData.filter((row) => {
+      const dept = (row['Nº DEPARTAMENTO'] || '').toLowerCase()
+      const name = (row['NOME'] || '').toLowerCase()
+      const term = searchTerm.toLowerCase()
+      return dept.includes(term) || name.includes(term)
+    })
+  }, [searchTerm])
+
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
@@ -146,33 +223,54 @@ export default function CustomerParticularities() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline">
-            <Settings2 className="mr-2 h-4 w-4" /> Colunas
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline">
+                <Settings2 className="mr-2 h-4 w-4" /> Colunas
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56 max-h-[60vh] overflow-y-auto">
+              <DropdownMenuLabel>Alternar Colunas</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              {COLUMNS.map((col) => (
+                <DropdownMenuCheckboxItem
+                  key={col}
+                  checked={visibleColumns[col]}
+                  onCheckedChange={(checked) =>
+                    setVisibleColumns((prev) => ({ ...prev, [col]: checked }))
+                  }
+                >
+                  {col}
+                </DropdownMenuCheckboxItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="outline">
             <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
         </div>
       </div>
 
-      <Card className="shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden">
+      <Card className="shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden border-border/60">
         <div className="p-4 border-b shrink-0 flex gap-4 items-center bg-muted/20">
           <div className="relative max-w-md w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
               placeholder="Buscar por departamento ou nome..."
               className="pl-9 bg-background"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
             />
           </div>
         </div>
         <CardContent className="p-0 flex-1 overflow-auto">
           <Table className="relative">
-            <TableHeader className="sticky top-0 bg-muted z-10 shadow-sm">
-              <TableRow className="hover:bg-muted">
-                {COLUMNS.map((col) => (
+            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10 shadow-sm">
+              <TableRow className="hover:bg-transparent">
+                {activeColumns.map((col) => (
                   <TableHead
                     key={col}
-                    className="whitespace-nowrap text-[10px] font-bold text-foreground/80 uppercase px-3 py-2 border-r last:border-r-0 h-auto"
+                    className="whitespace-nowrap text-[10px] font-bold text-foreground/80 uppercase px-4 py-3 border-r border-border/50 last:border-r-0 h-auto"
                   >
                     {col}
                   </TableHead>
@@ -180,28 +278,57 @@ export default function CustomerParticularities() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {mockData.map((row, index) => (
-                <TableRow key={index} className="hover:bg-muted/50 transition-colors">
-                  {COLUMNS.map((col) => (
-                    <TableCell
-                      key={col}
-                      className="whitespace-nowrap text-xs px-3 py-2.5 border-r last:border-r-0"
-                    >
-                      {row[col] || <span className="text-muted-foreground/30">-</span>}
-                    </TableCell>
-                  ))}
+              {filteredData.map((row, index) => (
+                <TableRow key={index} className="hover:bg-muted/30 transition-colors group">
+                  {activeColumns.map((col) => {
+                    const value = row[col] || ''
+                    const { isValid, message } = validateCell(col, value)
+                    return (
+                      <TableCell
+                        key={col}
+                        className={cn(
+                          'whitespace-nowrap text-xs px-4 py-2.5 border-r border-border/50 last:border-r-0 transition-colors',
+                          !isValid && 'bg-destructive/10 group-hover:bg-destructive/15',
+                        )}
+                      >
+                        <div className="flex items-center gap-2 justify-between">
+                          <div
+                            className={cn('flex-1', !isValid && 'text-destructive font-semibold')}
+                          >
+                            {renderCellValue(value)}
+                          </div>
+                          {!isValid && (
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <AlertCircle className="h-4 w-4 text-destructive shrink-0 cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent className="bg-destructive text-destructive-foreground border-destructive">
+                                <p>{message}</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          )}
+                        </div>
+                      </TableCell>
+                    )
+                  })}
                 </TableRow>
               ))}
-              {mockData.length === 0 && (
+              {activeColumns.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={1} className="h-32 text-center text-muted-foreground">
+                    Nenhuma coluna selecionada para exibição.
+                  </TableCell>
+                </TableRow>
+              ) : filteredData.length === 0 ? (
                 <TableRow>
                   <TableCell
-                    colSpan={COLUMNS.length}
+                    colSpan={activeColumns.length}
                     className="h-32 text-center text-muted-foreground"
                   >
                     Nenhuma particularidade encontrada.
                   </TableCell>
                 </TableRow>
-              )}
+              ) : null}
             </TableBody>
           </Table>
         </CardContent>
