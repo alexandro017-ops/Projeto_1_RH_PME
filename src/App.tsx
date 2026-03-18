@@ -14,7 +14,7 @@ import Reports from './pages/Reports'
 import NotFound from './pages/NotFound'
 
 const App = () => (
-  <BrowserRouter future={{ v7_startTransition: false, v7_relativeSplatPath: false }}>
+  <BrowserRouter>
     <TooltipProvider>
       <HrProvider>
         <Toaster />
@@ -27,8 +27,8 @@ const App = () => (
             <Route path="absences" element={<Absences />} />
             <Route path="documents" element={<Documents />} />
             <Route path="reports" element={<Reports />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
-          <Route path="*" element={<NotFound />} />
         </Routes>
       </HrProvider>
     </TooltipProvider>
