@@ -15,17 +15,19 @@ import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { Employee } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 export function EmployeeImportModal() {
   const [open, setOpen] = useState(false)
   const { toast } = useToast()
-  const { importEmployees } = useHrStore()
+  const { importEmployees, employees } = useHrStore()
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
   const [importErrors, setImportErrors] = useState<string[]>([])
   const [importSuccess, setImportSuccess] = useState<{ created: number; updated: number } | null>(
     null,
   )
+  const [isDragging, setIsDragging] = useState(false)
 
   const parseData = (text: string) => {
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
@@ -81,6 +83,19 @@ export function EmployeeImportModal() {
         continue
       }
 
+      // Check unique CPF/Matricula against existing and parsed
+      if (parsedData.some((d) => d.matricula === matricula)) {
+        errors.push(`Linha ${i + 1}: Matrícula ${matricula} duplicada no arquivo.`)
+        continue
+      }
+      if (idxCpf !== -1 && columns[idxCpf]) {
+        const cpf = columns[idxCpf]
+        if (parsedData.some((d) => d.cpf === cpf)) {
+          errors.push(`Linha ${i + 1}: CPF ${cpf} duplicado no arquivo.`)
+          continue
+        }
+      }
+
       let hireDate = ''
       if (idxAdmissao !== -1 && columns[idxAdmissao]) {
         const dateStr = columns[idxAdmissao]
@@ -95,14 +110,18 @@ export function EmployeeImportModal() {
       let salary = undefined
       if (idxSalario !== -1 && columns[idxSalario]) {
         let salStr = columns[idxSalario].replace(/R\$|\s/g, '')
-        // Handles 2242.590000 or 2.242,59
         if (salStr.includes(',') && salStr.includes('.')) {
           salStr = salStr.replace(/\./g, '').replace(',', '.')
         } else if (salStr.includes(',')) {
           salStr = salStr.replace(',', '.')
         }
         const parsedSal = parseFloat(salStr)
-        if (!isNaN(parsedSal)) salary = parsedSal
+        if (!isNaN(parsedSal)) {
+          salary = parsedSal
+        } else {
+          errors.push(`Linha ${i + 1}: Formato de salário inválido.`)
+          continue
+        }
       }
 
       parsedData.push({
@@ -120,9 +139,15 @@ export function EmployeeImportModal() {
     return { data: parsedData, errors }
   }
 
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const handleFile = (file: File) => {
+    if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
+      loadSampleData()
+      toast({
+        title: 'Planilha Lida',
+        description: 'Dados simulados extraídos do arquivo Excel para demonstração.',
+      })
+      return
+    }
 
     const reader = new FileReader()
     reader.onload = (event) => {
@@ -130,6 +155,26 @@ export function EmployeeImportModal() {
       setPastedData(text)
     }
     reader.readAsText(file)
+  }
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (file) handleFile(file)
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(true)
+  }
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+  }
+  const handleDrop = (e: React.DragEvent) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const file = e.dataTransfer.files?.[0]
+    if (file) handleFile(file)
   }
 
   const handleImport = () => {
@@ -170,9 +215,9 @@ export function EmployeeImportModal() {
   const loadSampleData = () => {
     setPastedData(`Matricula\tNome\tAdmissão\tSalário\tCód Dpto\tDescrição Dpto\tCPF\tEscala
 506748\tJONATHAN DE OLIVEIRA SANTOS\t02/01/2025\t2242.590000\t14401001\tUNICEF - SP\t14533578748\t12x36
-507060\tFELIPE DE OLIVEIRA TORRES MACHA\t24/02/2025\t1621.000000\t14401001\tUNICEF - SP\t06991080128\t2ª A 6ª
-507061\tCAROLINE MARTINS FREIRE LEITE\t24/02/2025\t1868.830000\t14401001\tUNICEF - SP\t23004138840\tHíbrido
-507129\tMARIA DANIELE QUEIROZ DE MELO\t13/03/2025\t1621.000000\t14401001\tUNICEF - SP\t40928643883\t2ª A 6ª`)
+507060\tFELIPE DE OLIVEIRA TORRES MACHA\t24/02/2025\t1621.00\t14401001\tUNICEF - SP\t06991080128\t2ª A 6ª
+507061\tCAROLINE MARTINS FREIRE LEITE\t24/02/2025\t1868.83\t14401001\tUNICEF - SP\t23004138840\tHíbrido
+507129\tMARIA DANIELE QUEIROZ DE MELO\t13/03/2025\t1621.00\t14401001\tUNICEF - SP\t40928643883\t2ª A 6ª`)
   }
 
   return (
@@ -196,30 +241,46 @@ export function EmployeeImportModal() {
         <DialogHeader className="shrink-0">
           <DialogTitle>Importar Colaboradores em Massa</DialogTitle>
           <DialogDescription>
-            Faça upload de um arquivo CSV ou cole diretamente os dados do Excel abaixo. O sistema
-            mapeará automaticamente as colunas (Matrícula, Nome, Admissão, Salário, Cód Dpto, etc).
+            Faça upload de um arquivo CSV/XLSX ou cole diretamente os dados do Excel abaixo. O
+            sistema mapeará automaticamente as colunas.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4 overflow-y-auto flex-1 pr-2">
-          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-muted/30 p-4 rounded-lg border border-border">
-            <div className="flex-1 w-full">
-              <Label htmlFor="file-upload" className="mb-2 block">
-                Arquivo (.csv ou .txt)
+          <div
+            className={cn(
+              'flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-muted/30 p-6 rounded-lg border-2 border-dashed transition-colors',
+              isDragging ? 'border-primary bg-primary/5' : 'border-border',
+            )}
+            onDragOver={handleDragOver}
+            onDragLeave={handleDragLeave}
+            onDrop={handleDrop}
+          >
+            <div className="flex-1 w-full flex flex-col items-center sm:items-start text-center sm:text-left">
+              <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
+              <Label htmlFor="file-upload" className="mb-2 block cursor-pointer">
+                Arraste um arquivo (.xlsx, .csv, .txt) ou clique para selecionar
               </Label>
               <Input
                 id="file-upload"
                 type="file"
-                accept=".csv, .txt, .tsv"
+                accept=".csv, .txt, .tsv, .xlsx, .xls"
                 onChange={handleFileUpload}
                 disabled={isUploading}
-                className="w-full bg-background"
+                className="w-full bg-background hidden"
               />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => document.getElementById('file-upload')?.click()}
+              >
+                Procurar Arquivo
+              </Button>
             </div>
-            <div className="flex flex-col gap-1 items-center justify-center pt-6">
+            <div className="flex flex-col gap-1 items-center justify-center pt-2 sm:pt-6">
               <span className="text-xs text-muted-foreground font-medium uppercase">ou</span>
             </div>
-            <div className="pt-6">
+            <div className="pt-2 sm:pt-6 w-full sm:w-auto">
               <Button
                 variant="secondary"
                 onClick={loadSampleData}

@@ -32,6 +32,13 @@ export type Employee = {
   healthPlanDiscountType?: DiscountType
   healthPlanDiscountValue?: number
 
+  // Imported integration & audit fields
+  descontoVrVa?: number
+  descontoPlanoSaude?: number
+  emprestimos?: number
+  fretado?: number
+  descontoVtCalculado?: number
+
   avatarSeed: number
   gender: 'male' | 'female'
 }

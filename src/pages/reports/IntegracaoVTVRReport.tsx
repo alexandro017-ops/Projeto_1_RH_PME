@@ -34,7 +34,10 @@ export function IntegracaoVTVRReport() {
         }
 
         // Desconto Final Rule: if Cap > Purchase => Purchase, else Cap
-        const finalDiscountVT = Math.min(vtPurchase, cap6)
+        const finalDiscountVT =
+          emp.descontoVtCalculado !== undefined
+            ? emp.descontoVtCalculado
+            : Math.min(vtPurchase, cap6)
 
         let vrPurchase = empPurchases
           .filter(
@@ -46,10 +49,12 @@ export function IntegracaoVTVRReport() {
         if (empPurchases.length === 0)
           vrPurchase = emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * 22
 
-        const descVRVA = vrPurchase * 0.138 // Default 13.8% logic applied if no specific rule
+        const descVRVA = emp.descontoVrVa !== undefined ? emp.descontoVrVa : vrPurchase * 0.138
 
         let descSaude = 0
-        if (emp.hasHealthPlan) {
+        if (emp.descontoPlanoSaude !== undefined) {
+          descSaude = emp.descontoPlanoSaude
+        } else if (emp.hasHealthPlan) {
           const val = emp.healthPlanDiscountValue || 0
           if (emp.healthPlanDiscountType === 'Valor' || emp.healthPlanDiscountType === 'Valor Fixo')
             descSaude = val
@@ -68,8 +73,8 @@ export function IntegracaoVTVRReport() {
           finalDiscountVT,
           descVRVA,
           descSaude,
-          emprestimos: 0, // Fallback for columns needed in report
-          fretado: 0,
+          emprestimos: emp.emprestimos || 0,
+          fretado: emp.fretado || 0,
         }
       })
   }, [employees, benefitPurchases])
@@ -89,7 +94,8 @@ export function IntegracaoVTVRReport() {
             <Info className="h-4 w-4 text-indigo-600" />
             <AlertDescription className="text-xs">
               <strong>Lógica Desconto VT:</strong> Compara-se o Valor Comprado com o Teto
-              Proporcional (6%). O valor retido é sempre o menor entre os dois.
+              Proporcional (6%). O valor retido é sempre o menor entre os dois. Valores importados
+              via auditoria sobrepõem as estimativas de sistema.
             </AlertDescription>
           </Alert>
         </div>
@@ -140,13 +146,37 @@ export function IntegracaoVTVRReport() {
                   R$ {row.finalDiscountVT.toFixed(2)}
                 </TableCell>
                 <TableCell className="text-right text-destructive">
-                  {row.descVRVA > 0 ? `R$ ${row.descVRVA.toFixed(2)}` : '-'}
+                  {row.descVRVA > 0 ? (
+                    <span className={row.emp.descontoVrVa !== undefined ? 'font-bold' : ''}>
+                      R$ {row.descVRVA.toFixed(2)}
+                    </span>
+                  ) : (
+                    '-'
+                  )}
                 </TableCell>
                 <TableCell className="text-right text-destructive">
-                  {row.descSaude > 0 ? `R$ ${row.descSaude.toFixed(2)}` : '-'}
+                  {row.descSaude > 0 ? (
+                    <span className={row.emp.descontoPlanoSaude !== undefined ? 'font-bold' : ''}>
+                      R$ {row.descSaude.toFixed(2)}
+                    </span>
+                  ) : (
+                    '-'
+                  )}
                 </TableCell>
-                <TableCell className="text-right text-destructive">-</TableCell>
-                <TableCell className="text-right pr-6 text-destructive">-</TableCell>
+                <TableCell className="text-right text-destructive">
+                  {row.emprestimos > 0 ? (
+                    <span className="font-bold">R$ {row.emprestimos.toFixed(2)}</span>
+                  ) : (
+                    '-'
+                  )}
+                </TableCell>
+                <TableCell className="text-right pr-6 text-destructive">
+                  {row.fretado > 0 ? (
+                    <span className="font-bold">R$ {row.fretado.toFixed(2)}</span>
+                  ) : (
+                    '-'
+                  )}
+                </TableCell>
               </TableRow>
             ))}
             {reportData.length === 0 && (

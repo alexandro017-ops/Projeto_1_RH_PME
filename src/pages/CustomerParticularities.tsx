@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, Settings2, Edit3, Download, UploadCloud } from 'lucide-react'
+import { Search, Settings2, Edit3, Download } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { CustomerRuleModal } from './customer-particularities/CustomerRuleModal'
+import { CustomerRulesImportModal } from './customer-particularities/CustomerRulesImportModal'
 import { CustomerRule } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
@@ -108,9 +109,7 @@ export default function CustomerParticularities() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2">
-            <UploadCloud className="h-4 w-4" /> Importar Configurações
-          </Button>
+          <CustomerRulesImportModal />
           <Button variant="outline" className="gap-2" onClick={handleExport}>
             <Download className="h-4 w-4" /> Exportar Data
           </Button>

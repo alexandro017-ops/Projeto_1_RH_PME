@@ -18,6 +18,7 @@ import { RescisaoReport } from './reports/RescisaoReport'
 import { CargosSalariosReport } from './reports/CargosSalariosReport'
 import { DevolucaoReembolsoReport } from './reports/DevolucaoReembolsoReport'
 import { IntegracaoVTVRReport } from './reports/IntegracaoVTVRReport'
+import { AuditImportModal } from './reports/AuditImportModal'
 import { calculateProportionalSalary } from '@/lib/utils'
 
 const chartData = [
@@ -61,7 +62,10 @@ export default function Reports() {
           vtPurchase = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * 22
         }
 
-        const finalDiscountVT = Math.min(vtPurchase, cap6)
+        const finalDiscountVT =
+          emp.descontoVtCalculado !== undefined
+            ? emp.descontoVtCalculado
+            : Math.min(vtPurchase, cap6)
 
         let vrPurchase = empPurchases
           .filter(
@@ -73,7 +77,7 @@ export default function Reports() {
         if (empPurchases.length === 0)
           vrPurchase = emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * 22
 
-        const descVRVA = vrPurchase * 0.138
+        const descVRVA = emp.descontoVrVa !== undefined ? emp.descontoVrVa : vrPurchase * 0.138
 
         return `${emp.name},${emp.matricula},${emp.department},${emp.escala || '-'},${baseSalary.toFixed(2)},${vtPurchase.toFixed(2)},${vrPurchase.toFixed(2)},${cap6.toFixed(2)},${finalDiscountVT.toFixed(2)},${descVRVA.toFixed(2)}`
       })
@@ -106,32 +110,36 @@ export default function Reports() {
             Análise financeira, validação de regras e exportação para folha.
           </p>
         </div>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button className="gap-2">
-              <Download className="h-4 w-4" /> Exportar Dados
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuLabel>Motor de Integração</DropdownMenuLabel>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => handleExport('Domínio Sistemas')}>
-              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Domínio Sistemas
-              (TXT)
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleExport('Totvs Protheus')}>
-              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Totvs Protheus
-              (CSV)
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleExport('Senior Sistemas')}>
-              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Senior Ronda (XLSX)
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={() => handleExport('CSV Padrão')}>
-              <Download className="mr-2 h-4 w-4 text-muted-foreground" /> Layout Universal (CSV)
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <div className="flex items-center gap-2">
+          <AuditImportModal />
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button className="gap-2">
+                <Download className="h-4 w-4" /> Exportar Dados
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuLabel>Motor de Integração</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleExport('Domínio Sistemas')}>
+                <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Domínio Sistemas
+                (TXT)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('Totvs Protheus')}>
+                <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Totvs Protheus
+                (CSV)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('Senior Sistemas')}>
+                <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Senior Ronda
+                (XLSX)
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem onClick={() => handleExport('CSV Padrão')}>
+                <Download className="mr-2 h-4 w-4 text-muted-foreground" /> Layout Universal (CSV)
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0 print:hidden">

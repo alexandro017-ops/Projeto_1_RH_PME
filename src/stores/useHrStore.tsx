@@ -7,11 +7,13 @@ import {
   Activity,
   AuditRecord,
   ImportLog,
+  ImportLogRecord,
   ProcessingLog,
   ESocialEvent,
   BenefitPurchaseRecord,
   CustomerRule,
 } from '@/lib/types'
+import { calculateProportionalSalary } from '@/lib/utils'
 
 interface HrStoreState {
   isTestMode: boolean
@@ -42,6 +44,8 @@ interface HrStoreState {
     log: Omit<ImportLog, 'id'>,
   ) => void
   updateCustomerRule: (id: string, data: Partial<CustomerRule>) => void
+  importAuditData: (data: Partial<Employee>[]) => number
+  importCustomerRules: (data: Partial<CustomerRule>[]) => { created: number; updated: number }
 }
 
 const initialEmployees: Employee[] = [
@@ -368,6 +372,99 @@ export function HrProvider({ children }: { children: ReactNode }) {
     return { created, updated }
   }
 
+  const importAuditData = (importedData: Partial<Employee>[]) => {
+    let updated = 0
+    const recordsLog: ImportLogRecord[] = []
+
+    setEmployees((prev) => {
+      const newEmployees = [...prev]
+      importedData.forEach((data) => {
+        if (!data.matricula) return
+        const index = newEmployees.findIndex((e) => e.matricula === data.matricula)
+        if (index >= 0) {
+          const emp = newEmployees[index]
+
+          // Intelligence: VT Proportional Calculation
+          const baseSalary = emp.salary || 0
+          const propSalary = calculateProportionalSalary(baseSalary, emp.hireDate)
+          const cap6 = propSalary * 0.06
+
+          const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
+          let vtPurchase = empPurchases
+            .filter((p) => p.category.toLowerCase().includes('transporte'))
+            .reduce((a, b) => a + b.purchaseValue, 0)
+          if (empPurchases.length === 0) {
+            vtPurchase = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * 22
+          }
+
+          const finalDiscountVT = Math.min(vtPurchase, cap6)
+
+          const updatePayload: Partial<Employee> = {}
+          if (data.descontoVrVa !== undefined) updatePayload.descontoVrVa = data.descontoVrVa
+          if (data.descontoPlanoSaude !== undefined)
+            updatePayload.descontoPlanoSaude = data.descontoPlanoSaude
+          if (data.emprestimos !== undefined) updatePayload.emprestimos = data.emprestimos
+          if (data.fretado !== undefined) updatePayload.fretado = data.fretado
+
+          newEmployees[index] = {
+            ...emp,
+            ...updatePayload,
+            descontoVtCalculado: finalDiscountVT,
+          }
+          updated++
+
+          recordsLog.push({
+            employeeName: emp.name,
+            matricula: emp.matricula,
+            departmentName: emp.department,
+            benefitType: 'Múltiplos (Auditoria)',
+            value: finalDiscountVT,
+            action: 'Atualizado',
+          })
+        }
+      })
+      return newEmployees
+    })
+
+    if (updated > 0) {
+      addImportLog({
+        id: Math.random().toString(36).substr(2, 9),
+        date: new Date().toLocaleString('pt-BR'),
+        type: 'Planilha de Integração & Auditoria',
+        status: 'Sucesso',
+        totalRecords: updated,
+        fileName: 'auditoria_import.xlsx',
+        records: recordsLog,
+      })
+    }
+
+    return updated
+  }
+
+  const importCustomerRules = (importedData: Partial<CustomerRule>[]) => {
+    let created = 0,
+      updated = 0
+    setCustomerRules((prev) => {
+      const newRules = [...prev]
+      importedData.forEach((data) => {
+        if (!data['Nº DEPARTAMENTO']) return
+        const index = newRules.findIndex((r) => r['Nº DEPARTAMENTO'] === data['Nº DEPARTAMENTO'])
+        if (index >= 0) {
+          newRules[index] = { ...newRules[index], ...data }
+          updated++
+        } else {
+          newRules.push({
+            id: Math.random().toString(36).substr(2, 9),
+            ...data,
+          } as CustomerRule)
+          created++
+        }
+      })
+      return newRules
+    })
+    return { created, updated }
+  }
+
   const addFrequency = (freq: Omit<FrequencyRecord, 'id' | 'status'>) => {
     setFrequencies((prev) => [
       { ...freq, id: Math.random().toString(36).substr(2, 9), status: 'Pendente' },
@@ -398,7 +495,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
       ...records.map((r) => ({ ...r, id: Math.random().toString(36).substr(2, 9) })),
       ...prev,
     ])
-    addImportLog(log)
+    addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
       title: 'Planilha de Benefícios',
       description: `${records.length} registros processados.`,
@@ -439,6 +536,8 @@ export function HrProvider({ children }: { children: ReactNode }) {
         addESocialEvent,
         importBenefitPurchases,
         updateCustomerRule,
+        importAuditData,
+        importCustomerRules,
       }}
     >
       {children}
