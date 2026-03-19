@@ -36,26 +36,30 @@ export function EmployeeProfile({
         </div>
 
         <div className="space-y-4">
-          <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
+          <div className="grid grid-cols-2 gap-y-3 gap-x-4 text-sm">
             <div>
-              <span className="text-muted-foreground">Matrícula:</span>{' '}
+              <span className="text-muted-foreground block text-xs mb-0.5">Matrícula:</span>{' '}
               <span className="font-medium">{employee.matricula}</span>
             </div>
             <div>
-              <span className="text-muted-foreground">Admissão:</span>{' '}
+              <span className="text-muted-foreground block text-xs mb-0.5">Admissão:</span>{' '}
               <span className="font-medium">
                 {employee.hireDate ? new Date(employee.hireDate).toLocaleDateString('pt-BR') : '-'}
               </span>
             </div>
             <div>
-              <span className="text-muted-foreground">Depto:</span>{' '}
+              <span className="text-muted-foreground block text-xs mb-0.5">Depto:</span>{' '}
               <span className="font-medium">{employee.department}</span>
             </div>
             <div>
-              <span className="text-muted-foreground">Salário:</span>{' '}
+              <span className="text-muted-foreground block text-xs mb-0.5">Salário Base:</span>{' '}
               <span className="font-medium">
                 {employee.salary ? `R$ ${employee.salary.toFixed(2)}` : '-'}
               </span>
+            </div>
+            <div className="col-span-2">
+              <span className="text-muted-foreground block text-xs mb-0.5">Escala:</span>{' '}
+              <span className="font-medium">{employee.escala || '-'}</span>
             </div>
           </div>
 

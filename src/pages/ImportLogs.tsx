@@ -21,9 +21,11 @@ import {
 } from '@/components/ui/dialog'
 import useHrStore from '@/stores/useHrStore'
 import { ImportLog } from '@/lib/types'
+import { useToast } from '@/hooks/use-toast'
 
 export default function ImportLogs() {
   const { importLogs } = useHrStore()
+  const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedLog, setSelectedLog] = useState<ImportLog | null>(null)
 
@@ -32,6 +34,32 @@ export default function ImportLogs() {
       log.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (log.fileName && log.fileName.toLowerCase().includes(searchTerm.toLowerCase())),
   )
+
+  const handleDownload = () => {
+    toast({
+      title: 'Download Iniciado',
+      description: `Baixando arquivo ${selectedLog?.fileName || 'planilha.xlsx'}...`,
+    })
+
+    setTimeout(() => {
+      const a = document.createElement('a')
+      const fileName = selectedLog?.fileName || 'export.csv'
+      const ext = fileName.split('.').pop()?.toLowerCase()
+
+      if (ext === 'pdf') {
+        a.href =
+          'data:application/pdf;base64,JVBERi0xLjcKCjEgMCBvYmogICUgZW50cnkgcG9pbnQKPDwKICAvVHlwZSAvQ2F0YWxvZwogIC9QYWdlcyAyIDAgUgo+PgplbmRvYmoKCjIgMCBvYmoKPDwKICAvVHlwZSAvUGFnZXMKICAvTWVkaWFCb3ggWyAwIDAgMjAwIDIwMCBdCiAgL0NvdW50IDEKICAvS2lkcyBbIDMgMCBSIF0KPj4KZW5kb2JqCgozIDAgb2JqCjw8CiAgL1R5cGUgL1BhZ2UKICAvUGFyZW50IDIgMCBSCiAgL1Jlc291cmNlcyA8PAogICAgL0ZvbnQgPDwKICAgICAgL0YxIDQgMCBSCj4+CiAgPj4KICAvQ29udGVudHMgNSAwIFIKPj4KZW5kb2JqCgo0IDAgb2JqCjw8CiAgL1R5cGUgL0ZvbnQKICAvU3VidHlwZSAvVHlwZTEKICAvQmFzZUZvbnQgL1RpbWVzLVJvbWFuCj4+CmVuZG9iagoKNSAwIG9iago8PAogIC9MZW5ndGggMzAKPj4Kc3RyZWFtCkJUCi9GMSAxOCBUZgowIDUwIFRkCihIZWxsbyBXb3JsZCkgVGoKRVQKZW5kc3RyZWFtCmVuZG9iagoKeHJlZgowIDYKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDEwIDAwMDAwIG4gCjAwMDAwMDAwNjggMDAwMDAgbiAKMDAwMDAwMDE2NyAwMDAwMCBuIAowMDAwMDAwMjU2IDAwMDAwIG4gCjAwMDAwMDAzNDQgMDAwMDAgbiAKdHJhaWxlcgo8PAogIC9TaXplIDYKICAvUm9vdCAxIDAgUgo+PgpzdGFydHhyZWYKNTEyCiUlRU9GCg=='
+      } else if (ext === 'xlsx' || ext === 'xls') {
+        a.href =
+          'data:application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;base64,Dummy'
+      } else {
+        a.href = 'data:text/plain;charset=utf-8,Planilha%20de%20Importacao%20Simulada'
+      }
+
+      a.download = fileName
+      a.click()
+    }, 500)
+  }
 
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
@@ -85,8 +113,8 @@ export default function ImportLogs() {
                     <Badge
                       className={
                         log.status === 'Sucesso'
-                          ? 'bg-emerald-500 hover:bg-emerald-600'
-                          : 'bg-destructive hover:bg-destructive/90'
+                          ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                          : 'bg-destructive hover:bg-destructive/90 text-white'
                       }
                     >
                       {log.status}
@@ -112,7 +140,7 @@ export default function ImportLogs() {
       </Card>
 
       <Dialog open={!!selectedLog} onOpenChange={(o) => !o && setSelectedLog(null)}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+        <DialogContent className="max-w-5xl max-h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader className="shrink-0 flex flex-row items-start justify-between pr-6">
             <div>
               <DialogTitle>Detalhes da Integração</DialogTitle>
@@ -121,7 +149,7 @@ export default function ImportLogs() {
                 Processado em: {selectedLog?.date} - Status: {selectedLog?.status}
               </DialogDescription>
             </div>
-            <Button variant="outline" size="sm" className="gap-2 shrink-0">
+            <Button variant="outline" size="sm" className="gap-2 shrink-0" onClick={handleDownload}>
               <Download className="h-4 w-4" /> Baixar Planilha
             </Button>
           </DialogHeader>
@@ -131,6 +159,8 @@ export default function ImportLogs() {
                 <TableRow>
                   <TableHead className="w-[120px]">Ação / Status</TableHead>
                   <TableHead>Colaborador</TableHead>
+                  <TableHead>Matrícula</TableHead>
+                  <TableHead>Departamento</TableHead>
                   <TableHead>Categoria / Benefício</TableHead>
                   <TableHead className="text-right">Valor Integrado</TableHead>
                 </TableRow>
@@ -151,6 +181,12 @@ export default function ImportLogs() {
                       </Badge>
                     </TableCell>
                     <TableCell className="font-medium">{record.employeeName}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {record.matricula || '-'}
+                    </TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {record.departmentName || '-'}
+                    </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {record.benefitType}
                     </TableCell>

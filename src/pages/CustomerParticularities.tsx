@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { AlertCircle, Search, Settings2, Edit3, Download, UploadCloud } from 'lucide-react'
+import { Search, Settings2, Edit3, Download, UploadCloud } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,9 +19,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-  DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
-import { cn } from '@/lib/utils'
 import { CustomerRuleModal } from './customer-particularities/CustomerRuleModal'
 import { CustomerRule } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
@@ -31,15 +29,41 @@ export const COLUMNS = [
   'Nº DEPARTAMENTO',
   'NOME',
   'HORAS EXTRAS',
+  'HORAS EXTRAS - 1',
+  'HORAS EXTRAS - 2',
+  'HORAS EXTRAS - 3',
+  'HORAS EXTRAS - 4',
+  'HORAS EXTRAS - 5',
   'REGRA HORAS EXTRAS',
   'ADICIONAL NOTURNO',
+  'NONA HORA',
   'RELATÓRIO DE CATRACA',
   'DESC VR - %',
+  'DESC VR - VALOR',
+  'DESC VA - %',
+  'DESC VA - VALOR',
   'DESC VT - %',
+  'DESC VT - VALOR',
+  'FRETADO - %',
+  'FRETADO - VALOR',
   'PERICULOSIDADE',
   'INSALUBRIDADE',
+  'PRODUTIVIDADE',
+  'PREMIAÇÃO',
+  'VISITAÇÃO',
+  'HORAS PRONTIDÃO',
+  'HORAS SOBREAVISO',
+  'PRESENTEÍSMO',
+  'AJUDA DE CUSTO',
   'PLANO DE SAÚDE - TITULAR',
+  'PLANO DE SAÚDE - DEPENDENTE',
+  'PLANO ODONTO - TITULAR',
+  'PLANO ODONTO - DEPENDENTE',
+  'DEVOLUÇÃO - VT',
+  'REEMBOLSO - VT',
   'DEVOLUÇÃO - VR',
+  'REEMBOLSO - VR',
+  'EMPRÉSTIMOS',
 ]
 
 export default function CustomerParticularities() {
@@ -193,7 +217,7 @@ export default function CustomerParticularities() {
                         className="whitespace-nowrap text-xs px-4 py-2 border-r border-border/50"
                       >
                         {value === 'SIM' ? (
-                          <Badge className="bg-emerald-500 hover:bg-emerald-600 rounded-md">
+                          <Badge className="bg-emerald-500 hover:bg-emerald-600 rounded-md text-white">
                             SIM
                           </Badge>
                         ) : value === 'NÃO' ? (

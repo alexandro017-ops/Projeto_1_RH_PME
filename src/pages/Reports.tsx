@@ -5,14 +5,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
 import { Button } from '@/components/ui/button'
 import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
@@ -21,9 +13,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/hooks/use-toast'
+import useHrStore from '@/stores/useHrStore'
 import { RescisaoReport } from './reports/RescisaoReport'
 import { CargosSalariosReport } from './reports/CargosSalariosReport'
 import { DevolucaoReembolsoReport } from './reports/DevolucaoReembolsoReport'
+import { IntegracaoVTVRReport } from './reports/IntegracaoVTVRReport'
 
 const chartData = [
   { dept: 'TI', valor: 4500 },
@@ -32,20 +26,22 @@ const chartData = [
   { dept: 'Financeiro', valor: 900 },
 ]
 
-const calcData = [
-  { emp: 'Ana Silva', base: 'R$ 6.500,00', desconto: 'R$ 390,00 (6%)', final: 'R$ 6.110,00' },
-  { emp: 'Carlos Souza', base: 'R$ 8.200,00', desconto: 'R$ 492,00 (6%)', final: 'R$ 7.708,00' },
-]
-
 const chartConfig = { valor: { label: 'Reembolso (R$)', color: 'hsl(var(--primary))' } }
 
 export default function Reports() {
   const { toast } = useToast()
+  const { employees, frequencies } = useHrStore()
+
+  const totalActive = employees.filter((e) => e.status === 'Ativo').length
+  const totalTerminated = employees.filter((e) => e.status === 'Inativo').length
+  const totalVacation = frequencies.filter(
+    (f) => f.reason === 'Férias' && f.status === 'Aprovado',
+  ).length
 
   const handleExport = (system: string) => {
     toast({
       title: 'Exportação Iniciada',
-      description: `Gerando arquivo compatível com ${system}...`,
+      description: `Gerando arquivo compatível com ${system} incluindo as novas colunas...`,
     })
   }
 
@@ -88,6 +84,29 @@ export default function Reports() {
         </DropdownMenu>
       </div>
 
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 shrink-0 print:hidden">
+        <Card className="shadow-sm border-border/60">
+          <CardContent className="p-4 flex flex-col items-center justify-center">
+            <p className="text-sm text-muted-foreground font-medium">
+              Quantidade de Colaboradores Ativos
+            </p>
+            <p className="text-2xl font-bold text-emerald-600">{totalActive}</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm border-border/60">
+          <CardContent className="p-4 flex flex-col items-center justify-center">
+            <p className="text-sm text-muted-foreground font-medium">Quantidade de Desligados</p>
+            <p className="text-2xl font-bold text-destructive">{totalTerminated}</p>
+          </CardContent>
+        </Card>
+        <Card className="shadow-sm border-border/60">
+          <CardContent className="p-4 flex flex-col items-center justify-center">
+            <p className="text-sm text-muted-foreground font-medium">Colaboradores de Férias</p>
+            <p className="text-2xl font-bold text-amber-500">{totalVacation}</p>
+          </CardContent>
+        </Card>
+      </div>
+
       <Tabs
         defaultValue="integracao_beneficios"
         className="w-full flex-1 flex flex-col min-h-0 print:min-h-full print:block"
@@ -104,7 +123,7 @@ export default function Reports() {
               Memória de Rescisão
             </TabsTrigger>
             <TabsTrigger value="memoria" className="h-9">
-              Memória de VT/VR
+              Integração & Memória VT/VR
             </TabsTrigger>
             <TabsTrigger value="graficos" className="h-9">
               Gráficos de Consumo
@@ -124,35 +143,8 @@ export default function Reports() {
           <RescisaoReport />
         </TabsContent>
 
-        <TabsContent value="memoria" className="flex-1 print:hidden m-0">
-          <Card className="shadow-sm">
-            <CardHeader>
-              <CardTitle>Memória de Cálculo Genérica - Vale Transporte</CardTitle>
-              <CardDescription>Detalhamento de descontos projetados.</CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-muted/50">
-                    <TableHead className="pl-6">Colaborador</TableHead>
-                    <TableHead>Salário Base</TableHead>
-                    <TableHead>Desconto VT (Max 6%)</TableHead>
-                    <TableHead className="text-right pr-6">Líquido Estimado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {calcData.map((row, i) => (
-                    <TableRow key={i}>
-                      <TableCell className="pl-6 font-medium">{row.emp}</TableCell>
-                      <TableCell>{row.base}</TableCell>
-                      <TableCell className="text-destructive">{row.desconto}</TableCell>
-                      <TableCell className="text-right pr-6 font-semibold">{row.final}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+        <TabsContent value="memoria" className="flex-1 min-h-0 print:hidden m-0 flex flex-col">
+          <IntegracaoVTVRReport />
         </TabsContent>
 
         <TabsContent value="graficos" className="flex-1 print:hidden m-0">

@@ -43,6 +43,7 @@ export function EmployeeForm({
     department: '',
     role: '',
     status: 'Ativo',
+    escala: '2ª A 6ª',
     hireDate: '',
     salary: 0,
     vtTipo: 'Diário',
@@ -63,6 +64,7 @@ export function EmployeeForm({
           department: '',
           role: '',
           status: 'Ativo',
+          escala: '2ª A 6ª',
           salary: 0,
           vtTipo: 'Diário',
           vrTipo: 'Diário',
@@ -190,6 +192,14 @@ export function EmployeeForm({
                 <Input
                   value={formData.role || ''}
                   onChange={(e) => setFormData({ ...formData, role: e.target.value })}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Escala *</Label>
+                <Input
+                  value={formData.escala || ''}
+                  onChange={(e) => setFormData({ ...formData, escala: e.target.value })}
+                  placeholder="Ex: 12x36, 2ª A 6ª"
                 />
               </div>
               <div className="space-y-2">

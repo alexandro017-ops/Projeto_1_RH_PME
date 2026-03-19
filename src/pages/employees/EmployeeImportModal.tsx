@@ -11,17 +11,55 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2 } from 'lucide-react'
+import useHrStore from '@/stores/useHrStore'
 
 export function EmployeeImportModal() {
   const [open, setOpen] = useState(false)
   const { toast } = useToast()
+  const { importEmployees } = useHrStore()
   const [isUploading, setIsUploading] = useState(false)
 
   const handleImport = () => {
     setIsUploading(true)
     setTimeout(() => {
+      // Simulate bulk importing missing employees correctly mapped
+      const mockData = [
+        {
+          matricula: 'EMP-005',
+          name: 'Lucas Ferreira',
+          department: 'Tecnologia',
+          role: 'DevOps',
+          status: 'Ativo',
+          salary: 7000,
+          escala: '12x36',
+        },
+        {
+          matricula: 'EMP-006',
+          name: 'Amanda Rocha',
+          department: 'Recursos Humanos',
+          role: 'Analista de DP',
+          status: 'Ativo',
+          salary: 4500,
+          escala: '2ª A 6ª',
+        },
+        {
+          matricula: 'EMP-007',
+          name: 'Roberto Almeida',
+          department: 'Vendas',
+          role: 'Executivo Comercial',
+          status: 'Ativo',
+          salary: 5600,
+          escala: '2ª A 6ª',
+        },
+      ]
+
+      const res = importEmployees(mockData as any)
       setIsUploading(false)
-      toast({ title: 'Importação concluída', description: 'Colaboradores importados com sucesso.' })
+
+      toast({
+        title: 'Importação concluída',
+        description: `${res.created} novos colaboradores inseridos, ${res.updated} atualizados com sucesso.`,
+      })
       setOpen(false)
     }, 1500)
   }

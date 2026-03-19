@@ -108,6 +108,8 @@ export type CustomerRule = {
 }
 
 export type ImportLogRecord = {
+  matricula?: string
+  departmentName?: string
   employeeName: string
   benefitType: string
   value: number
