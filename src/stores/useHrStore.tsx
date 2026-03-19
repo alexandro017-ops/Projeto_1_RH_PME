@@ -13,6 +13,8 @@ interface HrStoreState {
   deleteEmployee: (id: string) => void
   addAbsence: (abs: Omit<Absence, 'id' | 'status'>) => void
   importEmployees: (data: Partial<Employee>[]) => { created: number; updated: number }
+  addActivity: (activity: Omit<Activity, 'id'>) => void
+  addBenefit: (benefit: Omit<Benefit, 'id'>) => void
 }
 
 const initialEmployees: Employee[] = [
@@ -202,11 +204,15 @@ const HrContext = createContext<HrStoreState | null>(null)
 
 export function HrProvider({ children }: { children: ReactNode }) {
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees)
-  const [benefits] = useState<Benefit[]>(initialBenefits)
+  const [benefits, setBenefits] = useState<Benefit[]>(initialBenefits)
   const [absences, setAbsences] = useState<Absence[]>(initialAbsences)
   const [documents] = useState<Document[]>(initialDocuments)
   const [activities, setActivities] = useState<Activity[]>(initialActivities)
   const [audits] = useState<AuditRecord[]>(initialAudits)
+
+  const addActivity = (act: Omit<Activity, 'id'>) => {
+    setActivities((prev) => [{ ...act, id: Math.random().toString(36).substr(2, 9) }, ...prev])
+  }
 
   const addEmployee = (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => {
     const newEmp: Employee = {
@@ -217,6 +223,13 @@ export function HrProvider({ children }: { children: ReactNode }) {
     }
     setEmployees((prev) => [newEmp, ...prev])
     setActivities((prev) => [
+      {
+        id: Math.random().toString(),
+        title: 'Pacote de Benefícios',
+        description: `Pacote Padrão vinculado automaticamente para ${emp.name}.`,
+        timestamp: 'Agora',
+        icon: 'heart',
+      },
       {
         id: Math.random().toString(),
         title: 'Novo colaborador',
@@ -234,16 +247,12 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   const deleteEmployee = (id: string) => {
     setEmployees((prev) => prev.filter((e) => e.id !== id))
-    setActivities((prev) => [
-      {
-        id: Math.random().toString(),
-        title: 'Colaborador removido',
-        description: `Um registro foi excluído.`,
-        timestamp: 'Agora',
-        icon: 'user',
-      },
-      ...prev,
-    ])
+    addActivity({
+      title: 'Colaborador removido',
+      description: `Um registro foi excluído.`,
+      timestamp: 'Agora',
+      icon: 'user',
+    })
   }
 
   const importEmployees = (importedData: Partial<Employee>[]) => {
@@ -294,6 +303,17 @@ export function HrProvider({ children }: { children: ReactNode }) {
       status: 'Pendente',
     }
     setAbsences((prev) => [newAbs, ...prev])
+    addActivity({
+      title: 'Nova Ausência',
+      description: `Registro de ausência cadastrado.`,
+      timestamp: 'Agora',
+      icon: 'calendar',
+    })
+  }
+
+  const addBenefit = (benefit: Omit<Benefit, 'id'>) => {
+    const newBen: Benefit = { ...benefit, id: Math.random().toString(36).substr(2, 9) }
+    setBenefits((prev) => [...prev, newBen])
   }
 
   return (
@@ -310,6 +330,8 @@ export function HrProvider({ children }: { children: ReactNode }) {
         deleteEmployee,
         addAbsence,
         importEmployees,
+        addActivity,
+        addBenefit,
       }}
     >
       {children}

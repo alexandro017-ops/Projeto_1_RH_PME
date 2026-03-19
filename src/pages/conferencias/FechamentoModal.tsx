@@ -1,0 +1,122 @@
+import { useState, useEffect } from 'react'
+import { CheckCircle2, Loader2, ArrowRight } from 'lucide-react'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog'
+import { Button } from '@/components/ui/button'
+import { Progress } from '@/components/ui/progress'
+
+export function FechamentoModal({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (o: boolean) => void
+}) {
+  const [step, setStep] = useState(0)
+  const [isProcessing, setIsProcessing] = useState(false)
+
+  const steps = [
+    'Consolidação de Conferências',
+    'Geração de Arquivo de Folha (Exportação)',
+    'Coleta de Recibos eSocial S-2220',
+    'Compilação de Dados DIRF Mensal',
+  ]
+
+  const handleStart = () => {
+    setIsProcessing(true)
+    setStep(0)
+
+    let currentStep = 0
+    const interval = setInterval(() => {
+      currentStep++
+      setStep(currentStep)
+      if (currentStep >= steps.length) {
+        clearInterval(interval)
+        setIsProcessing(false)
+      }
+    }, 1500)
+  }
+
+  useEffect(() => {
+    if (!open) {
+      setStep(0)
+      setIsProcessing(false)
+    }
+  }, [open])
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !isProcessing && onOpenChange(o)}>
+      <DialogContent className="sm:max-w-[500px]">
+        <DialogHeader>
+          <DialogTitle>Fechamento de Mês Automático</DialogTitle>
+          <DialogDescription>
+            Execute o fluxo de automação para fechar a folha, consolidar dados e gerar as obrigações
+            acessórias (eSocial/DIRF).
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="py-6 space-y-6">
+          <div className="space-y-4">
+            {steps.map((s, index) => {
+              const isCompleted = step > index
+              const isCurrent = step === index && isProcessing
+
+              return (
+                <div key={index} className="flex items-center gap-3">
+                  {isCompleted ? (
+                    <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0" />
+                  ) : isCurrent ? (
+                    <Loader2 className="h-5 w-5 text-primary animate-spin shrink-0" />
+                  ) : (
+                    <div className="h-5 w-5 rounded-full border-2 border-muted-foreground/30 shrink-0 flex items-center justify-center text-[10px] text-muted-foreground font-medium">
+                      {index + 1}
+                    </div>
+                  )}
+                  <span
+                    className={`text-sm ${isCompleted ? 'text-foreground font-medium' : isCurrent ? 'text-primary font-semibold' : 'text-muted-foreground'}`}
+                  >
+                    {s}
+                  </span>
+                </div>
+              )
+            })}
+          </div>
+
+          {isProcessing && (
+            <div className="pt-2">
+              <Progress value={(step / steps.length) * 100} className="h-2" />
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                Processando etapa {step + 1} de {steps.length}...
+              </p>
+            </div>
+          )}
+
+          {step >= steps.length && !isProcessing && (
+            <div className="p-4 bg-emerald-50 text-emerald-700 rounded-md text-sm text-center border border-emerald-200 mt-4 font-medium animate-fade-in flex flex-col items-center gap-2">
+              <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-1" />
+              Fechamento concluído com sucesso! Os relatórios estão prontos.
+            </div>
+          )}
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isProcessing}>
+            {step >= steps.length ? 'Fechar' : 'Cancelar'}
+          </Button>
+          {step < steps.length && (
+            <Button onClick={handleStart} disabled={isProcessing} className="gap-2">
+              {isProcessing ? 'Processando...' : 'Iniciar Fechamento Automático'}{' '}
+              {!isProcessing && <ArrowRight className="h-4 w-4" />}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}

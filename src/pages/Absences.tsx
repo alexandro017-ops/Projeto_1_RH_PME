@@ -1,4 +1,5 @@
-import { CalendarOff, FileDown, PlusCircle } from 'lucide-react'
+import { useState } from 'react'
+import { CalendarOff, FileDown, PlusCircle, UploadCloud } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -11,9 +12,13 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import useHrStore from '@/stores/useHrStore'
+import { AbsenceFormModal } from './absences/AbsenceFormModal'
+import { AbsenceImportModal } from './absences/AbsenceImportModal'
 
 export default function Absences() {
   const { absences, employees } = useHrStore()
+  const [formOpen, setFormOpen] = useState(false)
+  const [importOpen, setImportOpen] = useState(false)
 
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
 
@@ -24,9 +29,14 @@ export default function Absences() {
           <h1 className="text-2xl font-bold tracking-tight">Ausências e Férias</h1>
           <p className="text-muted-foreground">Registre e aprove faltas, atestados e férias.</p>
         </div>
-        <Button>
-          <PlusCircle className="mr-2 h-4 w-4" /> Registrar Ausência
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" onClick={() => setImportOpen(true)}>
+            <UploadCloud className="mr-2 h-4 w-4" /> Importar Lançamentos
+          </Button>
+          <Button onClick={() => setFormOpen(true)}>
+            <PlusCircle className="mr-2 h-4 w-4" /> Registrar Ausência
+          </Button>
+        </div>
       </div>
 
       <Card className="shadow-sm">
@@ -87,6 +97,9 @@ export default function Absences() {
           </Table>
         </CardContent>
       </Card>
+
+      <AbsenceFormModal open={formOpen} onOpenChange={setFormOpen} />
+      <AbsenceImportModal open={importOpen} onOpenChange={setImportOpen} />
     </div>
   )
 }

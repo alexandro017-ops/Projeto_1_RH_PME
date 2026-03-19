@@ -20,7 +20,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { cn } from '@/lib/utils'
 import { CustomerRuleModal } from './customer-particularities/CustomerRuleModal'
 import { CustomerRule } from '@/lib/types'
@@ -45,6 +44,7 @@ const COLUMNS = [
   'DESC VA - VALOR',
   'DESC VT - %',
   'DESC VT - VALOR',
+  'REGRA FRETADO',
   'FRETADO - %',
   'FRETADO - VALOR',
   'PERICULOSIDADE',
@@ -77,6 +77,7 @@ const initialData: CustomerRule[] = [
     'RELATÓRIO DE CATRACA': 'SIM',
     'DESC VR - %': '13,8%',
     'DESC VT - %': '6%',
+    'REGRA FRETADO': 'Percentual',
     'FRETADO - %': '2%',
     PERICULOSIDADE: 'SIM',
     INSALUBRIDADE: 'NÃO',
@@ -91,6 +92,7 @@ const initialData: CustomerRule[] = [
     'ADICIONAL NOTURNO': '35%',
     'RELATÓRIO DE CATRACA': 'SIM',
     'DESC VT - VALOR': 'SIM',
+    'REGRA FRETADO': 'Nenhum',
     PERICULOSIDADE: 'SIM',
     INSALUBRIDADE: 'NÃO',
     'PLANO DE SAÚDE - TITULAR': 'SIM',

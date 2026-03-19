@@ -14,6 +14,7 @@ import useHrStore from '@/stores/useHrStore'
 import { PurchaseReportModal } from './benefits/PurchaseReportModal'
 import { BenefitRulesModal } from './benefits/BenefitRulesModal'
 import { PurchaseOptionsModal } from './benefits/PurchaseOptionsModal'
+import { BenefitFormModal } from './benefits/BenefitFormModal'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Benefits() {
@@ -22,6 +23,7 @@ export default function Benefits() {
   const [reportOpen, setReportOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
   const [purchaseOpen, setPurchaseOpen] = useState(false)
+  const [newBenefitOpen, setNewBenefitOpen] = useState(false)
 
   const handleExport = () => {
     toast({ title: 'Exportação Concluída', description: 'O relatório de compras foi gerado.' })
@@ -38,7 +40,7 @@ export default function Benefits() {
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={() => setReportOpen(true)}>
-            <UploadCloud className="mr-2 h-4 w-4" /> Importar
+            <UploadCloud className="mr-2 h-4 w-4" /> Importar Planilha
           </Button>
           <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" /> Exportar
@@ -80,7 +82,10 @@ export default function Benefits() {
           </Card>
         ))}
 
-        <Card className="border-dashed bg-transparent shadow-none hover:bg-muted/30 transition-colors cursor-pointer flex flex-col items-center justify-center p-6 text-center min-h-[180px]">
+        <Card
+          className="border-dashed bg-transparent shadow-none hover:bg-muted/30 transition-colors cursor-pointer flex flex-col items-center justify-center p-6 text-center min-h-[180px]"
+          onClick={() => setNewBenefitOpen(true)}
+        >
           <div className="p-3 bg-primary/10 text-primary rounded-full mb-3">
             <PlusCircle className="h-6 w-6" />
           </div>
@@ -92,6 +97,7 @@ export default function Benefits() {
       <PurchaseReportModal open={reportOpen} onOpenChange={setReportOpen} />
       <BenefitRulesModal open={rulesOpen} onOpenChange={setRulesOpen} />
       <PurchaseOptionsModal open={purchaseOpen} onOpenChange={setPurchaseOpen} />
+      <BenefitFormModal open={newBenefitOpen} onOpenChange={setNewBenefitOpen} />
     </div>
   )
 }

@@ -5,6 +5,7 @@ import {
   CalendarOff,
   FileText,
   Calendar as CalendarIcon,
+  AlertCircle,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Calendar } from '@/components/ui/calendar'
@@ -90,6 +91,10 @@ export default function Index() {
                     {activity.icon === 'file' && <FileText className="h-4 w-4 text-primary" />}
                     {activity.icon === 'calendar' && (
                       <CalendarOff className="h-4 w-4 text-primary" />
+                    )}
+                    {activity.icon === 'heart' && <HeartPulse className="h-4 w-4 text-primary" />}
+                    {activity.icon === 'alert' && (
+                      <AlertCircle className="h-4 w-4 text-destructive" />
                     )}
                   </div>
                   <div className="flex-1 space-y-1">

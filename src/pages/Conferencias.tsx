@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { AlertCircle, CheckCircle2, Filter } from 'lucide-react'
+import { AlertCircle, CheckCircle2, Filter, PlayCircle } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
@@ -18,13 +18,17 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { Button } from '@/components/ui/button'
 import useHrStore from '@/stores/useHrStore'
+import { FechamentoModal } from './conferencias/FechamentoModal'
 
 export default function Conferencias() {
   const { audits, employees } = useHrStore()
   const [filterStatus, setFilterStatus] = useState<string>('all')
+  const [fechamentoOpen, setFechamentoOpen] = useState(false)
 
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
+  const divergencias = audits.filter((a) => a.status === 'Divergente')
 
   const renderTableForType = (type: string) => {
     const data = audits.filter(
@@ -127,15 +131,90 @@ export default function Conferencias() {
             Auditoria detalhada de descontos e benefícios da folha.
           </p>
         </div>
+        <Button
+          className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white"
+          onClick={() => setFechamentoOpen(true)}
+        >
+          <PlayCircle className="h-4 w-4" /> Fechamento de Mês Automático
+        </Button>
       </div>
 
-      <Tabs defaultValue="vt" className="w-full">
-        <TabsList className="grid w-full max-w-2xl grid-cols-4 mb-6">
-          <TabsTrigger value="vt">Desconto VT</TabsTrigger>
-          <TabsTrigger value="vr">Benefício VR</TabsTrigger>
+      <Tabs defaultValue="pendencias" className="w-full">
+        <TabsList className="grid w-full max-w-3xl grid-cols-5 mb-6">
+          <TabsTrigger
+            value="pendencias"
+            className="data-[state=active]:text-destructive data-[state=active]:bg-destructive/10"
+          >
+            Pendências{' '}
+            {divergencias.length > 0 && (
+              <Badge variant="destructive" className="ml-2 px-1.5 py-0 min-w-[20px] h-5">
+                {divergencias.length}
+              </Badge>
+            )}
+          </TabsTrigger>
+          <TabsTrigger value="vt">Desc. VT</TabsTrigger>
+          <TabsTrigger value="vr">Benef. VR</TabsTrigger>
           <TabsTrigger value="emprestimos">Empréstimos</TabsTrigger>
-          <TabsTrigger value="saude">Plano de Saúde</TabsTrigger>
+          <TabsTrigger value="saude">Saúde</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="pendencias" className="space-y-4">
+          <Card className="border-destructive/30 shadow-sm">
+            <CardHeader className="pb-3 border-b bg-destructive/5">
+              <CardTitle className="text-lg text-destructive flex items-center gap-2">
+                <AlertCircle className="h-5 w-5" />
+                Painel de Pendências e Divergências
+              </CardTitle>
+              <CardDescription className="text-destructive/80">
+                Atenção: Os colaboradores abaixo apresentam inconsistências entre o valor esperado e
+                o processado. Regularize antes do fechamento.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow className="bg-muted/30">
+                    <TableHead>Colaborador</TableHead>
+                    <TableHead>Tipo de Lançamento</TableHead>
+                    <TableHead>Competência</TableHead>
+                    <TableHead className="text-right">Diferença</TableHead>
+                    <TableHead className="text-center w-[140px]">Ação</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {divergencias.map((audit) => {
+                    const diff = audit.actualValue - audit.expectedValue
+                    return (
+                      <TableRow key={audit.id}>
+                        <TableCell className="font-medium">
+                          {getEmployeeName(audit.employeeId)}
+                        </TableCell>
+                        <TableCell>{audit.type}</TableCell>
+                        <TableCell>{audit.competence}</TableCell>
+                        <TableCell className="text-right font-semibold text-destructive">
+                          {diff > 0 ? '+' : ''}
+                          {diff.toFixed(2)}
+                        </TableCell>
+                        <TableCell className="text-center">
+                          <Button variant="outline" size="sm" className="h-8">
+                            Ajustar Manual
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
+                  {divergencias.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                        Nenhuma pendência encontrada. Tudo certo!
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
 
         <TabsContent value="vt" className="space-y-4">
           {renderTableForType('VT')}
@@ -150,6 +229,8 @@ export default function Conferencias() {
           {renderTableForType('Plano de Saúde')}
         </TabsContent>
       </Tabs>
+
+      <FechamentoModal open={fechamentoOpen} onOpenChange={setFechamentoOpen} />
     </div>
   )
 }

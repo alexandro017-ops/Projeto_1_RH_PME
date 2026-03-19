@@ -50,7 +50,7 @@ export type Activity = {
   title: string
   description: string
   timestamp: string
-  icon: 'user' | 'file' | 'calendar'
+  icon: 'user' | 'file' | 'calendar' | 'heart' | 'alert'
 }
 
 export type AuditRecord = {

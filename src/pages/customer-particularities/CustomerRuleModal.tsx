@@ -111,6 +111,28 @@ export function CustomerRuleModal({
                 </div>
               )
             }
+            if (key === 'REGRA FRETADO') {
+              return (
+                <div key={key} className="space-y-1">
+                  <Label className="text-xs truncate" title={key}>
+                    {key}
+                  </Label>
+                  <Select
+                    value={formData[key] || 'Nenhum'}
+                    onValueChange={(v) => handleChange(key, v)}
+                  >
+                    <SelectTrigger className="h-8">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Percentual">Percentual (%)</SelectItem>
+                      <SelectItem value="Valor">Valor Fixo (R$)</SelectItem>
+                      <SelectItem value="Nenhum">Nenhum</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              )
+            }
             if (BOOLEAN_FIELDS.includes(key)) {
               return (
                 <div key={key} className="space-y-1">

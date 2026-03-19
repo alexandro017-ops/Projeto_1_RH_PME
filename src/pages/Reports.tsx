@@ -21,6 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useToast } from '@/hooks/use-toast'
+import { RescisaoReport } from './reports/RescisaoReport'
 
 const chartData = [
   { dept: 'TI', valor: 4500 },
@@ -44,11 +45,26 @@ export default function Reports() {
       title: 'Exportação Iniciada',
       description: `Gerando arquivo compatível com ${system}...`,
     })
+
+    // Generate functional dummy CSV
+    const csvContent =
+      'Matrícula;Nome;Valor Processado;Sistema\n001;Ana Silva;4230.00;' +
+      system +
+      '\n002;Carlos Souza;6768.00;' +
+      system
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute('download', `integracao_${system.replace(/ /g, '_').toLowerCase()}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Relatórios de Integração</h1>
           <p className="text-muted-foreground">
@@ -83,13 +99,14 @@ export default function Reports() {
         </DropdownMenu>
       </div>
 
-      <Tabs defaultValue="reembolsos" className="w-full">
-        <TabsList className="grid w-full max-w-md grid-cols-2 mb-6">
+      <Tabs defaultValue="reembolsos" className="w-full flex-1 flex flex-col min-h-0">
+        <TabsList className="grid w-full max-w-2xl grid-cols-3 mb-6 shrink-0">
           <TabsTrigger value="reembolsos">Reembolsos por Depto</TabsTrigger>
-          <TabsTrigger value="memoria">Memória de Cálculo</TabsTrigger>
+          <TabsTrigger value="memoria">Memória de VT/VR</TabsTrigger>
+          <TabsTrigger value="rescisao">Memória de Rescisão</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="reembolsos" className="space-y-6">
+        <TabsContent value="reembolsos" className="space-y-6 flex-1">
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -123,7 +140,7 @@ export default function Reports() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="memoria">
+        <TabsContent value="memoria" className="flex-1">
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle>Memória de Cálculo - Vale Transporte</CardTitle>
@@ -152,6 +169,10 @@ export default function Reports() {
               </Table>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        <TabsContent value="rescisao" className="flex-1 min-h-0">
+          <RescisaoReport />
         </TabsContent>
       </Tabs>
     </div>
