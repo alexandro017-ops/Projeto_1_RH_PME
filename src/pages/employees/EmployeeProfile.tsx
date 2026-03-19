@@ -2,6 +2,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Employee } from '@/lib/types'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Badge } from '@/components/ui/badge'
+import { Separator } from '@/components/ui/separator'
 
 export function EmployeeProfile({
   employee,
@@ -16,12 +17,12 @@ export function EmployeeProfile({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-w-md">
         <DialogHeader>
           <DialogTitle>Perfil do Colaborador</DialogTitle>
         </DialogHeader>
-        <div className="flex flex-col items-center py-6">
-          <Avatar className="h-24 w-24 mb-4">
+        <div className="flex flex-col items-center py-4">
+          <Avatar className="h-20 w-20 mb-4">
             <AvatarImage
               src={`https://img.usecurling.com/ppl/large?gender=${employee.gender}&seed=${employee.avatarSeed}`}
             />
@@ -33,22 +34,65 @@ export function EmployeeProfile({
             {employee.status}
           </Badge>
         </div>
-        <div className="grid grid-cols-2 gap-4 text-sm">
-          <div>
-            <span className="text-muted-foreground font-medium">Matrícula:</span>{' '}
-            {employee.matricula}
+
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm">
+            <div>
+              <span className="text-muted-foreground">Matrícula:</span>{' '}
+              <span className="font-medium">{employee.matricula}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Admissão:</span>{' '}
+              <span className="font-medium">
+                {employee.hireDate ? new Date(employee.hireDate).toLocaleDateString('pt-BR') : '-'}
+              </span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Depto:</span>{' '}
+              <span className="font-medium">{employee.department}</span>
+            </div>
+            <div>
+              <span className="text-muted-foreground">Salário:</span>{' '}
+              <span className="font-medium">
+                {employee.salary ? `R$ ${employee.salary.toFixed(2)}` : '-'}
+              </span>
+            </div>
           </div>
+
+          <Separator />
+
           <div>
-            <span className="text-muted-foreground font-medium">Departamento:</span>{' '}
-            {employee.department}
-          </div>
-          <div>
-            <span className="text-muted-foreground font-medium">Admissão:</span>{' '}
-            {employee.hireDate ? new Date(employee.hireDate).toLocaleDateString('pt-BR') : '-'}
-          </div>
-          <div>
-            <span className="text-muted-foreground font-medium">Salário:</span>{' '}
-            {employee.salary ? `R$ ${employee.salary.toFixed(2)}` : '-'}
+            <h4 className="font-semibold text-sm mb-2">Configuração de Benefícios</h4>
+            <div className="grid grid-cols-2 gap-y-2 gap-x-4 text-sm bg-muted/20 p-3 rounded-md border">
+              <div>
+                <span className="text-muted-foreground block text-xs">Vale Transporte</span>
+                <span className="font-medium">
+                  {employee.vtTipo}:{' '}
+                  {employee.vtTipo === 'Mensal'
+                    ? `R$ ${employee.vtMensal || 0}`
+                    : `R$ ${employee.vtDiario || 0}/dia`}
+                </span>
+              </div>
+              <div>
+                <span className="text-muted-foreground block text-xs">Vale Refeição</span>
+                <span className="font-medium">
+                  {employee.vrTipo}:{' '}
+                  {employee.vrTipo === 'Mensal'
+                    ? `R$ ${employee.vrMensal || 0}`
+                    : `R$ ${employee.vrDiario || 0}/dia`}
+                </span>
+              </div>
+              <div className="col-span-2 mt-2 pt-2 border-t">
+                <span className="text-muted-foreground block text-xs">Plano de Saúde</span>
+                {employee.hasHealthPlan ? (
+                  <span className="font-medium text-emerald-600 flex items-center gap-1">
+                    Ativo ({employee.healthPlanDiscountType}: {employee.healthPlanDiscountValue})
+                  </span>
+                ) : (
+                  <span className="font-medium text-muted-foreground">Inativo</span>
+                )}
+              </div>
+            </div>
           </div>
         </div>
       </DialogContent>

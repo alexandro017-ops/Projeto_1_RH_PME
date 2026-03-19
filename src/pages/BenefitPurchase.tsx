@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, ShoppingCart, Calculator, AlertCircle, RefreshCw } from 'lucide-react'
+import { Search, Calculator, AlertCircle, RefreshCw } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import {
 import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
+import { calculateProportionalSalary } from '@/lib/utils'
 
 export default function BenefitPurchase() {
   const { employees, addActivity, benefitPurchases } = useHrStore()
@@ -22,7 +23,6 @@ export default function BenefitPurchase() {
   const [diasUteis, setDiasUteis] = useState(22)
 
   const activeEmployees = useMemo(() => employees.filter((e) => e.status === 'Ativo'), [employees])
-
   const filteredData = activeEmployees.filter(
     (emp) =>
       emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -32,23 +32,18 @@ export default function BenefitPurchase() {
   const handleProcessPurchase = () => {
     toast({
       title: 'Compra Processada',
-      description:
-        'Cálculos de benefícios e estimativas de desconto gerados com sucesso baseados nas planilhas importadas e regras ativas.',
+      description: 'Cálculos gerados com base no salário proporcional e regras ativas.',
     })
     addActivity({
       title: 'Fechamento de Benefícios',
-      description: 'Cálculo de compra de benefícios finalizado.',
+      description: 'Cálculo de compra finalizado.',
       timestamp: 'Agora',
       icon: 'heart',
     })
   }
 
-  // Params defined by Customer Rules (Mocked based on Prompt)
-  const VR_DISCOUNT_PERCENT = 0.138 // 13.8% sobre a compra do VR
-  const VT_DISCOUNT_PERCENT = 0.06 // 6% sobre o salário (ou salário proporcional)
-
-  const currentYear = new Date().getFullYear()
-  const currentMonth = new Date().getMonth()
+  const VR_DISCOUNT_PERCENT = 0.138
+  const VT_DISCOUNT_PERCENT = 0.06
 
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
@@ -56,8 +51,7 @@ export default function BenefitPurchase() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Compra de Benefícios & Descontos</h1>
           <p className="text-muted-foreground">
-            Cálculo automatizado do motor de integração. VR (13.8% do valor comprado) e VT (6% do
-            salário proporcional).
+            Cálculo automatizado considerando admissões proporcionais.
           </p>
         </div>
         <Button onClick={handleProcessPurchase} className="gap-2 bg-indigo-600 hover:bg-indigo-700">
@@ -70,7 +64,7 @@ export default function BenefitPurchase() {
           <div className="relative max-w-md w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por colaborador ou matrícula..."
+              placeholder="Buscar..."
               className="pl-9 bg-background"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -92,33 +86,19 @@ export default function BenefitPurchase() {
             <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
               <TableRow>
                 <TableHead>Colaborador</TableHead>
-                <TableHead className="text-right">VR Compra / Desc (13.8%)</TableHead>
-                <TableHead className="text-right">VT Compra / Desc (6% Salário)</TableHead>
-                <TableHead className="text-right">Saúde / Desc</TableHead>
-                <TableHead className="text-right bg-muted/30">Custo Compra Total</TableHead>
-                <TableHead className="text-right bg-muted/30">Total Descontos (Folha)</TableHead>
+                <TableHead className="text-right">VR Compra / Desc</TableHead>
+                <TableHead className="text-right">VT Compra / Desc</TableHead>
+                <TableHead className="text-right">Saúde Desc</TableHead>
+                <TableHead className="text-right bg-muted/30">Custo Total</TableHead>
+                <TableHead className="text-right bg-muted/30">Total Desc (Folha)</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredData.map((emp) => {
-                const hireDate = new Date(emp.hireDate)
-                let salaryBase = emp.salary || 0
-                let isProportional = false
+                const salaryBase = calculateProportionalSalary(emp.salary || 0, emp.hireDate)
+                const isProportional = salaryBase !== emp.salary && salaryBase > 0
 
-                // Proportional Salary Logic for VT 6% calculation
-                if (
-                  hireDate.getFullYear() === currentYear &&
-                  hireDate.getMonth() === currentMonth
-                ) {
-                  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
-                  const daysWorked = daysInMonth - hireDate.getDate() + 1
-                  salaryBase = ((emp.salary || 0) / 30) * daysWorked
-                  isProportional = true
-                }
-
-                // Get Imported Purchases from Store
                 const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
-
                 let vtPurchase = empPurchases
                   .filter((p) => p.category.toLowerCase().includes('transporte'))
                   .reduce((acc, curr) => acc + curr.purchaseValue, 0)
@@ -130,31 +110,33 @@ export default function BenefitPurchase() {
                   )
                   .reduce((acc, curr) => acc + curr.purchaseValue, 0)
 
-                // Fallback to daily rates if no import exists for this employee to keep mock looking populated
                 if (empPurchases.length === 0) {
-                  vtPurchase = (emp.vtDiario || 0) * diasUteis
-                  vrPurchase = (emp.vrDiario || 0) * diasUteis
+                  vtPurchase =
+                    emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * diasUteis
+                  vrPurchase =
+                    emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * diasUteis
                 }
 
-                const saudeCusto = emp.healthPlan ? 350 : 0
+                const saudeCusto = emp.hasHealthPlan ? 350 : 0
                 const custoTotal = vtPurchase + vrPurchase + saudeCusto
 
-                // Rule Engine: Automated Estimations
-                // VR: Fixed percentage over the purchase value
                 const descVr = vrPurchase * VR_DISCOUNT_PERCENT
-
-                // VT: 6% over salary (proportional if applicable), capped at VT purchase value
-                const maxDescVtAllowed = salaryBase * VT_DISCOUNT_PERCENT
-                const descVt = Math.min(vtPurchase, maxDescVtAllowed)
+                const descVt = Math.min(vtPurchase, salaryBase * VT_DISCOUNT_PERCENT)
 
                 let descSaude = 0
-                if (emp.healthPlanDiscountType === 'Valor')
-                  descSaude = emp.healthPlanDiscountValue || 0
-                else if (emp.healthPlanDiscountType === 'Percentual')
-                  descSaude = saudeCusto * ((emp.healthPlanDiscountValue || 0) / 100)
+                if (emp.hasHealthPlan) {
+                  if (
+                    emp.healthPlanDiscountType === 'Valor' ||
+                    emp.healthPlanDiscountType === 'Valor Fixo'
+                  )
+                    descSaude = emp.healthPlanDiscountValue || 0
+                  else if (emp.healthPlanDiscountType === 'Percentual')
+                    descSaude = saudeCusto * ((emp.healthPlanDiscountValue || 0) / 100)
+                  else if (emp.healthPlanDiscountType === 'Percentual do Salário')
+                    descSaude = salaryBase * ((emp.healthPlanDiscountValue || 0) / 100)
+                }
 
-                const descontoEstimadoTotal = descVr + descVt + descSaude
-                const isImported = empPurchases.length > 0
+                const totalDesc = descVr + descVt + descSaude
 
                 return (
                   <TableRow key={emp.id} className="hover:bg-muted/30">
@@ -165,20 +147,15 @@ export default function BenefitPurchase() {
                           <Badge
                             variant="outline"
                             className="text-[10px] h-5 border-amber-300 text-amber-600 bg-amber-50"
-                            title="Salário proporcional (Admissão no mês)"
+                            title="Salário proporcional"
                           >
                             <AlertCircle className="w-3 h-3 mr-1" />
                             Prop. Salário
                           </Badge>
                         )}
-                        {isImported && (
-                          <Badge className="text-[10px] h-5 bg-indigo-100 text-indigo-700 hover:bg-indigo-200 border-none">
-                            Importado
-                          </Badge>
-                        )}
                       </div>
                       <div className="text-xs text-muted-foreground mt-0.5">
-                        Mat: {emp.matricula} • Base Calc: R$ {salaryBase.toFixed(2)}{' '}
+                        Mat: {emp.matricula} • Base: R$ {salaryBase.toFixed(2)}{' '}
                         {isProportional ? '(Prop)' : ''}
                       </div>
                     </TableCell>
@@ -191,10 +168,8 @@ export default function BenefitPurchase() {
                       <div className="text-xs text-destructive">- R$ {descVt.toFixed(2)}</div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <div className="font-medium text-sm">
-                        {emp.healthPlan ? `R$ ${saudeCusto.toFixed(2)}` : '-'}
-                      </div>
-                      {emp.healthPlan && (
+                      <div className="font-medium text-sm">-</div>
+                      {emp.hasHealthPlan && (
                         <div className="text-xs text-destructive">- R$ {descSaude.toFixed(2)}</div>
                       )}
                     </TableCell>
@@ -202,18 +177,11 @@ export default function BenefitPurchase() {
                       R$ {custoTotal.toFixed(2)}
                     </TableCell>
                     <TableCell className="text-right font-bold text-destructive bg-muted/10">
-                      - R$ {descontoEstimadoTotal.toFixed(2)}
+                      - R$ {totalDesc.toFixed(2)}
                     </TableCell>
                   </TableRow>
                 )
               })}
-              {filteredData.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-32 text-center text-muted-foreground">
-                    Nenhum colaborador elegível encontrado.
-                  </TableCell>
-                </TableRow>
-              )}
             </TableBody>
           </Table>
         </CardContent>

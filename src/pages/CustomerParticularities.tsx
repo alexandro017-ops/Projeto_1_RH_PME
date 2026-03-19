@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { AlertCircle, Search, Settings2, Edit3 } from 'lucide-react'
+import { AlertCircle, Search, Settings2, Edit3, Download, UploadCloud } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,97 +19,33 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
+  DropdownMenuItem,
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { CustomerRuleModal } from './customer-particularities/CustomerRuleModal'
 import { CustomerRule } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
+import useHrStore from '@/stores/useHrStore'
 
 export const COLUMNS = [
   'Nº DEPARTAMENTO',
   'NOME',
   'HORAS EXTRAS',
-  'HORAS EXTRAS - 1',
-  'HORAS EXTRAS - 2',
-  'HORAS EXTRAS - 3',
-  'HORAS EXTRAS - 4',
-  'HORAS EXTRAS - 5',
   'REGRA HORAS EXTRAS',
   'ADICIONAL NOTURNO',
-  'NONA HORA',
   'RELATÓRIO DE CATRACA',
   'DESC VR - %',
-  'DESC VR - VALOR',
-  'DESC VA - %',
-  'DESC VA - VALOR',
   'DESC VT - %',
-  'DESC VT - VALOR',
-  'REGRA FRETADO',
-  'FRETADO - %',
-  'FRETADO - VALOR',
   'PERICULOSIDADE',
   'INSALUBRIDADE',
-  'PRODUTIVIDADE',
-  'PREMIAÇÃO',
-  'VISITAÇÃO',
-  'HORAS PRONTIDÃO',
-  'HORAS SOBREAVIS',
-  'PRESENTEÍSMO',
-  'AJUDA DE CUSTO',
   'PLANO DE SAÚDE - TITULAR',
-  'PLANO DE SAÚDE - DEPENDENTE',
-  'PLANO ODONTO - TITULAR',
-  'PLANO ODONTO - DEPENDENTE',
-  'DEVOLUÇÃO - VT',
-  'REEMBOLSO - VT',
   'DEVOLUÇÃO - VR',
-  'REEMBOLSO - VR',
-  'EMPRÉSTIMOS',
 ]
-
-const initialData: CustomerRule[] = [
-  {
-    'Nº DEPARTAMENTO': '429',
-    NOME: 'AET BRASIL SERVICOS MARITIMOS LTDA',
-    'HORAS EXTRAS': '80%',
-    'REGRA HORAS EXTRAS': 'SIM',
-    'ADICIONAL NOTURNO': '40%',
-    'RELATÓRIO DE CATRACA': 'SIM',
-    'DESC VR - %': '13,8%',
-    'DESC VT - %': '6%',
-    'REGRA FRETADO': 'Percentual',
-    'FRETADO - %': '2%',
-    PERICULOSIDADE: 'SIM',
-    INSALUBRIDADE: 'NÃO',
-    'PLANO DE SAÚDE - TITULAR': 'NÃO',
-    'PLANO DE SAÚDE - DEPENDENTE': 'SIM',
-  },
-  {
-    'Nº DEPARTAMENTO': '22401001',
-    NOME: 'ALEA VIVO',
-    'HORAS EXTRAS': '60%',
-    'REGRA HORAS EXTRAS': 'NÃO',
-    'ADICIONAL NOTURNO': '35%',
-    'RELATÓRIO DE CATRACA': 'SIM',
-    'DESC VT - VALOR': 'SIM',
-    'REGRA FRETADO': 'Nenhum',
-    PERICULOSIDADE: 'SIM',
-    INSALUBRIDADE: 'NÃO',
-    'PLANO DE SAÚDE - TITULAR': 'SIM',
-    'DEVOLUÇÃO - VR': 'SIM',
-  },
-]
-
-function validateCell(column: string, value: string) {
-  const v = value?.trim() || ''
-  if (['Nº DEPARTAMENTO', 'NOME', 'REGRA HORAS EXTRAS'].includes(column) && !v)
-    return { isValid: false, message: 'Campo obrigatório' }
-  return { isValid: true }
-}
 
 export default function CustomerParticularities() {
+  const { customerRules, updateCustomerRule } = useHrStore()
   const { toast } = useToast()
-  const [data, setData] = useState<CustomerRule[]>(initialData)
+
   const [searchTerm, setSearchTerm] = useState('')
   const [visibleColumns, setVisibleColumns] = useState<Record<string, boolean>>(
     COLUMNS.reduce((acc, col) => ({ ...acc, [col]: true }), {}),
@@ -122,16 +58,20 @@ export default function CustomerParticularities() {
   )
   const filteredData = useMemo(
     () =>
-      data.filter((row) => (row['NOME'] || '').toLowerCase().includes(searchTerm.toLowerCase())),
-    [data, searchTerm],
+      customerRules.filter((row) =>
+        (row['NOME'] || '').toLowerCase().includes(searchTerm.toLowerCase()),
+      ),
+    [customerRules, searchTerm],
   )
 
   const handleSaveRow = (updated: CustomerRule) => {
-    setData((prev) =>
-      prev.map((r) => (r['Nº DEPARTAMENTO'] === updated['Nº DEPARTAMENTO'] ? updated : r)),
-    )
+    updateCustomerRule(updated.id, updated)
     setEditRow(null)
     toast({ title: 'Sucesso', description: 'Regras da empresa atualizadas.' })
+  }
+
+  const handleExport = () => {
+    toast({ title: 'Exportação Concluída', description: 'As regras foram exportadas em CSV.' })
   }
 
   return (
@@ -140,19 +80,24 @@ export default function CustomerParticularities() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Particularidade de Clientes</h1>
           <p className="text-muted-foreground">
-            Gerencie matriz de regras por departamento. Clique em uma linha para editar as opções
-            (Dropdown).
+            Gerencie matriz de regras, período de ponto e tabelas de benefícios por departamento.
           </p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" className="gap-2">
+            <UploadCloud className="h-4 w-4" /> Importar Configurações
+          </Button>
+          <Button variant="outline" className="gap-2" onClick={handleExport}>
+            <Download className="h-4 w-4" /> Exportar Data
+          </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline">
+              <Button variant="secondary">
                 <Settings2 className="mr-2 h-4 w-4" /> Colunas
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56 max-h-[60vh] overflow-y-auto">
-              <DropdownMenuLabel>Alternar Colunas</DropdownMenuLabel>
+              <DropdownMenuLabel>Alternar Colunas Legadas</DropdownMenuLabel>
               <DropdownMenuSeparator />
               {COLUMNS.map((col) => (
                 <DropdownMenuCheckboxItem
@@ -187,6 +132,15 @@ export default function CustomerParticularities() {
             <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
               <TableRow>
                 <TableHead className="w-10 px-4"></TableHead>
+                <TableHead className="whitespace-nowrap text-[10px] font-bold uppercase px-4 py-3 border-r border-border/50 h-auto">
+                  PERÍODO PONTO
+                </TableHead>
+                <TableHead className="whitespace-nowrap text-[10px] font-bold uppercase px-4 py-3 border-r border-border/50 h-auto">
+                  PLANO SAÚDE
+                </TableHead>
+                <TableHead className="whitespace-nowrap text-[10px] font-bold uppercase px-4 py-3 border-r border-border/50 h-auto">
+                  CONFIG VR
+                </TableHead>
                 {activeColumns.map((col) => (
                   <TableHead
                     key={col}
@@ -198,46 +152,57 @@ export default function CustomerParticularities() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredData.map((row, index) => (
+              {filteredData.map((row) => (
                 <TableRow
-                  key={index}
+                  key={row.id}
                   className="hover:bg-muted/30 cursor-pointer group"
                   onClick={() => setEditRow(row)}
                 >
                   <TableCell className="px-4 py-2 border-r border-border/50">
                     <Edit3 className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors" />
                   </TableCell>
+                  <TableCell className="px-4 py-2 border-r border-border/50 text-xs">
+                    {row.periodoPontoInicio && row.periodoPontoFim ? (
+                      `Dia ${row.periodoPontoInicio} a ${row.periodoPontoFim}`
+                    ) : (
+                      <span className="text-muted-foreground/50">Padrão</span>
+                    )}
+                  </TableCell>
+                  <TableCell
+                    className="px-4 py-2 border-r border-border/50 text-xs max-w-[150px] truncate"
+                    title={row.planoSaudeTabela}
+                  >
+                    {row.planoSaudeTabela || <span className="text-muted-foreground/50">-</span>}
+                  </TableCell>
+                  <TableCell className="px-4 py-2 border-r border-border/50 text-xs">
+                    {row.vrAtivo === false ? (
+                      <Badge variant="secondary" className="text-[10px]">
+                        Inativo
+                      </Badge>
+                    ) : row.vrTipo === 'Mensal' ? (
+                      `Mensal (R$ ${row.vrValorMensal || 0})`
+                    ) : (
+                      `Diário (${row.vrDias || 0} dias)`
+                    )}
+                  </TableCell>
                   {activeColumns.map((col) => {
                     const value = row[col] || ''
-                    const { isValid, message } = validateCell(col, value)
                     return (
                       <TableCell
                         key={col}
-                        className={cn(
-                          'whitespace-nowrap text-xs px-4 py-2.5 border-r border-border/50',
-                          !isValid && 'bg-destructive/10',
-                        )}
+                        className="whitespace-nowrap text-xs px-4 py-2 border-r border-border/50"
                       >
-                        <div className="flex items-center gap-2 justify-between">
-                          <span
-                            className={cn('flex-1', !isValid && 'text-destructive font-semibold')}
-                          >
-                            {value === 'SIM' ? (
-                              <Badge className="bg-emerald-500 hover:bg-emerald-600 rounded-md">
-                                SIM
-                              </Badge>
-                            ) : value === 'NÃO' ? (
-                              <Badge variant="secondary" className="rounded-md">
-                                NÃO
-                              </Badge>
-                            ) : (
-                              value || <span className="text-muted-foreground/30">-</span>
-                            )}
-                          </span>
-                          {!isValid && (
-                            <AlertCircle className="h-4 w-4 text-destructive shrink-0" />
-                          )}
-                        </div>
+                        {value === 'SIM' ? (
+                          <Badge className="bg-emerald-500 hover:bg-emerald-600 rounded-md">
+                            SIM
+                          </Badge>
+                        ) : value === 'NÃO' ? (
+                          <Badge variant="secondary" className="rounded-md">
+                            NÃO
+                          </Badge>
+                        ) : (
+                          value || <span className="text-muted-foreground/30">-</span>
+                        )}
                       </TableCell>
                     )
                   })}
@@ -247,6 +212,7 @@ export default function CustomerParticularities() {
           </Table>
         </CardContent>
       </Card>
+
       <CustomerRuleModal
         open={!!editRow}
         onOpenChange={(o) => !o && setEditRow(null)}

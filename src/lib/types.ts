@@ -1,3 +1,6 @@
+export type BenefitType = 'Diário' | 'Mensal'
+export type DiscountType = 'Valor Fixo' | 'Percentual' | 'Percentual do Salário' | 'Valor'
+
 export type Employee = {
   id: string
   matricula: string
@@ -11,11 +14,24 @@ export type Employee = {
   dismissalDate?: string
   salary?: number
   escala?: string
+
+  vtTipo?: BenefitType
   vtDiario?: number
+  vtMensal?: number
+
+  vrTipo?: BenefitType
   vrDiario?: number
+  vrMensal?: number
+
+  vaTipo?: BenefitType
+  vaDiario?: number
+  vaMensal?: number
+
+  hasHealthPlan?: boolean
   healthPlan?: string
-  healthPlanDiscountType?: 'Valor' | 'Percentual'
+  healthPlanDiscountType?: DiscountType
   healthPlanDiscountValue?: number
+
   avatarSeed: number
   gender: 'male' | 'female'
 }
@@ -75,7 +91,21 @@ export type AuditRecord = {
   competence: string
 }
 
-export type CustomerRule = Record<string, string>
+export type CustomerRule = {
+  id: string
+  'Nº DEPARTAMENTO': string
+  NOME: string
+  periodoPontoInicio?: number
+  periodoPontoFim?: number
+  planoSaudeTabela?: string
+  planoSaudeTipoDesconto?: DiscountType
+  vrAtivo?: boolean
+  vrTipo?: BenefitType
+  vrValorDiario?: number
+  vrValorMensal?: number
+  vrDias?: number
+  [key: string]: any // Fallback for dynamic legacy columns
+}
 
 export type ImportLogRecord = {
   employeeName: string
