@@ -1,12 +1,5 @@
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  XAxis,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-} from 'recharts'
-import { PieChart, Download } from 'lucide-react'
+import { Bar, BarChart, CartesianGrid, XAxis, Tooltip as RechartsTooltip } from 'recharts'
+import { PieChart, Download, ArrowDownToLine } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { ChartContainer, ChartTooltipContent } from '@/components/ui/chart'
@@ -19,6 +12,15 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { useToast } from '@/hooks/use-toast'
 
 const chartData = [
   { dept: 'TI', valor: 4500 },
@@ -32,26 +34,53 @@ const calcData = [
   { emp: 'Carlos Souza', base: 'R$ 7.200,00', desconto: 'R$ 432,00 (6%)', final: 'R$ 6.768,00' },
 ]
 
-const chartConfig = {
-  valor: { label: 'Reembolso (R$)', color: 'hsl(var(--primary))' },
-}
+const chartConfig = { valor: { label: 'Reembolso (R$)', color: 'hsl(var(--primary))' } }
 
 export default function Reports() {
+  const { toast } = useToast()
+
+  const handleExport = (system: string) => {
+    toast({
+      title: 'Exportação Iniciada',
+      description: `Gerando arquivo compatível com ${system}...`,
+    })
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Relatórios</h1>
-          <p className="text-muted-foreground">Análise financeira e memória de cálculos.</p>
+          <h1 className="text-2xl font-bold tracking-tight">Relatórios de Integração</h1>
+          <p className="text-muted-foreground">
+            Análise financeira e exportação para sistemas de folha.
+          </p>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline">
-            <Download className="mr-2 h-4 w-4" /> Excel
-          </Button>
-          <Button>
-            <Download className="mr-2 h-4 w-4" /> PDF
-          </Button>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button className="gap-2">
+              <Download className="h-4 w-4" /> Exportar Dados
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>Motor de Integração</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleExport('Domínio Sistemas')}>
+              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Domínio Sistemas
+              (TXT)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport('Totvs Protheus')}>
+              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Totvs Protheus
+              (CSV)
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => handleExport('Senior Sistemas')}>
+              <ArrowDownToLine className="mr-2 h-4 w-4 text-muted-foreground" /> Senior Ronda (XLSX)
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => handleExport('CSV Padrão')}>
+              <Download className="mr-2 h-4 w-4 text-muted-foreground" /> Layout Universal (CSV)
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
 
       <Tabs defaultValue="reembolsos" className="w-full">

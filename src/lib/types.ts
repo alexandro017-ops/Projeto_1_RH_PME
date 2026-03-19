@@ -25,7 +25,7 @@ export type Benefit = {
   name: string
   description: string
   value: number
-  type: 'Saúde' | 'Alimentação' | 'Transporte' | 'Outros'
+  type: 'Saúde' | 'Alimentação' | 'Transporte' | 'Outros' | 'Mobilidade'
 }
 
 export type Absence = {
@@ -52,3 +52,15 @@ export type Activity = {
   timestamp: string
   icon: 'user' | 'file' | 'calendar'
 }
+
+export type AuditRecord = {
+  id: string
+  employeeId: string
+  type: 'VT' | 'VR' | 'Empréstimos' | 'Plano de Saúde'
+  expectedValue: number
+  actualValue: number
+  status: 'OK' | 'Divergente'
+  competence: string
+}
+
+export type CustomerRule = Record<string, string>

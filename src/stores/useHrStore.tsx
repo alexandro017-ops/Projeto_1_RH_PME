@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react'
-import { Employee, Benefit, Absence, Document, Activity } from '@/lib/types'
+import { Employee, Benefit, Absence, Document, Activity, AuditRecord } from '@/lib/types'
 
 interface HrStoreState {
   employees: Employee[]
@@ -7,6 +7,7 @@ interface HrStoreState {
   absences: Absence[]
   documents: Document[]
   activities: Activity[]
+  audits: AuditRecord[]
   addEmployee: (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => void
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
@@ -26,7 +27,7 @@ const initialEmployees: Employee[] = [
     status: 'Ativo',
     hireDate: '2023-01-15',
     salary: 6500.0,
-    escala: 'Seg a Sex (9h às 18h)',
+    escala: '2ª A 6ª',
     vtDiario: 18.5,
     vrDiario: 45.0,
     healthPlan: 'Amil 400',
@@ -46,6 +47,7 @@ const initialEmployees: Employee[] = [
     status: 'Ativo',
     hireDate: '2022-05-10',
     salary: 8200.0,
+    escala: 'HIBRIDO - 3X',
     avatarSeed: 2,
     gender: 'male',
   },
@@ -61,6 +63,7 @@ const initialEmployees: Employee[] = [
     hireDate: '2021-08-01',
     dismissalDate: '2024-01-20',
     salary: 5400.0,
+    escala: '12x36',
     avatarSeed: 3,
     gender: 'female',
   },
@@ -80,6 +83,7 @@ const initialEmployees: Employee[] = [
     healthPlan: 'SulAmérica',
     healthPlanDiscountType: 'Valor',
     healthPlanDiscountValue: 150.0,
+    escala: '2ª A 6ª',
     avatarSeed: 4,
     gender: 'male',
   },
@@ -106,6 +110,13 @@ const initialBenefits: Benefit[] = [
     description: 'Desconto de 6% em folha',
     value: 250.0,
     type: 'Transporte',
+  },
+  {
+    id: '4',
+    name: 'Cartão Mobilidade',
+    description: 'Uso flexível (Uber, 99, Estacionamento)',
+    value: 400.0,
+    type: 'Mobilidade',
   },
 ]
 
@@ -136,13 +147,6 @@ const initialDocuments: Document[] = [
     uploadDate: '2024-01-10',
     size: '2.4 MB',
   },
-  {
-    id: '2',
-    name: 'Código de Ética.pdf',
-    category: 'Compliance',
-    uploadDate: '2024-02-15',
-    size: '1.1 MB',
-  },
 ]
 
 const initialActivities: Activity[] = [
@@ -155,6 +159,45 @@ const initialActivities: Activity[] = [
   },
 ]
 
+const initialAudits: AuditRecord[] = [
+  {
+    id: 'a1',
+    employeeId: '1',
+    type: 'VT',
+    expectedValue: 390.0,
+    actualValue: 390.0,
+    status: 'OK',
+    competence: '05/2024',
+  },
+  {
+    id: 'a2',
+    employeeId: '4',
+    type: 'VT',
+    expectedValue: 288.0,
+    actualValue: 250.0,
+    status: 'Divergente',
+    competence: '05/2024',
+  },
+  {
+    id: 'a3',
+    employeeId: '1',
+    type: 'VR',
+    expectedValue: 990.0,
+    actualValue: 990.0,
+    status: 'OK',
+    competence: '05/2024',
+  },
+  {
+    id: 'a4',
+    employeeId: '2',
+    type: 'Plano de Saúde',
+    expectedValue: 150.0,
+    actualValue: 0.0,
+    status: 'Divergente',
+    competence: '05/2024',
+  },
+]
+
 const HrContext = createContext<HrStoreState | null>(null)
 
 export function HrProvider({ children }: { children: ReactNode }) {
@@ -163,6 +206,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
   const [absences, setAbsences] = useState<Absence[]>(initialAbsences)
   const [documents] = useState<Document[]>(initialDocuments)
   const [activities, setActivities] = useState<Activity[]>(initialActivities)
+  const [audits] = useState<AuditRecord[]>(initialAudits)
 
   const addEmployee = (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => {
     const newEmp: Employee = {
@@ -205,7 +249,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
   const importEmployees = (importedData: Partial<Employee>[]) => {
     let created = 0
     let updated = 0
-
     setEmployees((prev) => {
       const newEmployees = [...prev]
       importedData.forEach((data) => {
@@ -229,7 +272,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
             status: data.dismissalDate ? 'Inativo' : 'Ativo',
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
-            escala: data.escala,
+            escala: data.escala || '2ª A 6ª',
             healthPlan: data.healthPlan,
             healthPlanDiscountType: data.healthPlanDiscountType,
             healthPlanDiscountValue: data.healthPlanDiscountValue,
@@ -241,19 +284,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
       })
       return newEmployees
     })
-
-    if (created > 0 || updated > 0) {
-      setActivities((prev) => [
-        {
-          id: Math.random().toString(),
-          title: 'Importação concluída',
-          description: `${created} criados, ${updated} atualizados.`,
-          timestamp: 'Agora',
-          icon: 'file',
-        },
-        ...prev,
-      ])
-    }
     return { created, updated }
   }
 
@@ -274,6 +304,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         absences,
         documents,
         activities,
+        audits,
         addEmployee,
         updateEmployee,
         deleteEmployee,

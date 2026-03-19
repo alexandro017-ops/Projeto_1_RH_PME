@@ -48,6 +48,18 @@ const schema = z.object({
   healthPlanDiscountValue: z.coerce.number().optional(),
 })
 
+const ESCALA_OPTIONS = [
+  { value: '2ª A 6ª', label: '2ª A 6ª' },
+  { value: '12x36', label: '12x36' },
+  { value: '2ª A SAB', label: '2ª A SAB' },
+  { value: '3ª A SAB', label: '3ª A SAB' },
+  { value: 'DOM A 6ª', label: 'DOM A 6ª' },
+  { value: 'HIBRIDO - 3X', label: 'HIBRIDO - 3X' },
+  { value: 'HIBRIDO - 4X', label: 'HIBRIDO - 4X' },
+  { value: 'HIBRIDO - 2ª E 6ª', label: 'HIBRIDO - 2ª E 6ª' },
+  { value: 'HIBRIDO - 3ª E 5ª', label: 'HIBRIDO - 3ª E 5ª' },
+]
+
 const InputField = ({ form, name, label, type = 'text', ...props }: any) => (
   <FormField
     control={form.control}
@@ -71,7 +83,7 @@ const SelectField = ({ form, name, label, options }: any) => (
     render={({ field }) => (
       <FormItem>
         <FormLabel>{label}</FormLabel>
-        <Select onValueChange={field.onChange} defaultValue={field.value}>
+        <Select onValueChange={field.onChange} value={field.value || undefined}>
           <FormControl>
             <SelectTrigger>
               <SelectValue placeholder="Selecione" />
@@ -114,7 +126,7 @@ export function EmployeeForm({
       if (employee && mode !== 'create') {
         form.reset({ ...employee, matricula: mode === 'duplicate' ? '' : employee.matricula })
       } else {
-        form.reset({ status: 'Ativo', healthPlanDiscountType: 'Valor' })
+        form.reset({ status: 'Ativo', healthPlanDiscountType: 'Valor', escala: '2ª A 6ª' })
       }
     }
   }, [open, employee, mode, form])
@@ -132,7 +144,7 @@ export function EmployeeForm({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[750px] max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {mode === 'edit'
@@ -143,8 +155,8 @@ export function EmployeeForm({
           </DialogTitle>
           <DialogDescription>
             {mode === 'duplicate'
-              ? 'Altere a matrícula para salvar a cópia do registro.'
-              : 'Preencha os dados do colaborador.'}
+              ? 'Altere a matrícula para salvar a cópia.'
+              : 'Preencha os dados cadastrais.'}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -174,9 +186,15 @@ export function EmployeeForm({
                 ]}
               />
             </div>
-            <InputField form={form} name="escala" label="Escala (Opcional)" />
-            <h4 className="font-semibold text-sm mt-4 border-b pb-2">Benefícios</h4>
-            <div className="grid grid-cols-2 gap-4">
+
+            <h4 className="font-semibold text-sm mt-4 border-b pb-2">Jornada e Benefícios</h4>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
+              <SelectField
+                form={form}
+                name="escala"
+                label="Escala/Jornada"
+                options={ESCALA_OPTIONS}
+              />
               <InputField
                 form={form}
                 name="vtDiario"
@@ -191,26 +209,26 @@ export function EmployeeForm({
                 type="number"
                 step="0.01"
               />
+
               <InputField form={form} name="healthPlan" label="Plano de Saúde" />
-              <div className="grid grid-cols-2 gap-2">
-                <SelectField
-                  form={form}
-                  name="healthPlanDiscountType"
-                  label="Tipo Desconto"
-                  options={[
-                    { value: 'Valor', label: 'Valor (R$)' },
-                    { value: 'Percentual', label: 'Percentual (%)' },
-                  ]}
-                />
-                <InputField
-                  form={form}
-                  name="healthPlanDiscountValue"
-                  label="Desconto"
-                  type="number"
-                  step="0.01"
-                />
-              </div>
+              <SelectField
+                form={form}
+                name="healthPlanDiscountType"
+                label="Tipo Desconto Plano"
+                options={[
+                  { value: 'Valor', label: 'Valor (R$)' },
+                  { value: 'Percentual', label: 'Percentual (%)' },
+                ]}
+              />
+              <InputField
+                form={form}
+                name="healthPlanDiscountValue"
+                label="Valor do Desconto"
+                type="number"
+                step="0.01"
+              />
             </div>
+
             <div className="flex justify-end pt-4">
               <Button type="submit">Salvar Cadastro</Button>
             </div>

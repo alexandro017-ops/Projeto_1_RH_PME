@@ -1,10 +1,19 @@
 import { useState } from 'react'
-import { HeartPulse, Receipt, PlusCircle, Download, UploadCloud, Settings2 } from 'lucide-react'
+import {
+  HeartPulse,
+  Receipt,
+  PlusCircle,
+  Download,
+  UploadCloud,
+  Settings2,
+  ShoppingCart,
+} from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import useHrStore from '@/stores/useHrStore'
 import { PurchaseReportModal } from './benefits/PurchaseReportModal'
 import { BenefitRulesModal } from './benefits/BenefitRulesModal'
+import { PurchaseOptionsModal } from './benefits/PurchaseOptionsModal'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Benefits() {
@@ -12,6 +21,7 @@ export default function Benefits() {
   const { toast } = useToast()
   const [reportOpen, setReportOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
+  const [purchaseOpen, setPurchaseOpen] = useState(false)
 
   const handleExport = () => {
     toast({ title: 'Exportação Concluída', description: 'O relatório de compras foi gerado.' })
@@ -23,18 +33,21 @@ export default function Benefits() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Benefícios e Descontos</h1>
           <p className="text-muted-foreground">
-            Gestão de planos, regras de desconto e relatórios de compra.
+            Gestão de planos, compras e regras automatizadas para folha.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={() => setReportOpen(true)}>
-            <UploadCloud className="mr-2 h-4 w-4" /> Importar Relatório
+            <UploadCloud className="mr-2 h-4 w-4" /> Importar
           </Button>
           <Button variant="outline" onClick={handleExport}>
-            <Download className="mr-2 h-4 w-4" /> Exportar Relatório
+            <Download className="mr-2 h-4 w-4" /> Exportar
           </Button>
-          <Button variant="secondary" onClick={() => setRulesOpen(true)}>
-            <Settings2 className="mr-2 h-4 w-4" /> Regras de Cálculo
+          <Button variant="secondary" onClick={() => setPurchaseOpen(true)}>
+            <ShoppingCart className="mr-2 h-4 w-4" /> Opções de Compra
+          </Button>
+          <Button onClick={() => setRulesOpen(true)}>
+            <Settings2 className="mr-2 h-4 w-4" /> Regras
           </Button>
         </div>
       </div>
@@ -72,23 +85,13 @@ export default function Benefits() {
             <PlusCircle className="h-6 w-6" />
           </div>
           <span className="font-medium">Novo Benefício</span>
-          <span className="text-xs text-muted-foreground mt-1">Adicionar plano ou auxílio</span>
+          <span className="text-xs text-muted-foreground mt-1">Cadastrar plano no portfólio</span>
         </Card>
       </div>
 
-      <Card className="mt-8 border-dashed bg-transparent shadow-none">
-        <CardContent className="flex flex-col items-center justify-center py-12 text-center">
-          <Receipt className="h-10 w-10 text-muted-foreground mb-4" />
-          <h3 className="font-medium text-lg">Memória de Cálculo</h3>
-          <p className="text-sm text-muted-foreground mt-1 max-w-sm mb-4">
-            Veja como os benefícios são calculados e distribuídos pela empresa na aba de relatórios.
-          </p>
-          <Button variant="secondary">Acessar Relatório</Button>
-        </CardContent>
-      </Card>
-
       <PurchaseReportModal open={reportOpen} onOpenChange={setReportOpen} />
       <BenefitRulesModal open={rulesOpen} onOpenChange={setRulesOpen} />
+      <PurchaseOptionsModal open={purchaseOpen} onOpenChange={setPurchaseOpen} />
     </div>
   )
 }
