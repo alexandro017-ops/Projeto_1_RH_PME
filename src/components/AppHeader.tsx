@@ -11,10 +11,33 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Switch } from '@/components/ui/switch'
+import { Label } from '@/components/ui/label'
+import useHrStore from '@/stores/useHrStore'
+import { useToast } from '@/hooks/use-toast'
 
 export function AppHeader() {
+  const { isTestMode, toggleTestMode } = useHrStore()
+  const { toast } = useToast()
+
+  const handleToggleTestMode = () => {
+    toggleTestMode()
+    if (!isTestMode) {
+      toast({
+        title: 'Base Teste Ativada',
+        description: 'Alterações e edições não afetarão a produção.',
+        variant: 'default',
+      })
+    } else {
+      toast({
+        title: 'Produção Ativada',
+        description: 'Você voltou ao ambiente real da empresa.',
+      })
+    }
+  }
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-4 border-b bg-background px-4 shadow-sm sm:px-6">
+    <header className="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-4 border-b bg-background px-4 shadow-sm sm:px-6 print:hidden">
       <SidebarTrigger className="-ml-1" />
       <div className="flex flex-1 items-center gap-4 md:gap-8">
         <div className="relative w-full max-w-md hidden md:block">
@@ -26,6 +49,15 @@ export function AppHeader() {
           />
         </div>
         <div className="ml-auto flex items-center gap-4">
+          <div className="flex items-center space-x-2 bg-muted/30 p-1.5 rounded-full px-3 border shadow-sm transition-colors duration-300">
+            <Switch id="test-mode" checked={isTestMode} onCheckedChange={handleToggleTestMode} />
+            <Label
+              htmlFor="test-mode"
+              className={`text-xs cursor-pointer transition-colors duration-300 ${isTestMode ? 'text-amber-500 font-bold' : 'text-muted-foreground'}`}
+            >
+              {isTestMode ? 'Base Teste' : 'Produção'}
+            </Label>
+          </div>
           <Button variant="ghost" size="icon" className="relative text-muted-foreground">
             <Bell className="h-5 w-5" />
             <span className="absolute top-2 right-2 h-2 w-2 rounded-full bg-destructive"></span>

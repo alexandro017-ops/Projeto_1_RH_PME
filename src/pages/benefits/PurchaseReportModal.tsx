@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -10,7 +11,8 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { useToast } from '@/hooks/use-toast'
-import { FileUp, Table } from 'lucide-react'
+import { FileUp, Table, Loader2 } from 'lucide-react'
+import { Progress } from '@/components/ui/progress'
 
 export function PurchaseReportModal({
   open,
@@ -20,17 +22,39 @@ export function PurchaseReportModal({
   onOpenChange: (open: boolean) => void
 }) {
   const { toast } = useToast()
+  const [isUploading, setIsUploading] = useState(false)
+  const [progress, setProgress] = useState(0)
 
   const handleImport = () => {
-    toast({
-      title: 'Relatório Importado',
-      description: 'Os dados de compras de benefícios foram atualizados com sucesso.',
-    })
-    onOpenChange(false)
+    setIsUploading(true)
+    setProgress(0)
+
+    let currentProgress = 0
+    const interval = setInterval(() => {
+      currentProgress += 15
+      setProgress(currentProgress)
+
+      if (currentProgress >= 100) {
+        clearInterval(interval)
+        setIsUploading(false)
+        toast({
+          title: 'Relatório Importado',
+          description: '42 registros foram alocados e processados com sucesso.',
+        })
+        onOpenChange(false)
+      }
+    }, 300)
   }
 
+  useEffect(() => {
+    if (!open) {
+      setIsUploading(false)
+      setProgress(0)
+    }
+  }, [open])
+
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(o) => !isUploading && onOpenChange(o)}>
       <DialogContent>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
@@ -57,15 +81,38 @@ export function PurchaseReportModal({
           </div>
           <div className="space-y-2 mt-2">
             <Label>Selecione o arquivo da operadora</Label>
-            <Input type="file" accept=".csv, .xlsx, .xls" className="cursor-pointer" />
+            <Input
+              type="file"
+              accept=".csv, .xlsx, .xls"
+              className="cursor-pointer"
+              disabled={isUploading}
+            />
           </div>
+
+          {isUploading && (
+            <div className="space-y-2 mt-2 animate-fade-in">
+              <div className="flex justify-between text-xs font-medium text-muted-foreground">
+                <span>Processando arquivo e validando dados...</span>
+                <span>{Math.min(progress, 100)}%</span>
+              </div>
+              <Progress value={progress} className="h-2" />
+            </div>
+          )}
         </div>
         <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
+          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isUploading}>
             Cancelar
           </Button>
-          <Button onClick={handleImport}>
-            <FileUp className="mr-2 h-4 w-4" /> Confirmar Importação
+          <Button onClick={handleImport} disabled={isUploading} className="w-[200px]">
+            {isUploading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Importando...
+              </>
+            ) : (
+              <>
+                <FileUp className="mr-2 h-4 w-4" /> Confirmar Importação
+              </>
+            )}
           </Button>
         </DialogFooter>
       </DialogContent>

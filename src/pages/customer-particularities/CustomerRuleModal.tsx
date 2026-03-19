@@ -40,6 +40,7 @@ const BOOLEAN_FIELDS = [
   'REEMBOLSO - VR',
   'EMPRÉSTIMOS',
 ]
+
 const PERCENTAGE_FIELDS = [
   'HORAS EXTRAS',
   'HORAS EXTRAS - 1',
@@ -52,6 +53,7 @@ const PERCENTAGE_FIELDS = [
   'DESC VT - %',
   'FRETADO - %',
 ]
+
 const PERCENT_OPTIONS = [
   '50%',
   '60%',
@@ -72,11 +74,13 @@ export function CustomerRuleModal({
   open,
   onOpenChange,
   row,
+  columns,
   onSave,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
   row: CustomerRule | null
+  columns: string[]
   onSave: (updatedRow: CustomerRule) => void
 }) {
   const [formData, setFormData] = useState<CustomerRule>({})
@@ -93,15 +97,15 @@ export function CustomerRuleModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+      <DialogContent className="max-w-5xl max-h-[85vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Editar Particularidade: {formData['NOME']}</DialogTitle>
+          <DialogTitle>Editar Particularidade: {formData['NOME'] || 'Cliente'}</DialogTitle>
         </DialogHeader>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-6 gap-y-4 py-4">
-          {Object.keys(formData).map((key) => {
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-6 gap-y-4 py-4">
+          {columns.map((key) => {
             if (key === 'Nº DEPARTAMENTO' || key === 'NOME') {
               return (
-                <div key={key} className="space-y-1 col-span-2 md:col-span-1">
+                <div key={key} className="space-y-1 col-span-2 md:col-span-2 lg:col-span-2">
                   <Label className="text-xs">{key}</Label>
                   <Input
                     value={formData[key] || ''}
@@ -185,6 +189,7 @@ export function CustomerRuleModal({
                   value={formData[key] || ''}
                   onChange={(e) => handleChange(key, e.target.value)}
                   className="h-8"
+                  placeholder="-"
                 />
               </div>
             )

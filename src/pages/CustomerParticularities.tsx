@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { AlertCircle, Download, Search, Settings2, Edit3 } from 'lucide-react'
+import { AlertCircle, Search, Settings2, Edit3 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,7 +25,7 @@ import { CustomerRuleModal } from './customer-particularities/CustomerRuleModal'
 import { CustomerRule } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 
-const COLUMNS = [
+export const COLUMNS = [
   'Nº DEPARTAMENTO',
   'NOME',
   'HORAS EXTRAS',
@@ -251,6 +251,7 @@ export default function CustomerParticularities() {
         open={!!editRow}
         onOpenChange={(o) => !o && setEditRow(null)}
         row={editRow}
+        columns={COLUMNS}
         onSave={handleSaveRow}
       />
     </div>

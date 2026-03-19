@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react'
+import React, { createContext, useContext, useState, ReactNode, useRef } from 'react'
 import { Employee, Benefit, Absence, Document, Activity, AuditRecord } from '@/lib/types'
 
 interface HrStoreState {
+  isTestMode: boolean
+  toggleTestMode: () => void
   employees: Employee[]
   benefits: Benefit[]
   absences: Absence[]
@@ -203,12 +205,39 @@ const initialAudits: AuditRecord[] = [
 const HrContext = createContext<HrStoreState | null>(null)
 
 export function HrProvider({ children }: { children: ReactNode }) {
+  const [isTestMode, setIsTestMode] = useState(false)
+
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees)
   const [benefits, setBenefits] = useState<Benefit[]>(initialBenefits)
   const [absences, setAbsences] = useState<Absence[]>(initialAbsences)
   const [documents] = useState<Document[]>(initialDocuments)
   const [activities, setActivities] = useState<Activity[]>(initialActivities)
-  const [audits] = useState<AuditRecord[]>(initialAudits)
+  const [audits, setAudits] = useState<AuditRecord[]>(initialAudits)
+
+  const prodDataRef = useRef<{
+    employees: Employee[]
+    benefits: Benefit[]
+    absences: Absence[]
+    activities: Activity[]
+    audits: AuditRecord[]
+  } | null>(null)
+
+  const toggleTestMode = () => {
+    if (!isTestMode) {
+      prodDataRef.current = { employees, benefits, absences, activities, audits }
+      setIsTestMode(true)
+    } else {
+      const p = prodDataRef.current
+      if (p) {
+        setEmployees(p.employees)
+        setBenefits(p.benefits)
+        setAbsences(p.absences)
+        setActivities(p.activities)
+        setAudits(p.audits)
+      }
+      setIsTestMode(false)
+    }
+  }
 
   const addActivity = (act: Omit<Activity, 'id'>) => {
     setActivities((prev) => [{ ...act, id: Math.random().toString(36).substr(2, 9) }, ...prev])
@@ -319,6 +348,8 @@ export function HrProvider({ children }: { children: ReactNode }) {
   return (
     <HrContext.Provider
       value={{
+        isTestMode,
+        toggleTestMode,
         employees,
         benefits,
         absences,

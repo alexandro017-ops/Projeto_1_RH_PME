@@ -7,12 +7,36 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Button } from '@/components/ui/button'
+import { FileText } from 'lucide-react'
+import { useToast } from '@/hooks/use-toast'
 
 export function RescisaoReport() {
+  const { toast } = useToast()
+
+  const handleExportPDF = () => {
+    toast({
+      title: 'PDF Gerado',
+      description: 'A Memória de Cálculo foi preparada para impressão e exportação.',
+    })
+    setTimeout(() => window.print(), 500)
+  }
+
   return (
-    <Card className="shadow-sm overflow-hidden h-full flex flex-col">
-      <CardContent className="p-6 overflow-auto flex-1">
-        <div className="min-w-[1100px] border p-2 rounded-sm bg-white text-black">
+    <Card className="shadow-sm overflow-hidden h-full flex flex-col print:border-none print:shadow-none bg-white">
+      <div className="p-4 border-b flex justify-between items-center bg-muted/20 print:hidden shrink-0">
+        <div>
+          <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
+          <p className="text-xs text-muted-foreground">
+            Relatório de cálculo rescisório para validação (Diferença de Benefícios e Horas).
+          </p>
+        </div>
+        <Button onClick={handleExportPDF} size="sm" className="gap-2">
+          <FileText className="h-4 w-4" /> Exportar PDF
+        </Button>
+      </div>
+      <CardContent className="p-6 overflow-auto flex-1 print:p-0 print:overflow-visible">
+        <div className="min-w-[1100px] border p-2 rounded-sm bg-white text-black print:min-w-0 print:w-full print:border-none">
           <h2 className="text-center font-bold text-base mb-6 underline underline-offset-4 uppercase tracking-widest mt-2">
             Memória de Cálculo - Benefícios/Horas
           </h2>

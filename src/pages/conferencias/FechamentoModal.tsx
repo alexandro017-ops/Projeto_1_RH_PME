@@ -98,9 +98,38 @@ export function FechamentoModal({
           )}
 
           {step >= steps.length && !isProcessing && (
-            <div className="p-4 bg-emerald-50 text-emerald-700 rounded-md text-sm text-center border border-emerald-200 mt-4 font-medium animate-fade-in flex flex-col items-center gap-2">
-              <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-1" />
-              Fechamento concluído com sucesso! Os relatórios estão prontos.
+            <div className="space-y-4 mt-4 animate-fade-in">
+              <div className="p-4 bg-emerald-50 text-emerald-700 rounded-md text-sm text-center border border-emerald-200 flex flex-col items-center gap-2 font-medium">
+                <CheckCircle2 className="h-8 w-8 text-emerald-500 mb-1" />
+                Fechamento concluído com sucesso! Os relatórios estão prontos.
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-sm">
+                <div className="border border-border/60 p-3 rounded-md bg-muted/20">
+                  <p className="text-muted-foreground text-xs mb-1">Registros Processados</p>
+                  <p className="text-xl font-bold">1.245</p>
+                </div>
+                <div className="border border-border/60 p-3 rounded-md bg-muted/20">
+                  <p className="text-muted-foreground text-xs mb-1">Divergências Ajustadas</p>
+                  <p className="text-xl font-bold text-amber-600">12</p>
+                </div>
+                <div className="border border-border/60 p-3 rounded-md col-span-2 bg-muted/20">
+                  <p className="text-muted-foreground text-xs mb-2">Arquivos Gerados com Sucesso</p>
+                  <div className="space-y-1.5">
+                    <p className="font-medium flex justify-between items-center text-xs">
+                      <span>eSocial S-2220</span>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    </p>
+                    <p className="font-medium flex justify-between items-center text-xs">
+                      <span>DIRF Mensal</span>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    </p>
+                    <p className="font-medium flex justify-between items-center text-xs">
+                      <span>Exportação Domínio (TXT)</span>
+                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                    </p>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
         </div>

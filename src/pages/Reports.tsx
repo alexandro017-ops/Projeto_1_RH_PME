@@ -46,7 +46,6 @@ export default function Reports() {
       description: `Gerando arquivo compatível com ${system}...`,
     })
 
-    // Generate functional dummy CSV
     const csvContent =
       'Matrícula;Nome;Valor Processado;Sistema\n001;Ana Silva;4230.00;' +
       system +
@@ -63,8 +62,8 @@ export default function Reports() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
+    <div className="space-y-6 animate-fade-in-up h-full flex flex-col print:space-y-0 print:block">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0 print:hidden">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Relatórios de Integração</h1>
           <p className="text-muted-foreground">
@@ -99,14 +98,17 @@ export default function Reports() {
         </DropdownMenu>
       </div>
 
-      <Tabs defaultValue="reembolsos" className="w-full flex-1 flex flex-col min-h-0">
-        <TabsList className="grid w-full max-w-2xl grid-cols-3 mb-6 shrink-0">
+      <Tabs
+        defaultValue="reembolsos"
+        className="w-full flex-1 flex flex-col min-h-0 print:min-h-full print:block"
+      >
+        <TabsList className="grid w-full max-w-2xl grid-cols-3 mb-6 shrink-0 print:hidden">
           <TabsTrigger value="reembolsos">Reembolsos por Depto</TabsTrigger>
           <TabsTrigger value="memoria">Memória de VT/VR</TabsTrigger>
           <TabsTrigger value="rescisao">Memória de Rescisão</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="reembolsos" className="space-y-6 flex-1">
+        <TabsContent value="reembolsos" className="space-y-6 flex-1 print:hidden">
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -140,7 +142,7 @@ export default function Reports() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="memoria" className="flex-1">
+        <TabsContent value="memoria" className="flex-1 print:hidden">
           <Card className="shadow-sm">
             <CardHeader>
               <CardTitle>Memória de Cálculo - Vale Transporte</CardTitle>
@@ -171,7 +173,7 @@ export default function Reports() {
           </Card>
         </TabsContent>
 
-        <TabsContent value="rescisao" className="flex-1 min-h-0">
+        <TabsContent value="rescisao" className="flex-1 min-h-0 print:block">
           <RescisaoReport />
         </TabsContent>
       </Tabs>

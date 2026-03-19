@@ -36,7 +36,7 @@ export function AppSidebar() {
   const location = useLocation()
 
   return (
-    <Sidebar>
+    <Sidebar className="print:hidden">
       <SidebarHeader className="p-4 border-b border-sidebar-border flex flex-row items-center gap-2">
         <div className="bg-primary rounded-md p-1">
           <Users className="h-6 w-6 text-primary-foreground" />
