@@ -41,6 +41,7 @@ export function EmployeeForm({
     matricula: '',
     cpf: '',
     department: '',
+    deptCode: '',
     role: '',
     status: 'Ativo',
     escala: '2ª A 6ª',
@@ -61,10 +62,13 @@ export function EmployeeForm({
         setFormData({
           name: '',
           matricula: '',
+          cpf: '',
           department: '',
+          deptCode: '',
           role: '',
           status: 'Ativo',
           escala: '2ª A 6ª',
+          hireDate: '',
           salary: 0,
           vtTipo: 'Diário',
           vrTipo: 'Diário',
@@ -166,7 +170,7 @@ export function EmployeeForm({
 
           <TabsContent value="dados" className="p-6 flex-1 overflow-y-auto m-0">
             <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
+              <div className="space-y-2 col-span-2 sm:col-span-1">
                 <Label>Nome *</Label>
                 <Input
                   value={formData.name || ''}
@@ -181,7 +185,23 @@ export function EmployeeForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Departamento *</Label>
+                <Label>CPF</Label>
+                <Input
+                  value={formData.cpf || ''}
+                  onChange={(e) => setFormData({ ...formData, cpf: e.target.value })}
+                  placeholder="000.000.000-00"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Cód Dpto</Label>
+                <Input
+                  value={formData.deptCode || ''}
+                  onChange={(e) => setFormData({ ...formData, deptCode: e.target.value })}
+                  placeholder="Ex: 14401001"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Descrição do Departamento *</Label>
                 <Input
                   value={formData.department || ''}
                   onChange={(e) => setFormData({ ...formData, department: e.target.value })}
@@ -233,6 +253,7 @@ export function EmployeeForm({
               <Label className="text-lg font-bold">Salário Base (R$)</Label>
               <Input
                 type="number"
+                step="0.01"
                 className="text-lg font-medium border-primary/50"
                 value={formData.salary || ''}
                 onChange={(e) => setFormData({ ...formData, salary: Number(e.target.value) })}
@@ -242,7 +263,7 @@ export function EmployeeForm({
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {renderBenefitSection('Vale Transporte', 'vt')}
               {renderBenefitSection('Vale Refeição', 'vr')}
               {renderBenefitSection('Vale Alimentação', 'va')}

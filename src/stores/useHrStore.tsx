@@ -109,9 +109,9 @@ const initialEmployees: Employee[] = [
     cpf: '321.654.987-33',
     department: 'Financeiro',
     deptCode: '429',
-    role: 'Desenvolvedora Frontend', // Changed to match Ana to trigger divergence flag in reports
+    role: 'Desenvolvedora Frontend',
     status: 'Ativo',
-    hireDate: '2024-03-18', // Used to test proportional calculation (e.g. 14 days in March)
+    hireDate: '2024-03-18',
     salary: 4800.0,
     vtTipo: 'Diário',
     vtDiario: 22.0,
@@ -181,13 +181,6 @@ const initialBenefits: Benefit[] = [
     value: 250.0,
     type: 'Transporte',
   },
-  {
-    id: '4',
-    name: 'Cartão Mobilidade',
-    description: 'Uso flexível',
-    value: 400.0,
-    type: 'Mobilidade',
-  },
 ]
 
 const initialFrequencies: FrequencyRecord[] = [
@@ -199,15 +192,6 @@ const initialFrequencies: FrequencyRecord[] = [
     reason: 'Trabalho Regular',
     status: 'Aprovado',
     daysWorked: 20,
-  },
-  {
-    id: '2',
-    employeeId: '4',
-    startDate: '2024-05-01',
-    endDate: '2024-05-31',
-    reason: 'Férias',
-    status: 'Pendente',
-    daysWorked: 10,
   },
 ]
 
@@ -343,6 +327,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   const updateEmployee = (id: string, data: Partial<Employee>) =>
     setEmployees((prev) => prev.map((e) => (e.id === id ? ({ ...e, ...data } as Employee) : e)))
+
   const deleteEmployee = (id: string) => setEmployees((prev) => prev.filter((e) => e.id !== id))
 
   const importEmployees = (importedData: Partial<Employee>[]) => {
@@ -363,14 +348,15 @@ export function HrProvider({ children }: { children: ReactNode }) {
             matricula: data.matricula,
             name: data.name,
             department: data.department || 'Não especificado',
+            deptCode: data.deptCode,
             role: data.role || 'Não especificado',
             cpf: data.cpf || '',
             hireDate: data.hireDate || new Date().toISOString().split('T')[0],
             salary: data.salary,
-            status: data.dismissalDate ? 'Inativo' : 'Ativo',
+            status: data.status || 'Ativo',
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
-            escala: data.escala || '2ª A 6ª',
+            escala: data.escala || 'Não definida',
             avatarSeed: Math.floor(Math.random() * 100),
             gender: Math.random() > 0.5 ? 'male' : 'female',
           } as Employee)
