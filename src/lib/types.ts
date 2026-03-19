@@ -56,10 +56,11 @@ export type BenefitPurchaseRecord = {
   matricula: string
   employeeName: string
   category: string
-  departmentCode: string
+  departmentCode?: string
   departmentName: string
   purchaseDate: string
   purchaseValue: number
+  observacoes?: string
 }
 
 export type FrequencyRecord = {

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useRef } from 'react'
+import React, { createContext, useContext, useState, ReactNode, useRef, useEffect } from 'react'
 import {
   Employee,
   Benefit,
@@ -43,6 +43,7 @@ interface HrStoreState {
     records: Omit<BenefitPurchaseRecord, 'id'>[],
     log: Omit<ImportLog, 'id'>,
   ) => void
+  deleteBenefitPurchase: (id: string) => void
   updateCustomerRule: (id: string, data: Partial<CustomerRule>) => void
   importAuditData: (data: Partial<Employee>[]) => number
   importCustomerRules: (data: Partial<CustomerRule>[]) => { created: number; updated: number }
@@ -273,8 +274,21 @@ export function HrProvider({ children }: { children: ReactNode }) {
   const [importLogs, setImportLogs] = useState<ImportLog[]>(initialImportLogs)
   const [processingLogs, setProcessingLogs] = useState<ProcessingLog[]>(initialProcessingLogs)
   const [eSocialEvents, setESocialEvents] = useState<ESocialEvent[]>(initialESocialEvents)
-  const [benefitPurchases, setBenefitPurchases] = useState<BenefitPurchaseRecord[]>([])
   const [customerRules, setCustomerRules] = useState<CustomerRule[]>(initialCustomerRules)
+
+  const [benefitPurchases, setBenefitPurchases] = useState<BenefitPurchaseRecord[]>(() => {
+    try {
+      const saved = localStorage.getItem('rh_benefit_purchases')
+      if (saved) return JSON.parse(saved)
+    } catch (e) {
+      console.warn('Failed to parse local storage for benefitPurchases', e)
+    }
+    return []
+  })
+
+  useEffect(() => {
+    localStorage.setItem('rh_benefit_purchases', JSON.stringify(benefitPurchases))
+  }, [benefitPurchases])
 
   const prodDataRef = useRef<any>(null)
 
@@ -504,6 +518,10 @@ export function HrProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const deleteBenefitPurchase = (id: string) => {
+    setBenefitPurchases((prev) => prev.filter((p) => p.id !== id))
+  }
+
   const updateCustomerRule = (id: string, data: Partial<CustomerRule>) => {
     setCustomerRules((prev) => prev.map((r) => (r.id === id ? { ...r, ...data } : r)))
   }
@@ -535,6 +553,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         addProcessingLog,
         addESocialEvent,
         importBenefitPurchases,
+        deleteBenefitPurchase,
         updateCustomerRule,
         importAuditData,
         importCustomerRules,
