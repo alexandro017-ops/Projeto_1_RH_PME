@@ -9,6 +9,7 @@ import {
   ImportLog,
   ProcessingLog,
   ESocialEvent,
+  BenefitPurchaseRecord,
 } from '@/lib/types'
 
 interface HrStoreState {
@@ -23,6 +24,7 @@ interface HrStoreState {
   importLogs: ImportLog[]
   processingLogs: ProcessingLog[]
   eSocialEvents: ESocialEvent[]
+  benefitPurchases: BenefitPurchaseRecord[]
   addEmployee: (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => void
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
@@ -33,6 +35,10 @@ interface HrStoreState {
   addImportLog: (log: Omit<ImportLog, 'id'>) => void
   addProcessingLog: (log: Omit<ProcessingLog, 'id'>) => void
   addESocialEvent: (event: Omit<ESocialEvent, 'id'>) => void
+  importBenefitPurchases: (
+    records: Omit<BenefitPurchaseRecord, 'id'>[],
+    log: Omit<ImportLog, 'id'>,
+  ) => void
 }
 
 const initialEmployees: Employee[] = [
@@ -207,21 +213,12 @@ const initialImportLogs: ImportLog[] = [
     id: '1',
     date: '2024-05-20 14:30',
     type: 'Planilha de Benefícios - VR',
+    fileName: 'beneficios_vr_maio.xlsx',
     status: 'Sucesso',
     totalRecords: 42,
     records: [
       { employeeName: 'Ana Silva', benefitType: 'VR Flash', value: 990.0, action: 'Atualizado' },
       { employeeName: 'Carlos Souza', benefitType: 'VR Flash', value: 990.0, action: 'Criado' },
-    ],
-  },
-  {
-    id: '2',
-    date: '2024-05-21 09:15',
-    type: 'Planilha de Benefícios - VT',
-    status: 'Erro',
-    totalRecords: 15,
-    records: [
-      { employeeName: 'João Pedro', benefitType: 'Bilhete Único', value: 250.0, action: 'Criado' },
     ],
   },
 ]
@@ -248,14 +245,6 @@ const initialESocialEvents: ESocialEvent[] = [
     timestamp: '2024-05-25 18:02:14',
     status: 'Enviado',
   },
-  {
-    id: 'e2',
-    event: 'S-2220',
-    description: 'Monitoramento da Saúde do Trabalhador',
-    source: 'Coleta Automática de Recibos',
-    timestamp: '2024-05-25 18:05:33',
-    status: 'Enviado',
-  },
 ]
 
 const HrContext = createContext<HrStoreState | null>(null)
@@ -272,6 +261,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
   const [importLogs, setImportLogs] = useState<ImportLog[]>(initialImportLogs)
   const [processingLogs, setProcessingLogs] = useState<ProcessingLog[]>(initialProcessingLogs)
   const [eSocialEvents, setESocialEvents] = useState<ESocialEvent[]>(initialESocialEvents)
+  const [benefitPurchases, setBenefitPurchases] = useState<BenefitPurchaseRecord[]>([])
 
   const prodDataRef = useRef<{
     employees: Employee[]
@@ -282,6 +272,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
     importLogs: ImportLog[]
     processingLogs: ProcessingLog[]
     eSocialEvents: ESocialEvent[]
+    benefitPurchases: BenefitPurchaseRecord[]
   } | null>(null)
 
   const toggleTestMode = () => {
@@ -295,6 +286,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         importLogs,
         processingLogs,
         eSocialEvents,
+        benefitPurchases,
       }
       setIsTestMode(true)
     } else {
@@ -308,6 +300,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         setImportLogs(p.importLogs)
         setProcessingLogs(p.processingLogs)
         setESocialEvents(p.eSocialEvents)
+        setBenefitPurchases(p.benefitPurchases)
       }
       setIsTestMode(false)
     }
@@ -325,16 +318,12 @@ export function HrProvider({ children }: { children: ReactNode }) {
       gender: Math.random() > 0.5 ? 'male' : 'female',
     }
     setEmployees((prev) => [newEmp, ...prev])
-    setActivities((prev) => [
-      {
-        id: Math.random().toString(),
-        title: 'Novo colaborador',
-        description: `${emp.name} cadastrado.`,
-        timestamp: 'Agora',
-        icon: 'user',
-      },
-      ...prev,
-    ])
+    addActivity({
+      title: 'Novo colaborador',
+      description: `${emp.name} cadastrado.`,
+      timestamp: 'Agora',
+      icon: 'user',
+    })
   }
 
   const updateEmployee = (id: string, data: Partial<Employee>) => {
@@ -423,6 +412,21 @@ export function HrProvider({ children }: { children: ReactNode }) {
     setESocialEvents((prev) => [newEvent, ...prev])
   }
 
+  const importBenefitPurchases = (
+    records: Omit<BenefitPurchaseRecord, 'id'>[],
+    log: Omit<ImportLog, 'id'>,
+  ) => {
+    const newRecords = records.map((r) => ({ ...r, id: Math.random().toString(36).substr(2, 9) }))
+    setBenefitPurchases((prev) => [...newRecords, ...prev])
+    addImportLog(log)
+    addActivity({
+      title: 'Planilha de Benefícios Importada',
+      description: `${records.length} registros processados.`,
+      timestamp: 'Agora',
+      icon: 'file',
+    })
+  }
+
   return (
     <HrContext.Provider
       value={{
@@ -437,6 +441,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         importLogs,
         processingLogs,
         eSocialEvents,
+        benefitPurchases,
         addEmployee,
         updateEmployee,
         deleteEmployee,
@@ -447,6 +452,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         addImportLog,
         addProcessingLog,
         addESocialEvent,
+        importBenefitPurchases,
       }}
     >
       {children}

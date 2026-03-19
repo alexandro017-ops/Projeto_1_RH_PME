@@ -28,6 +28,17 @@ export type Benefit = {
   type: 'Saúde' | 'Alimentação' | 'Transporte' | 'Outros' | 'Mobilidade'
 }
 
+export type BenefitPurchaseRecord = {
+  id: string
+  matricula: string
+  employeeName: string
+  category: string
+  departmentCode: string
+  departmentName: string
+  purchaseDate: string
+  purchaseValue: number
+}
+
 export type FrequencyRecord = {
   id: string
   employeeId: string
@@ -79,6 +90,7 @@ export type ImportLog = {
   type: string
   status: 'Sucesso' | 'Erro'
   totalRecords: number
+  fileName?: string
   records: ImportLogRecord[]
 }
 

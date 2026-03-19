@@ -8,21 +8,22 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { FileText } from 'lucide-react'
+import { FileText, Info } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import useHrStore from '@/stores/useHrStore'
 
 export function RescisaoReport() {
   const { toast } = useToast()
   const { frequencies, employees } = useHrStore()
 
-  // Integrate frequency data dynamically
-  const sampleFreq = frequencies[0]
-  const empInfo = employees.find((e) => e.id === sampleFreq?.employeeId)
+  // Integrate frequency data dynamically (get latest frequency record as example)
+  const latestFreq = frequencies.length > 0 ? frequencies[frequencies.length - 1] : null
+  const empInfo = employees.find((e) => e.id === latestFreq?.employeeId)
 
-  const empName = empInfo ? empInfo.name.toUpperCase() : 'MARIA LUCIARA LOPES BEZERRA'
-  const matricula = empInfo?.matricula || '508049'
-  const integratedDaysWorked = sampleFreq?.daysWorked || 27
+  const empName = empInfo ? empInfo.name.toUpperCase() : 'NENHUM REGISTRO DE FREQUÊNCIA'
+  const matricula = empInfo?.matricula || '---'
+  const integratedDaysWorked = latestFreq?.daysWorked || 0
 
   // Calculate based on integrated days
   const diasVrVt = integratedDaysWorked
@@ -42,18 +43,31 @@ export function RescisaoReport() {
         <div>
           <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
           <p className="text-xs text-muted-foreground">
-            Relatório de cálculo rescisório para validação (Diferença de Benefícios e Horas
-            integradas).
+            Relatório de cálculo rescisório. Alimentado automaticamente pelos Dias Trabalhados.
           </p>
         </div>
-        <Button onClick={handleExportPDF} size="sm" className="gap-2">
-          <FileText className="h-4 w-4" /> Exportar PDF
+        <Button
+          onClick={handleExportPDF}
+          size="sm"
+          className="gap-2 bg-slate-800 text-white hover:bg-slate-700"
+        >
+          <FileText className="h-4 w-4" /> Imprimir Relatório Oficial
         </Button>
       </div>
+
       <CardContent className="p-6 overflow-auto flex-1 print:p-0 print:overflow-visible">
+        {!latestFreq && (
+          <Alert className="mb-4 bg-amber-50 text-amber-800 border-amber-200 print:hidden">
+            <Info className="h-4 w-4 text-amber-600" />
+            <AlertDescription>
+              Nenhum lançamento de frequência encontrado para alimentar a memória de rescisão. Vá em{' '}
+              <b>Lançamento de Frequência</b> e insira os Dias Trabalhados.
+            </AlertDescription>
+          </Alert>
+        )}
         <div className="min-w-[1100px] border p-2 rounded-sm bg-white text-black print:min-w-0 print:w-full print:border-none">
           <h2 className="text-center font-bold text-base mb-6 underline underline-offset-4 uppercase tracking-widest mt-2">
-            Memória de Cálculo - Benefícios/Horas
+            Memória de Cálculo - Benefícios/Horas (Integração Lançamentos)
           </h2>
           <div className="flex justify-between text-xs mb-6 font-semibold px-4">
             <div className="space-y-0.5">
@@ -67,18 +81,22 @@ export function RescisaoReport() {
             </div>
             <div className="space-y-0.5">
               <p>
-                <span className="w-20 inline-block font-normal">Admissão:</span> 04/09/2025
+                <span className="w-20 inline-block font-normal">Admissão:</span>{' '}
+                {empInfo?.hireDate ? new Date(empInfo.hireDate).toLocaleDateString('pt-BR') : '---'}
               </p>
               <p>
-                <span className="w-20 inline-block font-normal">Demissão:</span> 02/03/2026
+                <span className="w-20 inline-block font-normal">Demissão:</span>{' '}
+                {empInfo?.dismissalDate
+                  ? new Date(empInfo.dismissalDate).toLocaleDateString('pt-BR')
+                  : 'Em Processamento'}
               </p>
             </div>
             <div className="space-y-0.5">
               <p>
-                <span className="w-20 inline-block font-normal">Empresa:</span> ELETRA ENERGY
+                <span className="w-20 inline-block font-normal">Empresa:</span> DEMO RH PME
               </p>
               <p>
-                <span className="w-20 inline-block font-normal">Modalidade:</span> TEMPORÁRIO
+                <span className="w-20 inline-block font-normal">Modalidade:</span> CLT
               </p>
             </div>
           </div>
@@ -99,12 +117,12 @@ export function RescisaoReport() {
                   <TableHead className="text-center border-r border-black font-bold text-black h-8">
                     COMPRA - VT
                   </TableHead>
-                  <TableHead className="text-center border-r border-black font-bold text-black h-8 px-1">
+                  <TableHead className="text-center border-r border-black font-bold text-black h-8 px-1 bg-yellow-100">
                     DIAS
                     <br />
                     TRABALHADOS VR
                   </TableHead>
-                  <TableHead className="text-center border-r border-black font-bold text-black h-8 px-1">
+                  <TableHead className="text-center border-r border-black font-bold text-black h-8 px-1 bg-yellow-100">
                     DIAS
                     <br />
                     TRABALHADOS VT
@@ -138,17 +156,19 @@ export function RescisaoReport() {
               <TableBody>
                 <TableRow className="border-b border-gray-300 hover:bg-transparent">
                   <TableCell className="text-center border-r border-gray-300 py-1.5">
-                    02/2026
+                    Atual
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">
-                    15/01/2026 - 14/02/2026
+                    {latestFreq
+                      ? `${new Date(latestFreq.startDate).toLocaleDateString('pt-BR')} - ${new Date(latestFreq.endDate).toLocaleDateString('pt-BR')}`
+                      : '-'}
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">27</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold">
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold bg-yellow-50">
                     {diasVrVt}
                   </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold">
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold bg-yellow-50">
                     {diasVrVt}
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
@@ -170,70 +190,39 @@ export function RescisaoReport() {
                   <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
                     0:24:00
                   </TableCell>
-                  <TableCell className="text-center bg-gray-200 py-1.5">FOPAG 02/2026</TableCell>
+                  <TableCell className="text-center bg-gray-200 py-1.5">FOPAG ATUAL</TableCell>
                 </TableRow>
-                <TableRow className="border-b border-black hover:bg-transparent">
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">
-                    03/2026
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">
-                    15/02/2026 - 14/03/2026
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">24</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">5</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    -19
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    1:14:00
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    0:00:00
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    0:08:00
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    0:00:00
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    0:00:00
-                  </TableCell>
-                  <TableCell className="text-center bg-gray-200 py-1.5"></TableCell>
-                </TableRow>
+
                 <TableRow className="font-bold hover:bg-transparent">
                   <TableCell colSpan={2} className="text-center border-r border-gray-300 py-2">
                     TOTAIS
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">51</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">
+                  <TableCell className="text-center border-r border-gray-300 py-2">27</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2 text-blue-600">
                     {diasVrVt}
                   </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">
-                    {diasVrVt + 5}
+                  <TableCell className="text-center border-r border-gray-300 py-2 text-blue-600">
+                    {diasVrVt}
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
-                    {devolucaoVt - 19}
+                    {devolucaoVt}
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
-                    1:14:00
+                    7:01:00
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
-                    0:00:00
+                    14:35:00
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
-                    0:08:00
-                  </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">
-                    0:00:00
+                    0:51:00
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
                     0:00:00
+                  </TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    0:24:00
                   </TableCell>
                   <TableCell className="text-center py-2"></TableCell>
                 </TableRow>
@@ -268,16 +257,10 @@ export function RescisaoReport() {
                     <div className="text-center">{Math.max(0, devolucaoVt)}</div>
                     <div className="text-right text-black font-normal">Dia(s)</div>
                   </div>
-                  <div className="grid grid-cols-[3fr_2fr_1fr_1fr] border-b border-black font-bold text-[11px] py-0.5 items-center">
-                    <div>-</div>
-                    <div>R$ -</div>
-                    <div className="text-center">-</div>
-                    <div className="text-right font-normal">Dia(s)</div>
-                  </div>
                   <div className="grid grid-cols-[3fr_2fr_1fr_1fr] font-bold text-[11px] pt-0.5 items-center">
                     <div>DEV. FINAL VT</div>
-                    <div>R$ {Math.abs(Math.min(0, (devolucaoVt - 19) * 23.6)).toFixed(2)}</div>
-                    <div className="text-center">{Math.abs(Math.min(0, devolucaoVt - 19))}</div>
+                    <div>R$ {Math.abs(Math.min(0, devolucaoVt * 23.6)).toFixed(2)}</div>
+                    <div className="text-center">{Math.abs(Math.min(0, devolucaoVt))}</div>
                     <div className="text-right font-normal">Dia(s)</div>
                   </div>
                 </div>
@@ -289,9 +272,14 @@ export function RescisaoReport() {
                 INFORMAÇÕES COMPLEMENTARES
               </div>
               <div className="p-4 flex-1 flex flex-col justify-center items-center text-[11px] text-center space-y-1 uppercase font-medium">
-                <p className="text-blue-600">DADOS DE FREQUÊNCIA INTEGRADOS COM SUCESSO</p>
-                <p>FALTA MÊS ANTERIOR: 20, 21 E 28/02</p>
-                <p>FALTA: 02/03</p>
+                {latestFreq ? (
+                  <p className="text-blue-600">
+                    DADOS DE FREQUÊNCIA INTEGRADOS COM SUCESSO A PARTIR DE {empName}
+                  </p>
+                ) : (
+                  <p className="text-destructive">LANCAMENTO DE FREQUENCIA PENDENTE</p>
+                )}
+                <p>REGISTRO GERADO PELO SISTEMA DE CÁLCULO</p>
               </div>
             </div>
           </div>

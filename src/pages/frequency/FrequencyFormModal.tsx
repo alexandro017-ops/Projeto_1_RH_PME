@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -32,8 +32,15 @@ export function FrequencyFormModal({
   const [employeeId, setEmployeeId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [reason, setReason] = useState('')
-  const [daysWorked, setDaysWorked] = useState('')
+  const [reason, setReason] = useState('Trabalho Regular')
+  const [daysWorked, setDaysWorked] = useState('30')
+
+  useEffect(() => {
+    if (open) {
+      setReason('Trabalho Regular')
+      setDaysWorked('30') // Default assumes a full month worked
+    }
+  }, [open])
 
   const handleSave = () => {
     if (!employeeId || !startDate || !endDate || !reason || !daysWorked) {
@@ -51,12 +58,15 @@ export function FrequencyFormModal({
       reason,
       daysWorked: Number(daysWorked),
     })
-    toast({ title: 'Frequência registrada', description: 'O registro foi adicionado com sucesso.' })
+    toast({
+      title: 'Frequência registrada',
+      description: 'O registro foi adicionado e integrado à memória de cálculo.',
+    })
     setEmployeeId('')
     setStartDate('')
     setEndDate('')
-    setReason('')
-    setDaysWorked('')
+    setReason('Trabalho Regular')
+    setDaysWorked('30')
     onOpenChange(false)
   }
 
@@ -68,10 +78,12 @@ export function FrequencyFormModal({
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label>Colaborador</Label>
+            <Label>
+              Colaborador <span className="text-destructive">*</span>
+            </Label>
             <Select value={employeeId} onValueChange={setEmployeeId}>
               <SelectTrigger>
-                <SelectValue placeholder="Selecione..." />
+                <SelectValue placeholder="Selecione o colaborador..." />
               </SelectTrigger>
               <SelectContent>
                 {employees.map((e) => (
@@ -84,33 +96,38 @@ export function FrequencyFormModal({
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Data de Início</Label>
+              <Label>Competência - Início</Label>
               <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label>Data de Fim</Label>
+              <Label>Competência - Fim</Label>
               <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label>Motivo da Ausência</Label>
+              <Label>Motivo Lançamento</Label>
               <Input
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Ex: Férias, Atestado..."
+                placeholder="Ex: Trabalho Regular, Férias..."
               />
             </div>
             <div className="space-y-2">
-              <Label>Dias Trabalhados (Mês)</Label>
+              <Label>
+                Dias Trabalhados <span className="text-destructive">*</span>
+              </Label>
               <Input
                 type="number"
                 min="0"
                 max="31"
                 value={daysWorked}
                 onChange={(e) => setDaysWorked(e.target.value)}
-                placeholder="Ex: 20"
+                className="font-bold text-primary"
               />
+              <p className="text-[10px] text-muted-foreground mt-1">
+                Alimenta a memória de rescisão automaticamente.
+              </p>
             </div>
           </div>
         </div>
@@ -118,7 +135,7 @@ export function FrequencyFormModal({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={handleSave}>Salvar Lançamento</Button>
+          <Button onClick={handleSave}>Salvar e Integrar</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

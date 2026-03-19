@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, Eye, Download } from 'lucide-react'
+import { Search, Eye, Download, FileSpreadsheet } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
@@ -27,8 +27,10 @@ export default function ImportLogs() {
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedLog, setSelectedLog] = useState<ImportLog | null>(null)
 
-  const filteredLogs = importLogs.filter((log) =>
-    log.type.toLowerCase().includes(searchTerm.toLowerCase()),
+  const filteredLogs = importLogs.filter(
+    (log) =>
+      log.type.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (log.fileName && log.fileName.toLowerCase().includes(searchTerm.toLowerCase())),
   )
 
   return (
@@ -37,8 +39,8 @@ export default function ImportLogs() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Logs de Importação</h1>
           <p className="text-muted-foreground">
-            Acompanhe o histórico de processamento de planilhas e detalhes dos registros
-            atualizados.
+            Acompanhe o histórico de processamento de planilhas de benefícios e detalhes de
+            integração.
           </p>
         </div>
       </div>
@@ -48,7 +50,7 @@ export default function ImportLogs() {
           <div className="relative max-w-md w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por tipo de arquivo..."
+              placeholder="Buscar por arquivo ou tipo..."
               className="pl-9 bg-background"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -59,18 +61,25 @@ export default function ImportLogs() {
           <Table className="relative min-w-full">
             <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
               <TableRow>
-                <TableHead>Data de Importação</TableHead>
-                <TableHead>Tipo de Planilha</TableHead>
-                <TableHead className="text-center">Total Processado</TableHead>
+                <TableHead>Data / Hora</TableHead>
+                <TableHead>Arquivo de Origem</TableHead>
+                <TableHead className="text-center">Registros</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredLogs.map((log) => (
-                <TableRow key={log.id} className="hover:bg-muted/30">
-                  <TableCell className="font-medium">{log.date}</TableCell>
-                  <TableCell>{log.type}</TableCell>
+                <TableRow key={log.id} className="hover:bg-muted/30 group">
+                  <TableCell className="font-medium whitespace-nowrap text-muted-foreground">
+                    {log.date}
+                  </TableCell>
+                  <TableCell>
+                    <div className="flex items-center gap-2">
+                      <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                      <span className="font-medium">{log.fileName || log.type}</span>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-center font-semibold">{log.totalRecords}</TableCell>
                   <TableCell>
                     <Badge
@@ -106,22 +115,23 @@ export default function ImportLogs() {
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader className="shrink-0 flex flex-row items-start justify-between pr-6">
             <div>
-              <DialogTitle>Detalhes da Importação</DialogTitle>
+              <DialogTitle>Detalhes da Integração</DialogTitle>
               <DialogDescription>
-                Processado em {selectedLog?.date} - Status: {selectedLog?.status}
+                Arquivo: <strong>{selectedLog?.fileName || selectedLog?.type}</strong> <br />
+                Processado em: {selectedLog?.date} - Status: {selectedLog?.status}
               </DialogDescription>
             </div>
             <Button variant="outline" size="sm" className="gap-2 shrink-0">
-              <Download className="h-4 w-4" /> Baixar Planilha Original
+              <Download className="h-4 w-4" /> Baixar Planilha
             </Button>
           </DialogHeader>
           <div className="flex-1 overflow-auto min-h-0 py-4 border rounded-md mt-4">
             <Table>
-              <TableHeader className="bg-muted/50">
+              <TableHeader className="bg-muted/50 sticky top-0">
                 <TableRow>
-                  <TableHead className="w-[120px]">Ação</TableHead>
+                  <TableHead className="w-[120px]">Ação / Status</TableHead>
                   <TableHead>Colaborador</TableHead>
-                  <TableHead>Tipo Benefício</TableHead>
+                  <TableHead>Categoria / Benefício</TableHead>
                   <TableHead className="text-right">Valor Integrado</TableHead>
                 </TableRow>
               </TableHeader>
@@ -137,11 +147,13 @@ export default function ImportLogs() {
                             : ''
                         }
                       >
-                        {record.action || 'Processado'}
+                        {record.action || 'Integrado'}
                       </Badge>
                     </TableCell>
                     <TableCell className="font-medium">{record.employeeName}</TableCell>
-                    <TableCell>{record.benefitType}</TableCell>
+                    <TableCell className="text-xs text-muted-foreground">
+                      {record.benefitType}
+                    </TableCell>
                     <TableCell className="text-right font-semibold text-primary">
                       R$ {record.value.toFixed(2)}
                     </TableCell>

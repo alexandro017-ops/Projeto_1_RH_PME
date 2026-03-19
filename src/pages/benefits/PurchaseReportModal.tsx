@@ -1,116 +1,147 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
+import { FileUp, Loader2, Info } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { Alert, AlertDescription } from '@/components/ui/alert'
 import { useToast } from '@/hooks/use-toast'
-import { FileUp, Table, Loader2 } from 'lucide-react'
-import { Progress } from '@/components/ui/progress'
+import useHrStore from '@/stores/useHrStore'
 
 export function PurchaseReportModal({
   open,
   onOpenChange,
 }: {
   open: boolean
-  onOpenChange: (open: boolean) => void
+  onOpenChange: (o: boolean) => void
 }) {
   const { toast } = useToast()
+  const { importBenefitPurchases } = useHrStore()
   const [isUploading, setIsUploading] = useState(false)
-  const [progress, setProgress] = useState(0)
+  const [fileName, setFileName] = useState('')
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files.length > 0) {
+      setFileName(e.target.files[0].name)
+    }
+  }
 
   const handleImport = () => {
     setIsUploading(true)
-    setProgress(0)
 
-    let currentProgress = 0
-    const interval = setInterval(() => {
-      currentProgress += 15
-      setProgress(currentProgress)
+    // Simulate parsing and processing the file
+    setTimeout(() => {
+      // Mock data matching the layout provided in the user prompt
+      const mockRecords = [
+        {
+          matricula: 'EMP-001',
+          employeeName: 'Ana Silva',
+          category: '01.02.10.Vale Transporte',
+          departmentCode: '16501001',
+          departmentName: 'PERFETTI - VINHEDO / SP',
+          purchaseDate: '28/01/2026',
+          purchaseValue: 200.0,
+        },
+        {
+          matricula: 'EMP-002',
+          employeeName: 'Carlos Souza',
+          category: '01.02.10.Vale Transporte',
+          departmentCode: '16501001',
+          departmentName: 'PERFETTI - VINHEDO / SP',
+          purchaseDate: '28/01/2026',
+          purchaseValue: 500.0,
+        },
+        {
+          matricula: 'EMP-001',
+          employeeName: 'Ana Silva',
+          category: '02.01.05.Vale Refeição',
+          departmentCode: '16501001',
+          departmentName: 'PERFETTI - VINHEDO / SP',
+          purchaseDate: '28/01/2026',
+          purchaseValue: 650.0,
+        },
+      ]
 
-      if (currentProgress >= 100) {
-        clearInterval(interval)
-        setIsUploading(false)
-        toast({
-          title: 'Relatório Importado',
-          description: '42 registros foram alocados e processados com sucesso.',
-        })
-        onOpenChange(false)
-      }
-    }, 300)
-  }
+      const logRecords = mockRecords.map((r) => ({
+        employeeName: r.employeeName,
+        benefitType: r.category,
+        value: r.purchaseValue,
+        action: 'Criado' as const,
+      }))
 
-  useEffect(() => {
-    if (!open) {
+      importBenefitPurchases(mockRecords, {
+        date: new Date().toLocaleString('pt-BR'),
+        type: 'Planilha de Compra Mensal',
+        fileName: fileName || 'beneficios_importacao.xlsx',
+        status: 'Sucesso',
+        totalRecords: mockRecords.length,
+        records: logRecords,
+      })
+
       setIsUploading(false)
-      setProgress(0)
-    }
-  }, [open])
+      toast({
+        title: 'Planilha Importada',
+        description:
+          'Os valores de compra foram integrados ao sistema e estão disponíveis para o cálculo de folha.',
+      })
+      onOpenChange(false)
+      setFileName('')
+    }, 2000)
+  }
 
   return (
     <Dialog open={open} onOpenChange={(o) => !isUploading && onOpenChange(o)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2">
-            <Table className="h-5 w-5 text-primary" />
-            Importar Relatório de Compras
-          </DialogTitle>
+          <DialogTitle>Importar Planilha de Benefícios</DialogTitle>
           <DialogDescription>
-            Faça upload do arquivo (CSV ou Excel) contendo os dados estruturados para aplicar os
-            descontos e rateios.
+            Faça o upload do relatório da operadora de benefícios para atualizar as compras do mês.
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="text-sm bg-muted/40 p-4 rounded-lg border border-border">
-            <p className="font-semibold mb-2 text-foreground">O arquivo deve conter as colunas:</p>
-            <ul className="list-disc list-inside text-muted-foreground ml-2 space-y-1">
-              <li>Matrícula</li>
-              <li>Nome</li>
-              <li>Nº do departamento</li>
-              <li>Departamento</li>
-              <li>Categoria/Tipo (Vale Refeição, Vale Transporte, Mobilidade)</li>
-              <li>Data da compra</li>
-              <li>Valor da compra</li>
-            </ul>
-          </div>
-          <div className="space-y-2 mt-2">
-            <Label>Selecione o arquivo da operadora</Label>
-            <Input
-              type="file"
-              accept=".csv, .xlsx, .xls"
-              className="cursor-pointer"
-              disabled={isUploading}
-            />
-          </div>
+        <div className="space-y-4 py-4">
+          <Alert className="bg-blue-50 border-blue-200 text-blue-800">
+            <Info className="h-4 w-4 text-blue-600" />
+            <AlertDescription className="text-xs">
+              O arquivo deve conter as colunas:{' '}
+              <strong>
+                MATRICULA, NOME, CATEGORIA, Nº DO DEPARTAMENTO, DEPARTAMENTO, DATA DA COMPRA, VALOR
+                DA COMPRA
+              </strong>
+              .
+            </AlertDescription>
+          </Alert>
 
-          {isUploading && (
-            <div className="space-y-2 mt-2 animate-fade-in">
-              <div className="flex justify-between text-xs font-medium text-muted-foreground">
-                <span>Processando arquivo e validando dados...</span>
-                <span>{Math.min(progress, 100)}%</span>
-              </div>
-              <Progress value={progress} className="h-2" />
+          <div className="space-y-2">
+            <Label>Arquivo (XLSX, CSV)</Label>
+            <div className="flex items-center gap-2">
+              <Input
+                type="file"
+                accept=".csv, .xlsx, .xls"
+                disabled={isUploading}
+                onChange={handleFileChange}
+              />
             </div>
-          )}
+          </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isUploading}>
             Cancelar
           </Button>
-          <Button onClick={handleImport} disabled={isUploading} className="w-[200px]">
+          <Button onClick={handleImport} disabled={isUploading || !fileName} className="gap-2">
             {isUploading ? (
               <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Importando...
+                <Loader2 className="h-4 w-4 animate-spin" /> Processando...
               </>
             ) : (
               <>
-                <FileUp className="mr-2 h-4 w-4" /> Confirmar Importação
+                <FileUp className="h-4 w-4" /> Importar Dados
               </>
             )}
           </Button>

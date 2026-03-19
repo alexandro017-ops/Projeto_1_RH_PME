@@ -40,11 +40,19 @@ export default function Conferencias() {
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
   const divergencias = audits.filter((a) => a.status === 'Divergente')
 
-  const handleDownloadMock = (fileName: string) => {
+  const handleDownloadFile = (fileName: string) => {
     toast({
       title: 'Download Iniciado',
-      description: `Baixando o arquivo ${fileName}...`,
+      description: `Gerando o arquivo ${fileName} para download...`,
     })
+
+    // Simulate file generation and download triggering
+    setTimeout(() => {
+      const a = document.createElement('a')
+      a.href = 'data:text/plain;charset=utf-8,Arquivo%20simulado%20de%20exportacao'
+      a.download = fileName
+      a.click()
+    }, 800)
   }
 
   const renderTableForType = (type: string) => {
@@ -145,7 +153,7 @@ export default function Conferencias() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Conferências & Relatórios</h1>
           <p className="text-muted-foreground">
-            Auditoria detalhada de descontos e acesso aos relatórios de fechamento.
+            Auditoria de descontos e acesso aos relatórios do fechamento automático.
           </p>
         </div>
         <Button
@@ -266,10 +274,11 @@ export default function Conferencias() {
           <Card className="shadow-sm">
             <CardHeader className="pb-3 border-b">
               <CardTitle className="text-lg flex items-center gap-2">
-                Log de Informações Processadas
+                Arquivos do Fechamento Automático
               </CardTitle>
               <CardDescription>
-                Histórico de fechamentos automáticos e relatórios gerados para download.
+                Histórico de fechamentos automáticos e relatórios gerados disponíveis para download
+                (PDF, TXT, Excel).
               </CardDescription>
             </CardHeader>
             <CardContent className="p-0">
@@ -278,36 +287,40 @@ export default function Conferencias() {
                   <TableRow className="bg-muted/50">
                     <TableHead className="w-[180px]">Data / Hora</TableHead>
                     <TableHead>Ação Realizada</TableHead>
-                    <TableHead>Arquivos Gerados</TableHead>
+                    <TableHead className="w-[350px]">Arquivos Gerados (Download)</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {processingLogs.map((log) => (
-                    <TableRow key={log.id} className="group">
-                      <TableCell className="font-medium whitespace-nowrap text-muted-foreground">
+                    <TableRow key={log.id} className="group hover:bg-muted/30">
+                      <TableCell className="font-medium whitespace-nowrap text-muted-foreground align-top pt-4">
                         {log.date}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="align-top pt-4">
                         <div className="font-medium text-foreground">{log.action}</div>
-                        <div className="text-xs text-muted-foreground mt-0.5">{log.details}</div>
+                        <div className="text-xs text-muted-foreground mt-1 max-w-md">
+                          {log.details}
+                        </div>
                       </TableCell>
                       <TableCell>
-                        <div className="flex flex-col gap-2">
+                        <div className="flex flex-col gap-1.5 py-2">
                           {log.files.map((f, i) => (
-                            <div key={i} className="flex items-center gap-2">
-                              <Badge variant="outline" className="text-[10px] w-12 justify-center">
+                            <Button
+                              key={i}
+                              variant="outline"
+                              size="sm"
+                              className="w-full justify-start text-xs h-8"
+                              onClick={() => handleDownloadFile(f.name)}
+                            >
+                              <Download className="mr-2 h-3.5 w-3.5 text-muted-foreground" />
+                              <span className="truncate flex-1 text-left">{f.name}</span>
+                              <Badge
+                                variant="secondary"
+                                className="ml-2 text-[9px] h-5 px-1.5 bg-muted"
+                              >
                                 {f.type}
                               </Badge>
-                              <span className="text-sm truncate max-w-[200px]">{f.name}</span>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                className="h-6 w-6 ml-auto"
-                                onClick={() => handleDownloadMock(f.name)}
-                              >
-                                <Download className="h-3.5 w-3.5" />
-                              </Button>
-                            </div>
+                            </Button>
                           ))}
                         </div>
                       </TableCell>
