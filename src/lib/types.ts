@@ -28,13 +28,14 @@ export type Benefit = {
   type: 'Saúde' | 'Alimentação' | 'Transporte' | 'Outros' | 'Mobilidade'
 }
 
-export type Absence = {
+export type FrequencyRecord = {
   id: string
   employeeId: string
   startDate: string
   endDate: string
   reason: string
   status: 'Pendente' | 'Aprovado' | 'Rejeitado'
+  daysWorked: number
 }
 
 export type Document = {
@@ -64,3 +65,18 @@ export type AuditRecord = {
 }
 
 export type CustomerRule = Record<string, string>
+
+export type ImportLogRecord = {
+  employeeName: string
+  benefitType: string
+  value: number
+}
+
+export type ImportLog = {
+  id: string
+  date: string
+  type: string
+  status: 'Sucesso' | 'Erro'
+  totalRecords: number
+  records: ImportLogRecord[]
+}

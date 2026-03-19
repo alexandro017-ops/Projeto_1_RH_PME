@@ -1,22 +1,32 @@
 import React, { createContext, useContext, useState, ReactNode, useRef } from 'react'
-import { Employee, Benefit, Absence, Document, Activity, AuditRecord } from '@/lib/types'
+import {
+  Employee,
+  Benefit,
+  FrequencyRecord,
+  Document,
+  Activity,
+  AuditRecord,
+  ImportLog,
+} from '@/lib/types'
 
 interface HrStoreState {
   isTestMode: boolean
   toggleTestMode: () => void
   employees: Employee[]
   benefits: Benefit[]
-  absences: Absence[]
+  frequencies: FrequencyRecord[]
   documents: Document[]
   activities: Activity[]
   audits: AuditRecord[]
+  importLogs: ImportLog[]
   addEmployee: (emp: Omit<Employee, 'id' | 'avatarSeed' | 'gender'>) => void
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
-  addAbsence: (abs: Omit<Absence, 'id' | 'status'>) => void
+  addFrequency: (freq: Omit<FrequencyRecord, 'id' | 'status'>) => void
   importEmployees: (data: Partial<Employee>[]) => { created: number; updated: number }
   addActivity: (activity: Omit<Activity, 'id'>) => void
   addBenefit: (benefit: Omit<Benefit, 'id'>) => void
+  addImportLog: (log: Omit<ImportLog, 'id'>) => void
 }
 
 const initialEmployees: Employee[] = [
@@ -118,13 +128,13 @@ const initialBenefits: Benefit[] = [
   {
     id: '4',
     name: 'Cartão Mobilidade',
-    description: 'Uso flexível (Uber, 99, Estacionamento)',
+    description: 'Uso flexível',
     value: 400.0,
     type: 'Mobilidade',
   },
 ]
 
-const initialAbsences: Absence[] = [
+const initialFrequencies: FrequencyRecord[] = [
   {
     id: '1',
     employeeId: '1',
@@ -132,6 +142,7 @@ const initialAbsences: Absence[] = [
     endDate: '2024-05-12',
     reason: 'Atestado Médico',
     status: 'Aprovado',
+    daysWorked: 19,
   },
   {
     id: '2',
@@ -140,6 +151,7 @@ const initialAbsences: Absence[] = [
     endDate: '2024-06-15',
     reason: 'Férias',
     status: 'Pendente',
+    daysWorked: 10,
   },
 ]
 
@@ -182,23 +194,27 @@ const initialAudits: AuditRecord[] = [
     status: 'Divergente',
     competence: '05/2024',
   },
+]
+
+const initialImportLogs: ImportLog[] = [
   {
-    id: 'a3',
-    employeeId: '1',
-    type: 'VR',
-    expectedValue: 990.0,
-    actualValue: 990.0,
-    status: 'OK',
-    competence: '05/2024',
+    id: '1',
+    date: '2024-05-20 14:30',
+    type: 'Planilha de Benefícios - VR',
+    status: 'Sucesso',
+    totalRecords: 42,
+    records: [
+      { employeeName: 'Ana Silva', benefitType: 'VR Flash', value: 990.0 },
+      { employeeName: 'Carlos Souza', benefitType: 'VR Flash', value: 990.0 },
+    ],
   },
   {
-    id: 'a4',
-    employeeId: '2',
-    type: 'Plano de Saúde',
-    expectedValue: 150.0,
-    actualValue: 0.0,
-    status: 'Divergente',
-    competence: '05/2024',
+    id: '2',
+    date: '2024-05-21 09:15',
+    type: 'Planilha de Benefícios - VT',
+    status: 'Erro',
+    totalRecords: 15,
+    records: [{ employeeName: 'João Pedro', benefitType: 'Bilhete Único', value: 250.0 }],
   },
 ]
 
@@ -209,31 +225,34 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   const [employees, setEmployees] = useState<Employee[]>(initialEmployees)
   const [benefits, setBenefits] = useState<Benefit[]>(initialBenefits)
-  const [absences, setAbsences] = useState<Absence[]>(initialAbsences)
+  const [frequencies, setFrequencies] = useState<FrequencyRecord[]>(initialFrequencies)
   const [documents] = useState<Document[]>(initialDocuments)
   const [activities, setActivities] = useState<Activity[]>(initialActivities)
   const [audits, setAudits] = useState<AuditRecord[]>(initialAudits)
+  const [importLogs, setImportLogs] = useState<ImportLog[]>(initialImportLogs)
 
   const prodDataRef = useRef<{
     employees: Employee[]
     benefits: Benefit[]
-    absences: Absence[]
+    frequencies: FrequencyRecord[]
     activities: Activity[]
     audits: AuditRecord[]
+    importLogs: ImportLog[]
   } | null>(null)
 
   const toggleTestMode = () => {
     if (!isTestMode) {
-      prodDataRef.current = { employees, benefits, absences, activities, audits }
+      prodDataRef.current = { employees, benefits, frequencies, activities, audits, importLogs }
       setIsTestMode(true)
     } else {
       const p = prodDataRef.current
       if (p) {
         setEmployees(p.employees)
         setBenefits(p.benefits)
-        setAbsences(p.absences)
+        setFrequencies(p.frequencies)
         setActivities(p.activities)
         setAudits(p.audits)
+        setImportLogs(p.importLogs)
       }
       setIsTestMode(false)
     }
@@ -252,13 +271,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
     }
     setEmployees((prev) => [newEmp, ...prev])
     setActivities((prev) => [
-      {
-        id: Math.random().toString(),
-        title: 'Pacote de Benefícios',
-        description: `Pacote Padrão vinculado automaticamente para ${emp.name}.`,
-        timestamp: 'Agora',
-        icon: 'heart',
-      },
       {
         id: Math.random().toString(),
         title: 'Novo colaborador',
@@ -302,7 +314,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
             matricula: data.matricula,
             name: data.name,
             department: data.department || 'Não especificado',
-            deptCode: data.deptCode,
             role: data.role || 'Não especificado',
             cpf: data.cpf || '',
             hireDate: data.hireDate || new Date().toISOString().split('T')[0],
@@ -311,9 +322,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
             escala: data.escala || '2ª A 6ª',
-            healthPlan: data.healthPlan,
-            healthPlanDiscountType: data.healthPlanDiscountType,
-            healthPlanDiscountValue: data.healthPlanDiscountValue,
             avatarSeed: Math.floor(Math.random() * 100),
             gender: Math.random() > 0.5 ? 'male' : 'female',
           } as Employee)
@@ -325,16 +333,16 @@ export function HrProvider({ children }: { children: ReactNode }) {
     return { created, updated }
   }
 
-  const addAbsence = (abs: Omit<Absence, 'id' | 'status'>) => {
-    const newAbs: Absence = {
-      ...abs,
+  const addFrequency = (freq: Omit<FrequencyRecord, 'id' | 'status'>) => {
+    const newFreq: FrequencyRecord = {
+      ...freq,
       id: Math.random().toString(36).substr(2, 9),
       status: 'Pendente',
     }
-    setAbsences((prev) => [newAbs, ...prev])
+    setFrequencies((prev) => [newFreq, ...prev])
     addActivity({
-      title: 'Nova Ausência',
-      description: `Registro de ausência cadastrado.`,
+      title: 'Nova Frequência',
+      description: `Lançamento de frequência registrado.`,
       timestamp: 'Agora',
       icon: 'calendar',
     })
@@ -345,6 +353,11 @@ export function HrProvider({ children }: { children: ReactNode }) {
     setBenefits((prev) => [...prev, newBen])
   }
 
+  const addImportLog = (log: Omit<ImportLog, 'id'>) => {
+    const newLog: ImportLog = { ...log, id: Math.random().toString(36).substr(2, 9) }
+    setImportLogs((prev) => [newLog, ...prev])
+  }
+
   return (
     <HrContext.Provider
       value={{
@@ -352,17 +365,19 @@ export function HrProvider({ children }: { children: ReactNode }) {
         toggleTestMode,
         employees,
         benefits,
-        absences,
+        frequencies,
         documents,
         activities,
         audits,
+        importLogs,
         addEmployee,
         updateEmployee,
         deleteEmployee,
-        addAbsence,
+        addFrequency,
         importEmployees,
         addActivity,
         addBenefit,
+        addImportLog,
       }}
     >
       {children}

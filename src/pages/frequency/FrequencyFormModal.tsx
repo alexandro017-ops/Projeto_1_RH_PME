@@ -19,32 +19,44 @@ import {
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
 
-export function AbsenceFormModal({
+export function FrequencyFormModal({
   open,
   onOpenChange,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
 }) {
-  const { addAbsence, employees } = useHrStore()
+  const { addFrequency, employees } = useHrStore()
   const { toast } = useToast()
 
   const [employeeId, setEmployeeId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [reason, setReason] = useState('')
+  const [daysWorked, setDaysWorked] = useState('')
 
   const handleSave = () => {
-    if (!employeeId || !startDate || !endDate || !reason) {
-      toast({ title: 'Erro', description: 'Preencha todos os campos.', variant: 'destructive' })
+    if (!employeeId || !startDate || !endDate || !reason || !daysWorked) {
+      toast({
+        title: 'Erro',
+        description: 'Preencha todos os campos obrigatórios.',
+        variant: 'destructive',
+      })
       return
     }
-    addAbsence({ employeeId, startDate, endDate, reason })
-    toast({ title: 'Ausência registrada', description: 'O registro foi adicionado com sucesso.' })
+    addFrequency({
+      employeeId,
+      startDate,
+      endDate,
+      reason,
+      daysWorked: Number(daysWorked),
+    })
+    toast({ title: 'Frequência registrada', description: 'O registro foi adicionado com sucesso.' })
     setEmployeeId('')
     setStartDate('')
     setEndDate('')
     setReason('')
+    setDaysWorked('')
     onOpenChange(false)
   }
 
@@ -52,7 +64,7 @@ export function AbsenceFormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Registrar Ausência</DialogTitle>
+          <DialogTitle>Lançamento de Frequência</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
@@ -80,20 +92,33 @@ export function AbsenceFormModal({
               <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
           </div>
-          <div className="space-y-2">
-            <Label>Motivo</Label>
-            <Input
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              placeholder="Ex: Férias, Atestado..."
-            />
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <Label>Motivo da Ausência</Label>
+              <Input
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Ex: Férias, Atestado..."
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Dias Trabalhados (Mês)</Label>
+              <Input
+                type="number"
+                min="0"
+                max="31"
+                value={daysWorked}
+                onChange={(e) => setDaysWorked(e.target.value)}
+                placeholder="Ex: 20"
+              />
+            </div>
           </div>
         </div>
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={handleSave}>Salvar</Button>
+          <Button onClick={handleSave}>Salvar Lançamento</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

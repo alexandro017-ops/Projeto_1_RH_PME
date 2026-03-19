@@ -8,6 +8,7 @@ import {
   PieChart,
   Settings,
   ClipboardCheck,
+  ShoppingCart,
 } from 'lucide-react'
 import {
   Sidebar,
@@ -25,7 +26,8 @@ const navItems = [
   { title: 'Dashboard', url: '/', icon: LayoutDashboard },
   { title: 'Colaboradores', url: '/employees', icon: Users },
   { title: 'Benefícios', url: '/benefits', icon: HeartPulse },
-  { title: 'Ausências', url: '/absences', icon: CalendarClock },
+  { title: 'Compra de Benefícios', url: '/benefit-purchase', icon: ShoppingCart },
+  { title: 'Frequência', url: '/frequency', icon: CalendarClock },
   { title: 'Documentos', url: '/documents', icon: FolderOpen },
   { title: 'Relatórios', url: '/reports', icon: PieChart },
   { title: 'Conferências', url: '/conferencias', icon: ClipboardCheck },

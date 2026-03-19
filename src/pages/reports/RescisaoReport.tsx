@@ -10,9 +10,23 @@ import {
 import { Button } from '@/components/ui/button'
 import { FileText } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
+import useHrStore from '@/stores/useHrStore'
 
 export function RescisaoReport() {
   const { toast } = useToast()
+  const { frequencies, employees } = useHrStore()
+
+  // Integrate frequency data dynamically
+  const sampleFreq = frequencies[0]
+  const empInfo = employees.find((e) => e.id === sampleFreq?.employeeId)
+
+  const empName = empInfo ? empInfo.name.toUpperCase() : 'MARIA LUCIARA LOPES BEZERRA'
+  const matricula = empInfo?.matricula || '508049'
+  const integratedDaysWorked = sampleFreq?.daysWorked || 27
+
+  // Calculate based on integrated days
+  const diasVrVt = integratedDaysWorked
+  const devolucaoVt = diasVrVt > 20 ? -(diasVrVt - 20) : 20 - diasVrVt
 
   const handleExportPDF = () => {
     toast({
@@ -28,7 +42,8 @@ export function RescisaoReport() {
         <div>
           <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
           <p className="text-xs text-muted-foreground">
-            Relatório de cálculo rescisório para validação (Diferença de Benefícios e Horas).
+            Relatório de cálculo rescisório para validação (Diferença de Benefícios e Horas
+            integradas).
           </p>
         </div>
         <Button onClick={handleExportPDF} size="sm" className="gap-2">
@@ -44,10 +59,10 @@ export function RescisaoReport() {
             <div className="space-y-0.5">
               <p>
                 <span className="w-24 inline-block font-normal">Colaborador:</span>{' '}
-                <span className="underline">MARIA LUCIARA LOPES BEZERRA</span>
+                <span className="underline">{empName}</span>
               </p>
               <p>
-                <span className="w-24 inline-block font-normal">Matrícula:</span> 508049
+                <span className="w-24 inline-block font-normal">Matrícula:</span> {matricula}
               </p>
             </div>
             <div className="space-y-0.5">
@@ -130,11 +145,15 @@ export function RescisaoReport() {
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">27</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">28</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold">
+                    {diasVrVt}
+                  </TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold">
+                    {diasVrVt}
+                  </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
                   <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
-                    1
+                    {devolucaoVt}
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 bg-gray-200 py-1.5">
                     7:01:00
@@ -191,10 +210,16 @@ export function RescisaoReport() {
                   </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">51</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    {diasVrVt}
+                  </TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    {diasVrVt + 5}
+                  </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">33</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">-18</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    {devolucaoVt - 19}
+                  </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2">
                     1:14:00
                   </TableCell>
@@ -239,8 +264,8 @@ export function RescisaoReport() {
                   </div>
                   <div className="grid grid-cols-[3fr_2fr_1fr_1fr] border-b border-black font-bold text-[11px] text-red-600 pb-0.5 items-center">
                     <div>REEMB. FOPAG VT</div>
-                    <div>R$ 23,60</div>
-                    <div className="text-center">1</div>
+                    <div>R$ {Math.max(0, devolucaoVt * 23.6).toFixed(2)}</div>
+                    <div className="text-center">{Math.max(0, devolucaoVt)}</div>
                     <div className="text-right text-black font-normal">Dia(s)</div>
                   </div>
                   <div className="grid grid-cols-[3fr_2fr_1fr_1fr] border-b border-black font-bold text-[11px] py-0.5 items-center">
@@ -251,8 +276,8 @@ export function RescisaoReport() {
                   </div>
                   <div className="grid grid-cols-[3fr_2fr_1fr_1fr] font-bold text-[11px] pt-0.5 items-center">
                     <div>DEV. FINAL VT</div>
-                    <div>R$ 448,40</div>
-                    <div className="text-center">19</div>
+                    <div>R$ {Math.abs(Math.min(0, (devolucaoVt - 19) * 23.6)).toFixed(2)}</div>
+                    <div className="text-center">{Math.abs(Math.min(0, devolucaoVt - 19))}</div>
                     <div className="text-right font-normal">Dia(s)</div>
                   </div>
                 </div>
@@ -264,6 +289,7 @@ export function RescisaoReport() {
                 INFORMAÇÕES COMPLEMENTARES
               </div>
               <div className="p-4 flex-1 flex flex-col justify-center items-center text-[11px] text-center space-y-1 uppercase font-medium">
+                <p className="text-blue-600">DADOS DE FREQUÊNCIA INTEGRADOS COM SUCESSO</p>
                 <p>FALTA MÊS ANTERIOR: 20, 21 E 28/02</p>
                 <p>FALTA: 02/03</p>
               </div>

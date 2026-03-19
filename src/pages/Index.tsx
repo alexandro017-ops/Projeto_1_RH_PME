@@ -12,10 +12,10 @@ import { Calendar } from '@/components/ui/calendar'
 import useHrStore from '@/stores/useHrStore'
 
 export default function Index() {
-  const { employees, absences, benefits, activities } = useHrStore()
+  const { employees, frequencies, benefits, activities } = useHrStore()
 
   const activeEmployees = employees.filter((e) => e.status === 'Ativo').length
-  const pendingAbsences = absences.filter((a) => a.status === 'Pendente').length
+  const pendingAbsences = frequencies.filter((a) => a.status === 'Pendente').length
 
   const stats = [
     {

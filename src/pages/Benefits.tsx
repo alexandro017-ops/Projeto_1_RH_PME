@@ -1,12 +1,13 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import {
   HeartPulse,
-  Receipt,
   PlusCircle,
   Download,
   UploadCloud,
   Settings2,
   ShoppingCart,
+  History,
 } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -41,6 +42,11 @@ export default function Benefits() {
         <div className="flex items-center gap-2 flex-wrap">
           <Button variant="outline" onClick={() => setReportOpen(true)}>
             <UploadCloud className="mr-2 h-4 w-4" /> Importar Planilha
+          </Button>
+          <Button variant="outline" asChild>
+            <Link to="/import-logs">
+              <History className="mr-2 h-4 w-4" /> Logs de Importação
+            </Link>
           </Button>
           <Button variant="outline" onClick={handleExport}>
             <Download className="mr-2 h-4 w-4" /> Exportar

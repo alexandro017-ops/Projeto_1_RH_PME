@@ -1,0 +1,138 @@
+import { useState } from 'react'
+import { Search, Eye } from 'lucide-react'
+import { Card, CardContent } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
+import useHrStore from '@/stores/useHrStore'
+import { ImportLog } from '@/lib/types'
+
+export default function ImportLogs() {
+  const { importLogs } = useHrStore()
+  const [searchTerm, setSearchTerm] = useState('')
+  const [selectedLog, setSelectedLog] = useState<ImportLog | null>(null)
+
+  const filteredLogs = importLogs.filter((log) =>
+    log.type.toLowerCase().includes(searchTerm.toLowerCase()),
+  )
+
+  return (
+    <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
+      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Logs de Importação</h1>
+          <p className="text-muted-foreground">
+            Acompanhe o histórico de processamento de planilhas de benefícios e descontos.
+          </p>
+        </div>
+      </div>
+
+      <Card className="shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden border-border/60">
+        <div className="p-4 border-b shrink-0 flex gap-4 items-center bg-muted/20">
+          <div className="relative max-w-md w-full">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por tipo de arquivo..."
+              className="pl-9 bg-background"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
+          </div>
+        </div>
+        <CardContent className="p-0 flex-1 overflow-auto">
+          <Table className="relative min-w-full">
+            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
+              <TableRow>
+                <TableHead>Data de Importação</TableHead>
+                <TableHead>Tipo de Planilha</TableHead>
+                <TableHead className="text-center">Total Processado</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead className="text-right">Ações</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filteredLogs.map((log) => (
+                <TableRow key={log.id} className="hover:bg-muted/30">
+                  <TableCell className="font-medium">{log.date}</TableCell>
+                  <TableCell>{log.type}</TableCell>
+                  <TableCell className="text-center font-semibold">{log.totalRecords}</TableCell>
+                  <TableCell>
+                    <Badge
+                      className={
+                        log.status === 'Sucesso'
+                          ? 'bg-emerald-500 hover:bg-emerald-600'
+                          : 'bg-destructive hover:bg-destructive/90'
+                      }
+                    >
+                      {log.status}
+                    </Badge>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button variant="ghost" size="sm" onClick={() => setSelectedLog(log)}>
+                      <Eye className="h-4 w-4 mr-2" /> Detalhes
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {filteredLogs.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
+                    Nenhum log de importação encontrado.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+
+      <Dialog open={!!selectedLog} onOpenChange={(o) => !o && setSelectedLog(null)}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader className="shrink-0">
+            <DialogTitle>Detalhes da Importação</DialogTitle>
+            <DialogDescription>
+              Processado em {selectedLog?.date} - Status: {selectedLog?.status}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex-1 overflow-auto min-h-0 py-4">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Colaborador</TableHead>
+                  <TableHead>Tipo Benefício</TableHead>
+                  <TableHead className="text-right">Valor Integrado</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {selectedLog?.records.map((record, i) => (
+                  <TableRow key={i}>
+                    <TableCell className="font-medium">{record.employeeName}</TableCell>
+                    <TableCell>{record.benefitType}</TableCell>
+                    <TableCell className="text-right font-semibold text-primary">
+                      R$ {record.value.toFixed(2)}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

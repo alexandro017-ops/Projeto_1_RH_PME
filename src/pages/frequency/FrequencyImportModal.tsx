@@ -13,7 +13,7 @@ import { Label } from '@/components/ui/label'
 import { useToast } from '@/hooks/use-toast'
 import { Loader2 } from 'lucide-react'
 
-export function AbsenceImportModal({
+export function FrequencyImportModal({
   open,
   onOpenChange,
 }: {
@@ -29,7 +29,7 @@ export function AbsenceImportModal({
       setIsUploading(false)
       toast({
         title: 'Importação concluída',
-        description: 'Os registros foram processados com sucesso.',
+        description: 'Os registros de frequência foram processados com sucesso.',
       })
       onOpenChange(false)
     }, 1500)
@@ -39,9 +39,10 @@ export function AbsenceImportModal({
     <Dialog open={open} onOpenChange={(o) => !isUploading && onOpenChange(o)}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Importar Ausências</DialogTitle>
+          <DialogTitle>Importar Lançamentos de Frequência</DialogTitle>
           <DialogDescription>
-            Faça upload de uma planilha para importar múltiplos registros de ausências.
+            Faça upload de uma planilha para importar múltiplos registros de frequência e dias
+            trabalhados.
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 py-4">
