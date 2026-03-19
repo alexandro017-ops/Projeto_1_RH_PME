@@ -18,6 +18,7 @@ import { RescisaoReport } from './reports/RescisaoReport'
 import { CargosSalariosReport } from './reports/CargosSalariosReport'
 import { DevolucaoReembolsoReport } from './reports/DevolucaoReembolsoReport'
 import { IntegracaoVTVRReport } from './reports/IntegracaoVTVRReport'
+import { calculateProportionalSalary } from '@/lib/utils'
 
 const chartData = [
   { dept: 'TI', valor: 4500 },
@@ -30,7 +31,7 @@ const chartConfig = { valor: { label: 'Reembolso (R$)', color: 'hsl(var(--primar
 
 export default function Reports() {
   const { toast } = useToast()
-  const { employees, frequencies } = useHrStore()
+  const { employees, frequencies, benefitPurchases } = useHrStore()
 
   const totalActive = employees.filter((e) => e.status === 'Ativo').length
   const totalTerminated = employees.filter((e) => e.status === 'Inativo').length
@@ -41,8 +42,57 @@ export default function Reports() {
   const handleExport = (system: string) => {
     toast({
       title: 'Exportação Iniciada',
-      description: `Gerando arquivo compatível com ${system} incluindo as novas colunas...`,
+      description: `Gerando arquivo compatível com ${system} incluindo Compra VR e cálculos proporcionais...`,
     })
+
+    const rows = employees
+      .filter((e) => e.status === 'Ativo')
+      .map((emp) => {
+        const baseSalary = emp.salary || 0
+        const propSalary = calculateProportionalSalary(baseSalary, emp.hireDate)
+        const cap6 = propSalary * 0.06
+
+        const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
+
+        let vtPurchase = empPurchases
+          .filter((p) => p.category.toLowerCase().includes('transporte'))
+          .reduce((a, b) => a + b.purchaseValue, 0)
+        if (empPurchases.length === 0) {
+          vtPurchase = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * 22
+        }
+
+        const finalDiscountVT = Math.min(vtPurchase, cap6)
+
+        let vrPurchase = empPurchases
+          .filter(
+            (p) =>
+              p.category.toLowerCase().includes('refeição') ||
+              p.category.toLowerCase().includes('alimentação'),
+          )
+          .reduce((a, b) => a + b.purchaseValue, 0)
+        if (empPurchases.length === 0)
+          vrPurchase = emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * 22
+
+        const descVRVA = vrPurchase * 0.138
+
+        return `${emp.name},${emp.matricula},${emp.department},${emp.escala || '-'},${baseSalary.toFixed(2)},${vtPurchase.toFixed(2)},${vrPurchase.toFixed(2)},${cap6.toFixed(2)},${finalDiscountVT.toFixed(2)},${descVRVA.toFixed(2)}`
+      })
+
+    const csvContent =
+      'Colaborador,Matricula,Departamento,Escala,Salario Base,Compra VT,Compra VR,Teto VT (6%),Desconto VT,Desconto VR/VA\n' +
+      rows.join('\n')
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute(
+      'download',
+      `integracao_beneficios_${system.toLowerCase().replace(' ', '_')}.csv`,
+    )
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
   }
 
   return (

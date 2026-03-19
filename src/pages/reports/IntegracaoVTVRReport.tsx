@@ -63,6 +63,7 @@ export function IntegracaoVTVRReport() {
           baseSalary,
           propSalary,
           vtPurchase,
+          vrPurchase,
           cap6,
           finalDiscountVT,
           descVRVA,
@@ -99,6 +100,7 @@ export function IntegracaoVTVRReport() {
               <TableHead>Escala</TableHead>
               <TableHead className="text-right">Salário Base</TableHead>
               <TableHead className="text-right bg-muted/30">Compra VT</TableHead>
+              <TableHead className="text-right bg-muted/30">Compra VR</TableHead>
               <TableHead className="text-right bg-muted/30">Teto VT (6%)</TableHead>
               <TableHead className="text-right font-bold text-destructive">Desconto VT</TableHead>
               <TableHead className="text-right">Desconto VR/VA</TableHead>
@@ -129,6 +131,9 @@ export function IntegracaoVTVRReport() {
                   R$ {row.vtPurchase.toFixed(2)}
                 </TableCell>
                 <TableCell className="text-right bg-muted/10 text-muted-foreground">
+                  R$ {row.vrPurchase.toFixed(2)}
+                </TableCell>
+                <TableCell className="text-right bg-muted/10 text-muted-foreground">
                   R$ {row.cap6.toFixed(2)}
                 </TableCell>
                 <TableCell className="text-right font-bold text-destructive">
@@ -146,7 +151,7 @@ export function IntegracaoVTVRReport() {
             ))}
             {reportData.length === 0 && (
               <TableRow>
-                <TableCell colSpan={10} className="h-32 text-center text-muted-foreground">
+                <TableCell colSpan={11} className="h-32 text-center text-muted-foreground">
                   Nenhum colaborador ativo para calcular.
                 </TableCell>
               </TableRow>

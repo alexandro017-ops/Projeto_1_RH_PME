@@ -227,6 +227,77 @@ export function CustomerRuleModal({
                 </div>
               )}
             </div>
+
+            <div className="space-y-4">
+              <h4 className="font-medium text-sm border-b pb-1 flex justify-between items-center">
+                Padrões de Vale Transporte (VT)
+                <div className="flex items-center gap-2 font-normal">
+                  <Switch
+                    checked={formData.vtAtivo ?? true}
+                    onCheckedChange={(v) => handleChange('vtAtivo', v)}
+                  />
+                  <Label className="text-xs">Ativar VT Padrão</Label>
+                </div>
+              </h4>
+
+              {formData.vtAtivo !== false && (
+                <div className="grid grid-cols-3 gap-4 p-4 bg-muted/20 rounded-lg border">
+                  <div className="space-y-2">
+                    <Label>Tipo de Lançamento</Label>
+                    <Select
+                      value={formData.vtTipo || 'Diário'}
+                      onValueChange={(v) => handleChange('vtTipo', v)}
+                    >
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="Diário">Valor Diário</SelectItem>
+                        <SelectItem value="Mensal">Valor Mensal Fixo</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {formData.vtTipo === 'Mensal' ? (
+                    <div className="space-y-2">
+                      <Label>Valor Mensal (R$)</Label>
+                      <Input
+                        type="number"
+                        step="0.01"
+                        value={formData.vtValorMensal || ''}
+                        onChange={(e) => handleChange('vtValorMensal', Number(e.target.value))}
+                      />
+                    </div>
+                  ) : (
+                    <>
+                      <div className="space-y-2">
+                        <Label>Valor Diário (R$)</Label>
+                        <Input
+                          type="number"
+                          step="0.01"
+                          value={formData.vtValorDiario || ''}
+                          onChange={(e) => handleChange('vtValorDiario', Number(e.target.value))}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>Qtd. de Dias (Máx {currentMonthDays})</Label>
+                        <Input
+                          type="number"
+                          min="0"
+                          max={currentMonthDays}
+                          value={formData.vtDias || ''}
+                          onChange={(e) =>
+                            handleChange(
+                              'vtDias',
+                              Math.min(Number(e.target.value), currentMonthDays),
+                            )
+                          }
+                        />
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
           </TabsContent>
 
           <TabsContent value="legado" className="p-6 flex-1 overflow-y-auto m-0">

@@ -104,6 +104,11 @@ export type CustomerRule = {
   vrValorDiario?: number
   vrValorMensal?: number
   vrDias?: number
+  vtAtivo?: boolean
+  vtTipo?: BenefitType
+  vtValorDiario?: number
+  vtValorMensal?: number
+  vtDias?: number
   [key: string]: any // Fallback for dynamic legacy columns
 }
 
