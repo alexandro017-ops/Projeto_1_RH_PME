@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 export function EmployeeImportModal() {
   const [open, setOpen] = useState(false)
   const { toast } = useToast()
-  const { importEmployees, employees } = useHrStore()
+  const { importEmployees } = useHrStore()
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
   const [importErrors, setImportErrors] = useState<string[]>([])
@@ -46,23 +46,23 @@ export function EmployeeImportModal() {
         .replace(/[\u0300-\u036f]/g, '')
     const headers = firstLine.split(separator).map(normalize)
 
-    const getIdx = (keywords: string[]) =>
-      headers.findIndex((h) => keywords.some((k) => h.includes(k)))
-
-    const idxMatricula = getIdx(['matricula', 'mat'])
-    const idxNome = getIdx(['nome'])
-    const idxAdmissao = getIdx(['admissao', 'data'])
-    const idxSalario = getIdx(['salario', 'valor'])
-    const idxCodDpto = getIdx(['cod dpto', 'codigo dpto', 'cod depto', 'cod'])
-    const idxDescDpto = getIdx([
-      'desc dpto',
-      'descricao dpto',
-      'descricao depto',
-      'departamento',
-      'dpto',
-    ])
-    const idxCpf = getIdx(['cpf'])
-    const idxEscala = getIdx(['escala'])
+    const idxMatricula = headers.findIndex((h) => h === 'matricula' || h === 'mat')
+    const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
+    const idxAdmissao = headers.findIndex((h) => h.includes('admissao') || h.includes('data'))
+    const idxSalario = headers.findIndex(
+      (h) => h.includes('salario') || h.includes('remuneracao') || h.includes('valor'),
+    )
+    const idxCodDpto = headers.findIndex(
+      (h) => (h.includes('cod') && h.includes('dpt')) || h.includes('custo'),
+    )
+    const idxDescDpto = headers.findIndex(
+      (h) =>
+        (h.includes('desc') && h.includes('dpt')) ||
+        (h.includes('departamento') && !h.includes('cod')) ||
+        h === 'dpto',
+    )
+    const idxCpf = headers.findIndex((h) => h.includes('cpf'))
+    const idxEscala = headers.findIndex((h) => h.includes('escala') || h.includes('jornada'))
 
     if (idxMatricula === -1 || idxNome === -1) {
       return { data: [], errors: ['Colunas obrigatórias não encontradas: Matrícula e Nome.'] }
@@ -73,27 +73,14 @@ export function EmployeeImportModal() {
 
     for (let i = 1; i < lines.length; i++) {
       const columns = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
-      if (columns.length < 2) continue
+      if (columns.length === 0) continue
 
       const matricula = columns[idxMatricula]
       const nome = columns[idxNome]
 
       if (!matricula || !nome) {
-        errors.push(`Linha ${i + 1}: Matrícula ou Nome ausentes.`)
+        errors.push(`Linha ${i + 1}: Matrícula ou Nome ausentes. Registro ignorado.`)
         continue
-      }
-
-      // Check unique CPF/Matricula against existing and parsed
-      if (parsedData.some((d) => d.matricula === matricula)) {
-        errors.push(`Linha ${i + 1}: Matrícula ${matricula} duplicada no arquivo.`)
-        continue
-      }
-      if (idxCpf !== -1 && columns[idxCpf]) {
-        const cpf = columns[idxCpf]
-        if (parsedData.some((d) => d.cpf === cpf)) {
-          errors.push(`Linha ${i + 1}: CPF ${cpf} duplicado no arquivo.`)
-          continue
-        }
       }
 
       let hireDate = ''
@@ -109,31 +96,69 @@ export function EmployeeImportModal() {
 
       let salary = undefined
       if (idxSalario !== -1 && columns[idxSalario]) {
-        let salStr = columns[idxSalario].replace(/R\$|\s/g, '')
-        if (salStr.includes(',') && salStr.includes('.')) {
-          salStr = salStr.replace(/\./g, '').replace(',', '.')
-        } else if (salStr.includes(',')) {
-          salStr = salStr.replace(',', '.')
-        }
-        const parsedSal = parseFloat(salStr)
-        if (!isNaN(parsedSal)) {
-          salary = parsedSal
-        } else {
-          errors.push(`Linha ${i + 1}: Formato de salário inválido.`)
-          continue
+        let salStr = columns[idxSalario].replace(/R\$|\s/g, '').trim()
+        if (salStr) {
+          const lastComma = salStr.lastIndexOf(',')
+          const lastDot = salStr.lastIndexOf('.')
+          if (lastComma > -1 && lastDot > -1) {
+            if (lastComma > lastDot) {
+              salStr = salStr.replace(/\./g, '').replace(',', '.')
+            } else {
+              salStr = salStr.replace(/,/g, '')
+            }
+          } else if (lastComma > -1) {
+            salStr = salStr.replace(',', '.')
+          }
+          const parsedSal = parseFloat(salStr)
+          if (!isNaN(parsedSal)) {
+            salary = parsedSal
+          } else {
+            errors.push(`Linha ${i + 1}: Formato de salário inválido. Valor ignorado.`)
+          }
         }
       }
 
-      parsedData.push({
+      let deptCode = idxCodDpto !== -1 ? columns[idxCodDpto] : undefined
+      let department = idxDescDpto !== -1 ? columns[idxDescDpto] : undefined
+
+      if (deptCode && !department && isNaN(Number(deptCode.replace(/\D/g, '')))) {
+        department = deptCode
+        deptCode = undefined
+      } else if (
+        department &&
+        !deptCode &&
+        !isNaN(Number(department)) &&
+        department.trim() !== ''
+      ) {
+        deptCode = department
+        department = undefined
+      }
+
+      let cpf = idxCpf !== -1 && columns[idxCpf] ? columns[idxCpf] : undefined
+      if (cpf && parsedData.some((d) => d.cpf === cpf && d.matricula !== matricula)) {
+        errors.push(`Linha ${i + 1}: CPF ${cpf} já consta nesta importação para outra matrícula.`)
+        cpf = undefined
+      }
+
+      const newData: Partial<Employee> = {
         matricula,
         name: nome,
         ...(hireDate && { hireDate }),
         ...(salary !== undefined && { salary }),
-        ...(idxCodDpto !== -1 && columns[idxCodDpto] && { deptCode: columns[idxCodDpto] }),
-        ...(idxDescDpto !== -1 && columns[idxDescDpto] && { department: columns[idxDescDpto] }),
-        ...(idxCpf !== -1 && columns[idxCpf] && { cpf: columns[idxCpf] }),
-        ...(idxEscala !== -1 && columns[idxEscala] && { escala: columns[idxEscala] }),
-      })
+        ...(deptCode && { deptCode }),
+        ...(department && { department }),
+        ...(cpf && { cpf }),
+        ...(idxEscala !== -1 && columns[idxEscala] !== undefined
+          ? { escala: columns[idxEscala] }
+          : {}),
+      }
+
+      const existingIdx = parsedData.findIndex((d) => d.matricula === matricula)
+      if (existingIdx >= 0) {
+        parsedData[existingIdx] = { ...parsedData[existingIdx], ...newData }
+      } else {
+        parsedData.push(newData)
+      }
     }
 
     return { data: parsedData, errors }
@@ -217,7 +242,7 @@ export function EmployeeImportModal() {
 506748\tJONATHAN DE OLIVEIRA SANTOS\t02/01/2025\t2242.590000\t14401001\tUNICEF - SP\t14533578748\t12x36
 507060\tFELIPE DE OLIVEIRA TORRES MACHA\t24/02/2025\t1621.00\t14401001\tUNICEF - SP\t06991080128\t2ª A 6ª
 507061\tCAROLINE MARTINS FREIRE LEITE\t24/02/2025\t1868.83\t14401001\tUNICEF - SP\t23004138840\tHíbrido
-507129\tMARIA DANIELE QUEIROZ DE MELO\t13/03/2025\t1621.00\t14401001\tUNICEF - SP\t40928643883\t2ª A 6ª`)
+507129\tMARIA DANIELE QUEIROZ DE MELO\t13/03/2025\t1621.00\t14401001\tUNICEF - SP\t40928643883\t`)
   }
 
   return (

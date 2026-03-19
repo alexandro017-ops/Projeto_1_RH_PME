@@ -360,7 +360,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
             status: data.status || 'Ativo',
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
-            escala: data.escala || 'Não definida',
+            escala: data.escala || '',
             avatarSeed: Math.floor(Math.random() * 100),
             gender: Math.random() > 0.5 ? 'male' : 'female',
           } as Employee)

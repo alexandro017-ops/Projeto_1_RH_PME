@@ -44,7 +44,7 @@ export function EmployeeForm({
     deptCode: '',
     role: '',
     status: 'Ativo',
-    escala: '2ª A 6ª',
+    escala: '',
     hireDate: '',
     salary: 0,
     vtTipo: 'Diário',
@@ -67,7 +67,7 @@ export function EmployeeForm({
           deptCode: '',
           role: '',
           status: 'Ativo',
-          escala: '2ª A 6ª',
+          escala: '',
           hireDate: '',
           salary: 0,
           vtTipo: 'Diário',
@@ -96,6 +96,12 @@ export function EmployeeForm({
     }
     onOpenChange(false)
   }
+
+  const defaultScales = ['2ª A 6ª', '12x36', '6x1', 'Híbrido', 'Administrativo']
+  const scaleOptions =
+    formData.escala && !defaultScales.includes(formData.escala)
+      ? [formData.escala, ...defaultScales]
+      : defaultScales
 
   const renderBenefitSection = (label: string, fieldPrefix: 'vt' | 'vr' | 'va') => {
     const tipo = formData[`${fieldPrefix}Tipo` as keyof Employee] as BenefitType
@@ -215,12 +221,25 @@ export function EmployeeForm({
                 />
               </div>
               <div className="space-y-2">
-                <Label>Escala *</Label>
-                <Input
-                  value={formData.escala || ''}
-                  onChange={(e) => setFormData({ ...formData, escala: e.target.value })}
-                  placeholder="Ex: 12x36, 2ª A 6ª"
-                />
+                <Label>Escala</Label>
+                <Select
+                  value={formData.escala || 'Nenhuma'}
+                  onValueChange={(v) =>
+                    setFormData({ ...formData, escala: v === 'Nenhuma' ? '' : v })
+                  }
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Nenhuma">Não definida</SelectItem>
+                    {scaleOptions.map((scale) => (
+                      <SelectItem key={scale} value={scale}>
+                        {scale}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-2">
                 <Label>Status</Label>
