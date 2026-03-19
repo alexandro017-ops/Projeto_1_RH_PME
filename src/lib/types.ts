@@ -70,6 +70,7 @@ export type ImportLogRecord = {
   employeeName: string
   benefitType: string
   value: number
+  action?: 'Criado' | 'Atualizado'
 }
 
 export type ImportLog = {
@@ -79,4 +80,27 @@ export type ImportLog = {
   status: 'Sucesso' | 'Erro'
   totalRecords: number
   records: ImportLogRecord[]
+}
+
+export type ProcessingLogFile = {
+  name: string
+  type: 'PDF' | 'CSV' | 'XLSX' | 'TXT'
+  url?: string
+}
+
+export type ProcessingLog = {
+  id: string
+  date: string
+  action: string
+  details: string
+  files: ProcessingLogFile[]
+}
+
+export type ESocialEvent = {
+  id: string
+  event: string
+  description: string
+  source: string
+  timestamp: string
+  status: 'Enviado' | 'Pendente' | 'Erro'
 }

@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, ShoppingCart, Calculator } from 'lucide-react'
+import { Search, ShoppingCart, Calculator, AlertCircle } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -11,6 +11,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 
@@ -31,7 +32,7 @@ export default function BenefitPurchase() {
   const handleProcessPurchase = () => {
     toast({
       title: 'Compra Processada',
-      description: 'Fechamento de benefícios calculado e preparado para envio.',
+      description: 'Cálculos de benefícios e estimativas de desconto gerados com sucesso.',
     })
     addActivity({
       title: 'Fechamento de Benefícios',
@@ -41,14 +42,21 @@ export default function BenefitPurchase() {
     })
   }
 
+  // Params
+  const VR_DISCOUNT_PERCENT = 0.138 // 13.8%
+  const VT_DISCOUNT_PERCENT = 0.06 // 6%
+
+  const currentYear = new Date().getFullYear()
+  const currentMonth = new Date().getMonth()
+
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Compra de Benefícios</h1>
           <p className="text-muted-foreground">
-            Calcule o custo mensal dos pacotes e gere a lista de pedidos baseada no perfil dos
-            colaboradores.
+            Cálculo de custo mensal de pacotes e estimativa parametrizada de descontos em folha
+            (VR/VT/Saúde).
           </p>
         </div>
         <Button onClick={handleProcessPurchase} className="gap-2">
@@ -83,48 +91,92 @@ export default function BenefitPurchase() {
             <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
               <TableRow>
                 <TableHead>Colaborador</TableHead>
-                <TableHead>Plano Saúde</TableHead>
-                <TableHead className="text-right">VR Mensal</TableHead>
-                <TableHead className="text-right">VT Mensal</TableHead>
-                <TableHead className="text-right">Custo Estimado</TableHead>
-                <TableHead className="text-right">Desconto Estimado</TableHead>
+                <TableHead className="text-right">VR Compra / Desc</TableHead>
+                <TableHead className="text-right">VT Compra / Desc</TableHead>
+                <TableHead className="text-right">Saúde / Desc</TableHead>
+                <TableHead className="text-right bg-muted/30">Custo Total</TableHead>
+                <TableHead className="text-right bg-muted/30">Total a Descontar</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filteredData.map((emp) => {
+                const hireDate = new Date(emp.hireDate)
+                let salaryBase = emp.salary || 0
+                let isProportional = false
+
+                // Proportional Salary Logic
+                if (
+                  hireDate.getFullYear() === currentYear &&
+                  hireDate.getMonth() === currentMonth
+                ) {
+                  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
+                  const daysWorked = daysInMonth - hireDate.getDate() + 1
+                  salaryBase = (salaryBase / 30) * daysWorked
+                  isProportional = true
+                }
+
+                // Purchases
                 const vtMensal = (emp.vtDiario || 0) * diasUteis
                 const vrMensal = (emp.vrDiario || 0) * diasUteis
                 const saudeCusto = emp.healthPlan ? 350 : 0
                 const custoTotal = vtMensal + vrMensal + saudeCusto
 
-                // Simulação de desconto (6% VT + desc Saúde)
-                const descVt = (emp.salary || 0) * 0.06
+                // Estimated Discounts
+                const descVr = vrMensal * VR_DISCOUNT_PERCENT
+                const maxDescVtAllowed = salaryBase * VT_DISCOUNT_PERCENT
+                const descVt = Math.min(vtMensal, maxDescVtAllowed)
+
                 let descSaude = 0
                 if (emp.healthPlanDiscountType === 'Valor')
                   descSaude = emp.healthPlanDiscountValue || 0
                 else if (emp.healthPlanDiscountType === 'Percentual')
                   descSaude = saudeCusto * ((emp.healthPlanDiscountValue || 0) / 100)
 
-                const descontoEstimado = Math.min(vtMensal, descVt) + descSaude
+                const descontoEstimadoTotal = descVr + descVt + descSaude
 
                 return (
                   <TableRow key={emp.id} className="hover:bg-muted/30">
                     <TableCell>
-                      <div className="font-medium">{emp.name}</div>
-                      <div className="text-xs text-muted-foreground">Mat: {emp.matricula}</div>
+                      <div className="font-medium flex items-center gap-2">
+                        {emp.name}
+                        {isProportional && (
+                          <Badge
+                            variant="outline"
+                            className="text-[10px] h-5 border-amber-300 text-amber-600 bg-amber-50"
+                            title="Salário proporcional (Admissão no mês)"
+                          >
+                            <AlertCircle className="w-3 h-3 mr-1" />
+                            Proporcional
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-xs text-muted-foreground mt-0.5">
+                        Mat: {emp.matricula} • Salário Base: R$ {salaryBase.toFixed(2)}
+                      </div>
                     </TableCell>
-                    <TableCell className="text-sm">{emp.healthPlan || '-'}</TableCell>
-                    <TableCell className="text-right font-medium text-emerald-600">
-                      R$ {vrMensal.toFixed(2)}
+                    <TableCell className="text-right">
+                      <div className="font-medium text-emerald-600">R$ {vrMensal.toFixed(2)}</div>
+                      <div className="text-xs text-destructive">
+                        - R$ {descVr.toFixed(2)} (13.8%)
+                      </div>
                     </TableCell>
-                    <TableCell className="text-right font-medium">
-                      R$ {vtMensal.toFixed(2)}
+                    <TableCell className="text-right">
+                      <div className="font-medium">R$ {vtMensal.toFixed(2)}</div>
+                      <div className="text-xs text-destructive">- R$ {descVt.toFixed(2)} (6%)</div>
                     </TableCell>
-                    <TableCell className="text-right font-bold">
+                    <TableCell className="text-right">
+                      <div className="font-medium text-sm">
+                        {emp.healthPlan ? `R$ ${saudeCusto.toFixed(2)}` : '-'}
+                      </div>
+                      {emp.healthPlan && (
+                        <div className="text-xs text-destructive">- R$ {descSaude.toFixed(2)}</div>
+                      )}
+                    </TableCell>
+                    <TableCell className="text-right font-bold bg-muted/10">
                       R$ {custoTotal.toFixed(2)}
                     </TableCell>
-                    <TableCell className="text-right font-semibold text-destructive">
-                      - R$ {descontoEstimado.toFixed(2)}
+                    <TableCell className="text-right font-bold text-destructive bg-muted/10">
+                      - R$ {descontoEstimadoTotal.toFixed(2)}
                     </TableCell>
                   </TableRow>
                 )

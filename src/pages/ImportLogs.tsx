@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, Eye } from 'lucide-react'
+import { Search, Eye, Download } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
@@ -37,7 +37,8 @@ export default function ImportLogs() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Logs de Importação</h1>
           <p className="text-muted-foreground">
-            Acompanhe o histórico de processamento de planilhas de benefícios e descontos.
+            Acompanhe o histórico de processamento de planilhas e detalhes dos registros
+            atualizados.
           </p>
         </div>
       </div>
@@ -102,17 +103,23 @@ export default function ImportLogs() {
       </Card>
 
       <Dialog open={!!selectedLog} onOpenChange={(o) => !o && setSelectedLog(null)}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-hidden flex flex-col">
-          <DialogHeader className="shrink-0">
-            <DialogTitle>Detalhes da Importação</DialogTitle>
-            <DialogDescription>
-              Processado em {selectedLog?.date} - Status: {selectedLog?.status}
-            </DialogDescription>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
+          <DialogHeader className="shrink-0 flex flex-row items-start justify-between pr-6">
+            <div>
+              <DialogTitle>Detalhes da Importação</DialogTitle>
+              <DialogDescription>
+                Processado em {selectedLog?.date} - Status: {selectedLog?.status}
+              </DialogDescription>
+            </div>
+            <Button variant="outline" size="sm" className="gap-2 shrink-0">
+              <Download className="h-4 w-4" /> Baixar Planilha Original
+            </Button>
           </DialogHeader>
-          <div className="flex-1 overflow-auto min-h-0 py-4">
+          <div className="flex-1 overflow-auto min-h-0 py-4 border rounded-md mt-4">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/50">
                 <TableRow>
+                  <TableHead className="w-[120px]">Ação</TableHead>
                   <TableHead>Colaborador</TableHead>
                   <TableHead>Tipo Benefício</TableHead>
                   <TableHead className="text-right">Valor Integrado</TableHead>
@@ -121,6 +128,18 @@ export default function ImportLogs() {
               <TableBody>
                 {selectedLog?.records.map((record, i) => (
                   <TableRow key={i}>
+                    <TableCell>
+                      <Badge
+                        variant={record.action === 'Criado' ? 'default' : 'secondary'}
+                        className={
+                          record.action === 'Criado'
+                            ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                            : ''
+                        }
+                      >
+                        {record.action || 'Processado'}
+                      </Badge>
+                    </TableCell>
                     <TableCell className="font-medium">{record.employeeName}</TableCell>
                     <TableCell>{record.benefitType}</TableCell>
                     <TableCell className="text-right font-semibold text-primary">

@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import useHrStore from '@/stores/useHrStore'
+import { useToast } from '@/hooks/use-toast'
 
 export function FechamentoModal({
   open,
@@ -20,6 +22,8 @@ export function FechamentoModal({
 }) {
   const [step, setStep] = useState(0)
   const [isProcessing, setIsProcessing] = useState(false)
+  const { addProcessingLog, addESocialEvent } = useHrStore()
+  const { toast } = useToast()
 
   const steps = [
     'Consolidação de Conferências',
@@ -39,8 +43,42 @@ export function FechamentoModal({
       if (currentStep >= steps.length) {
         clearInterval(interval)
         setIsProcessing(false)
+        finalizeProcessing()
       }
     }, 1500)
+  }
+
+  const finalizeProcessing = () => {
+    const today = new Date()
+    const monthStr = `${String(today.getMonth() + 1).padStart(2, '0')}/${today.getFullYear()}`
+    const timeStr = `${today.toLocaleDateString('pt-BR')} ${today.getHours()}:${String(today.getMinutes()).padStart(2, '0')}`
+
+    // Add Processing Log
+    addProcessingLog({
+      date: timeStr,
+      action: `Fechamento Automático - Competência ${monthStr}`,
+      details:
+        'Processamento de folha concluído com sucesso, validações realizadas e arquivos gerados.',
+      files: [
+        { name: `Relatorio_Fechamento_${monthStr.replace('/', '')}.pdf`, type: 'PDF' },
+        { name: `Exportacao_Dominio_${monthStr.replace('/', '')}.txt`, type: 'TXT' },
+        { name: `Memoria_Calculo_${monthStr.replace('/', '')}.xlsx`, type: 'XLSX' },
+      ],
+    })
+
+    // Add Mock ESocial Event
+    addESocialEvent({
+      event: 'S-1210',
+      description: 'Pagamentos de Rendimentos do Trabalho',
+      source: 'Consolidação de Fechamento Automático',
+      timestamp: new Date().toLocaleString('pt-BR'),
+      status: 'Enviado',
+    })
+
+    toast({
+      title: 'Fechamento Concluído',
+      description: 'Os relatórios de processamento foram gerados e estão disponíveis na aba Logs.',
+    })
   }
 
   useEffect(() => {
@@ -116,7 +154,7 @@ export function FechamentoModal({
                   <p className="text-muted-foreground text-xs mb-2">Arquivos Gerados com Sucesso</p>
                   <div className="space-y-1.5">
                     <p className="font-medium flex justify-between items-center text-xs">
-                      <span>eSocial S-2220</span>
+                      <span>eSocial S-2220 / S-1210</span>
                       <CheckCircle2 className="h-4 w-4 text-emerald-500" />
                     </p>
                     <p className="font-medium flex justify-between items-center text-xs">
