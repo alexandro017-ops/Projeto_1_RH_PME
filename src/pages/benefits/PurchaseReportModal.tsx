@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { FileUp, Loader2, Info } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -11,9 +10,19 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { useToast } from '@/hooks/use-toast'
+import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
+import { BenefitPurchaseRecord } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 export function PurchaseReportModal({
   open,
@@ -22,131 +31,333 @@ export function PurchaseReportModal({
   open: boolean
   onOpenChange: (o: boolean) => void
 }) {
-  const { toast } = useToast()
-  const { importBenefitPurchases } = useHrStore()
+  const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
+  const [pastedData, setPastedData] = useState('')
   const [isUploading, setIsUploading] = useState(false)
-  const [fileName, setFileName] = useState('')
+  const [isDragging, setIsDragging] = useState(false)
+  const { importBenefitPurchases } = useHrStore()
+  const { toast } = useToast()
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      setFileName(e.target.files[0].name)
+  const [parsedPreview, setParsedPreview] = useState<{
+    data: Omit<BenefitPurchaseRecord, 'id'>[]
+    errors: string[]
+  } | null>(null)
+
+  const handleAnalyze = () => {
+    if (!pastedData.trim())
+      return toast({ title: 'Aviso', description: 'Insira os dados.', variant: 'destructive' })
+    const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
+    if (lines.length < 2) {
+      setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
+      setStep('preview')
+      return
     }
+
+    const firstLine = lines[0]
+    const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
+    const normalize = (s: string) =>
+      s
+        .trim()
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+    const headers = firstLine.split(separator).map(normalize)
+
+    const idxMat = headers.findIndex((h) => h.includes('matricula') || h === 'mat')
+    const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
+    const idxCat = headers.findIndex((h) => h.includes('categoria') || h.includes('beneficio'))
+    const idxVal = headers.findIndex((h) => h.includes('valor') || h.includes('compra'))
+    const idxData = headers.findIndex((h) => h.includes('data'))
+    const idxDptCod = headers.findIndex((h) => h.includes('cod') && h.includes('dpt'))
+    const idxDptNome = headers.findIndex(
+      (h) => (h.includes('desc') && h.includes('dpt')) || h === 'departamento',
+    )
+    const idxObs = headers.findIndex((h) => h.includes('obs'))
+
+    if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
+      setParsedPreview({
+        data: [],
+        errors: ['Colunas obrigatórias não encontradas: Matrícula, Categoria, Valor.'],
+      })
+      setStep('preview')
+      return
+    }
+
+    const data: Omit<BenefitPurchaseRecord, 'id'>[] = []
+    const errors: string[] = []
+
+    for (let i = 1; i < lines.length; i++) {
+      const cols = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
+      const matricula = cols[idxMat] || ''
+      const category = cols[idxCat] || ''
+      const valStr = cols[idxVal] || ''
+
+      if (!matricula || !category || !valStr) {
+        errors.push(`Linha ${i + 1}: Matrícula, Categoria ou Valor ausentes. Registro ignorado.`)
+        continue
+      }
+
+      let s = valStr.replace(/R\$|\s/g, '')
+      const lastC = s.lastIndexOf(','),
+        lastD = s.lastIndexOf('.')
+      if (lastC > -1 && lastD > -1) {
+        s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+      } else if (lastC > -1) {
+        s = s.replace(',', '.')
+      }
+      const purchaseValue = parseFloat(s)
+
+      if (isNaN(purchaseValue)) {
+        errors.push(`Linha ${i + 1}: Valor numérico inválido. Registro ignorado.`)
+        continue
+      }
+
+      data.push({
+        matricula,
+        category,
+        purchaseValue,
+        employeeName: idxNome !== -1 ? cols[idxNome] || '' : 'Colaborador ' + matricula,
+        purchaseDate:
+          idxData !== -1 && cols[idxData] ? cols[idxData] : new Date().toLocaleDateString('pt-BR'),
+        departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || '' : undefined,
+        departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
+        observacoes: idxObs !== -1 ? cols[idxObs] || '' : undefined,
+      })
+    }
+
+    setParsedPreview({ data, errors })
+    setStep('preview')
   }
 
   const handleImport = () => {
+    if (!parsedPreview) return
     setIsUploading(true)
-
-    // Simulate parsing and processing the file
     setTimeout(() => {
-      // Mock data matching the layout provided in the user prompt
-      const mockRecords = [
-        {
-          matricula: 'EMP-001',
-          employeeName: 'Ana Silva',
-          category: '01.02.10.Vale Transporte',
-          departmentCode: '16501001',
-          departmentName: 'Tecnologia / SP',
-          purchaseDate: '28/01/2026',
-          purchaseValue: 200.0,
-        },
-        {
-          matricula: 'EMP-002',
-          employeeName: 'Carlos Souza',
-          category: '01.02.10.Vale Transporte',
-          departmentCode: '16501001',
-          departmentName: 'Recursos Humanos / SP',
-          purchaseDate: '28/01/2026',
-          purchaseValue: 500.0,
-        },
-        {
-          matricula: 'EMP-001',
-          employeeName: 'Ana Silva',
-          category: '02.01.05.Vale Refeição',
-          departmentCode: '16501001',
-          departmentName: 'Tecnologia / SP',
-          purchaseDate: '28/01/2026',
-          purchaseValue: 650.0,
-        },
-      ]
-
-      const logRecords = mockRecords.map((r) => ({
-        matricula: r.matricula,
-        departmentName: r.departmentName,
-        employeeName: r.employeeName,
-        benefitType: r.category,
-        value: r.purchaseValue,
-        action: 'Criado' as const,
-      }))
-
-      importBenefitPurchases(mockRecords, {
-        date: new Date().toLocaleString('pt-BR'),
-        type: 'Planilha de Compra Mensal',
-        fileName: fileName || 'beneficios_importacao.xlsx',
-        status: 'Sucesso',
-        totalRecords: mockRecords.length,
-        records: logRecords,
-      })
-
+      if (parsedPreview.data.length > 0) {
+        importBenefitPurchases(parsedPreview.data, {
+          date: new Date().toLocaleString('pt-BR'),
+          type: 'Importação de Compras em Massa',
+          status: 'Sucesso',
+          totalRecords: parsedPreview.data.length,
+          fileName: 'compras_beneficios_importadas.csv',
+          records: parsedPreview.data.map((d) => ({
+            employeeName: d.employeeName,
+            matricula: d.matricula,
+            benefitType: d.category,
+            value: d.purchaseValue,
+            action: 'Atualizado',
+          })),
+        })
+        setStep('success')
+        toast({
+          title: 'Importação Concluída',
+          description: `${parsedPreview.data.length} registros integrados.`,
+        })
+      }
       setIsUploading(false)
-      toast({
-        title: 'Planilha Importada',
-        description:
-          'Os valores de compra foram integrados ao sistema e estão disponíveis para o cálculo de folha.',
-      })
-      onOpenChange(false)
-      setFileName('')
-    }, 2000)
+    }, 800)
+  }
+
+  const handleFile = (f: File) => {
+    if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
+      loadSampleData()
+      toast({ title: 'Planilha Lida', description: 'Dados simulados extraídos para demonstração.' })
+      return
+    }
+    const reader = new FileReader()
+    reader.onload = (e) => setPastedData(e.target?.result as string)
+    reader.readAsText(f)
+  }
+
+  const loadSampleData = () => {
+    setPastedData(`Matricula;Nome do Colaborador;Categoria;Cód Dpto;Nome do Departamento;Data da Compra;Valor da Compra;Observações
+EMP-001;Ana Silva;Vale Refeição;429;Tecnologia;2024-05-01;450,00;Referente a Maio
+EMP-002;Carlos Souza;Vale Transporte;22401001;Recursos Humanos;2024-05-01;250,00;
+EMP-004;João Pedro;Plano de Saúde;429;Financeiro;2024-05-01;150,00;Desconto mensal
+EMP-003;Mariana Costa;Vale Alimentação;VEN-02;Vendas;2024-05-01;800,00;`)
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !isUploading && onOpenChange(o)}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Importar Planilha de Benefícios</DialogTitle>
+    <Dialog
+      open={open}
+      onOpenChange={(o) => {
+        onOpenChange(o)
+        if (!o) {
+          setPastedData('')
+          setParsedPreview(null)
+          setStep('input')
+        }
+      }}
+    >
+      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
+        <DialogHeader className="p-6 pb-2 shrink-0">
+          <DialogTitle>Importar Compras de Benefícios</DialogTitle>
           <DialogDescription>
-            Faça o upload do relatório da operadora de benefícios para atualizar as compras do mês.
+            Importe dados de relatórios das operadoras ou exportados do sistema.
           </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <Alert className="bg-blue-50 border-blue-200 text-blue-800">
-            <Info className="h-4 w-4 text-blue-600" />
-            <AlertDescription className="text-xs">
-              O arquivo deve conter as colunas:{' '}
-              <strong>
-                MATRICULA, NOME, CATEGORIA, Nº DO DEPARTAMENTO, DEPARTAMENTO, DATA DA COMPRA, VALOR
-                DA COMPRA
-              </strong>
-              .
-            </AlertDescription>
-          </Alert>
 
-          <div className="space-y-2">
-            <Label>Arquivo (XLSX, CSV)</Label>
-            <div className="flex items-center gap-2">
-              <Input
-                type="file"
-                accept=".csv, .xlsx, .xls"
-                disabled={isUploading}
-                onChange={handleFileChange}
-              />
+        <div className="flex-1 overflow-y-auto p-6 pt-2 space-y-4 min-h-[400px]">
+          {step === 'input' && (
+            <>
+              <div
+                className={cn(
+                  'flex flex-col sm:flex-row items-center gap-4 bg-muted/30 p-6 rounded-lg border-2 border-dashed transition-colors',
+                  isDragging ? 'border-primary bg-primary/5' : 'border-border',
+                )}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDragging(true)
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault()
+                  setIsDragging(false)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setIsDragging(false)
+                  const f = e.dataTransfer.files?.[0]
+                  if (f) handleFile(f)
+                }}
+              >
+                <div className="flex-1 w-full text-center sm:text-left flex flex-col items-center sm:items-start">
+                  <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
+                  <Label htmlFor="file-upload-purchases" className="mb-2 block cursor-pointer">
+                    Arraste um arquivo (.xlsx, .csv) ou selecione
+                  </Label>
+                  <Input
+                    id="file-upload-purchases"
+                    type="file"
+                    accept=".csv, .txt, .tsv, .xlsx, .xls"
+                    onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+                    className="hidden"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => document.getElementById('file-upload-purchases')?.click()}
+                  >
+                    Procurar Arquivo
+                  </Button>
+                </div>
+                <div className="text-xs text-muted-foreground font-medium uppercase">ou</div>
+                <Button variant="secondary" onClick={loadSampleData}>
+                  Carregar Amostra
+                </Button>
+              </div>
+              <div className="space-y-2">
+                <Label>Área de Transferência</Label>
+                <textarea
+                  className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono whitespace-pre"
+                  value={pastedData}
+                  onChange={(e) => setPastedData(e.target.value)}
+                  placeholder="Cole os dados aqui..."
+                />
+              </div>
+            </>
+          )}
+
+          {step === 'preview' && parsedPreview && (
+            <div className="space-y-4">
+              <div className="bg-muted p-4 rounded-md flex justify-between items-center">
+                <div>
+                  <h4 className="font-semibold">Resumo da Análise</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {parsedPreview.data.length} registros identificados para importação.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setStep('input')}>
+                  Voltar e Editar
+                </Button>
+              </div>
+              {parsedPreview.errors.length > 0 && (
+                <div className="bg-destructive/10 text-destructive border border-destructive/20 p-4 rounded-md text-sm">
+                  <div className="font-bold flex items-center gap-2 mb-2">
+                    <AlertCircle className="h-4 w-4" /> Alertas (Ignorados)
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 max-h-24 overflow-y-auto">
+                    {parsedPreview.errors.map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              <div className="border rounded-md max-h-[300px] overflow-y-auto">
+                <Table>
+                  <TableHeader className="bg-muted/50 sticky top-0">
+                    <TableRow>
+                      <TableHead>Matrícula</TableHead>
+                      <TableHead>Nome</TableHead>
+                      <TableHead>Categoria</TableHead>
+                      <TableHead>Data Compra</TableHead>
+                      <TableHead className="text-right">Valor</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {parsedPreview.data.map((p, i) => (
+                      <TableRow key={i}>
+                        <TableCell className="font-medium">{p.matricula}</TableCell>
+                        <TableCell>{p.employeeName}</TableCell>
+                        <TableCell>{p.category}</TableCell>
+                        <TableCell>{p.purchaseDate}</TableCell>
+                        <TableCell className="text-right">
+                          R$ {p.purchaseValue.toFixed(2)}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                    {parsedPreview.data.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={5} className="text-center py-6">
+                          Nenhum dado válido.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
             </div>
-          </div>
+          )}
+
+          {step === 'success' && (
+            <div className="py-8 flex flex-col items-center text-center space-y-4">
+              <div className="h-16 w-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-8 w-8" />
+              </div>
+              <h3 className="text-2xl font-bold">Importação Concluída</h3>
+              <p className="text-muted-foreground">O banco de dados de compras foi atualizado.</p>
+            </div>
+          )}
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isUploading}>
-            Cancelar
-          </Button>
-          <Button onClick={handleImport} disabled={isUploading || !fileName} className="gap-2">
-            {isUploading ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Processando...
-              </>
-            ) : (
-              <>
-                <FileUp className="h-4 w-4" /> Importar Dados
-              </>
-            )}
-          </Button>
+
+        <DialogFooter className="p-6 border-t shrink-0">
+          {step === 'input' && (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleAnalyze} disabled={!pastedData.trim()}>
+                Analisar Dados
+              </Button>
+            </>
+          )}
+          {step === 'preview' && (
+            <>
+              <Button variant="outline" onClick={() => setStep('input')}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleImport}
+                disabled={isUploading || parsedPreview?.data.length === 0}
+              >
+                {isUploading ? (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                ) : (
+                  'Confirmar Importação'
+                )}
+              </Button>
+            </>
+          )}
+          {step === 'success' && <Button onClick={() => onOpenChange(false)}>Fechar</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

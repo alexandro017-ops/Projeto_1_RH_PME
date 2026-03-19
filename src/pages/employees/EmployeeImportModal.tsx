@@ -92,70 +92,76 @@ export function EmployeeImportModal() {
 
     for (let i = 1; i < lines.length; i++) {
       const cols = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
-      if (cols.length === 0) continue
 
-      const matricula = cols[idxMat]
-      const nome = cols[idxNome]
+      const matricula = idxMat !== -1 ? cols[idxMat] : ''
+      const nome = idxNome !== -1 ? cols[idxNome] : ''
 
       if (!matricula || !nome) {
         errors.push(`Linha ${i + 1}: Matrícula ou Nome ausentes. Registro ignorado.`)
         continue
       }
 
-      let hireDate = ''
-      if (idxAdm !== -1 && cols[idxAdm]) {
-        const parts = cols[idxAdm].split('/')
-        hireDate =
-          parts.length === 3
-            ? `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
-            : cols[idxAdm]
-      }
-
-      let salary = undefined
-      if (idxSal !== -1 && cols[idxSal]) {
-        let s = cols[idxSal].replace(/R\$|\s/g, '')
-        const lastC = s.lastIndexOf(','),
-          lastD = s.lastIndexOf('.')
-        if (lastC > -1 && lastD > -1) {
-          s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
-        } else if (lastC > -1) {
-          s = s.replace(',', '.')
-        }
-        const p = parseFloat(s)
-        if (!isNaN(p)) salary = p
-        else errors.push(`Linha ${i + 1}: Formato de salário inválido. Valor ignorado.`)
-      }
-
-      let deptCode = idxCodDpt !== -1 ? cols[idxCodDpt] : undefined
-      let department = idxDescDpt !== -1 ? cols[idxDescDpt] : undefined
-      if (deptCode && !department && isNaN(Number(deptCode.replace(/\D/g, '')))) {
-        department = deptCode
-        deptCode = undefined
-      } else if (department && !deptCode && !isNaN(Number(department))) {
-        deptCode = department
-        department = undefined
-      }
-
-      let cpf = idxCpf !== -1 && cols[idxCpf] ? cols[idxCpf] : undefined
-      if (cpf && data.some((d) => d.cpf === cpf && d.matricula !== matricula)) {
-        errors.push(`Linha ${i + 1}: CPF já consta nesta importação.`)
-        cpf = undefined
-      }
-
       const newData: Partial<Employee> = {
         matricula,
         name: nome,
-        ...(hireDate && { hireDate }),
-        ...(salary !== undefined && { salary }),
-        ...(deptCode && { deptCode }),
-        ...(department && { department }),
-        ...(cpf && { cpf }),
-        escala: idxEsc !== -1 && cols[idxEsc] !== undefined ? cols[idxEsc] : '',
       }
 
+      if (idxAdm !== -1) {
+        let hireDate = cols[idxAdm] || ''
+        if (hireDate.includes('/')) {
+          const parts = hireDate.split('/')
+          if (parts.length === 3)
+            hireDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
+        }
+        newData.hireDate = hireDate
+      }
+
+      if (idxSal !== -1) {
+        if (cols[idxSal]) {
+          let s = cols[idxSal].replace(/R\$|\s/g, '')
+          const lastC = s.lastIndexOf(',')
+          const lastD = s.lastIndexOf('.')
+          if (lastC > -1 && lastD > -1) {
+            s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+          } else if (lastC > -1) {
+            s = s.replace(',', '.')
+          }
+          const p = parseFloat(s)
+          newData.salary = !isNaN(p) ? p : undefined
+          if (isNaN(p)) errors.push(`Linha ${i + 1}: Salário inválido. Ignorado.`)
+        } else {
+          newData.salary = undefined
+        }
+      }
+
+      let deptCode = idxCodDpt !== -1 ? cols[idxCodDpt] || '' : undefined
+      let department = idxDescDpt !== -1 ? cols[idxDescDpt] || '' : undefined
+
+      if (deptCode && !department && isNaN(Number(deptCode.replace(/\D/g, '')))) {
+        department = deptCode
+        deptCode = ''
+      } else if (department && !deptCode && !isNaN(Number(department))) {
+        deptCode = department
+        department = ''
+      }
+
+      let cpf = idxCpf !== -1 ? cols[idxCpf] || '' : undefined
+      if (cpf && data.some((d) => d.cpf === cpf && d.matricula !== matricula)) {
+        errors.push(`Linha ${i + 1}: CPF já consta nesta importação.`)
+        cpf = ''
+      }
+
+      if (idxCodDpt !== -1) newData.deptCode = deptCode
+      if (idxDescDpt !== -1) newData.department = department
+      if (idxCpf !== -1) newData.cpf = cpf
+      if (idxEsc !== -1) newData.escala = cols[idxEsc] || ''
+
       const exIdx = data.findIndex((d) => d.matricula === matricula)
-      if (exIdx >= 0) data[exIdx] = { ...data[exIdx], ...newData }
-      else data.push(newData)
+      if (exIdx >= 0) {
+        data[exIdx] = { ...data[exIdx], ...newData }
+      } else {
+        data.push(newData)
+      }
     }
 
     setParsedPreview({ data, errors })
@@ -191,15 +197,15 @@ export function EmployeeImportModal() {
   }
 
   const loadSampleData = () => {
-    setPastedData(`Matricula\tNome\tAdmissão\tSalário\tCód Dpto\tDescrição Dpto\tCPF\tEscala
-506748\tJONATHAN DE OLIVEIRA SANTOS\t02/01/2025\t2242.590000\t14401001\tUNICEF - SP\t14533578748\t12x36
-507060\tFELIPE DE OLIVEIRA MACHADO\t24/02/2025\t1621.00\t14401001\tUNICEF - SP\t06991080128\t2ª A 6ª
-507061\tCAROLINE MARTINS FREIRE\t24/02/2025\t1868.83\t14401001\tUNICEF - SP\t23004138840\tHíbrido
-507129\tMARIA DANIELE QUEIROZ\t13/03/2025\t1621.00\t14401001\tUNICEF - SP\t40928643883\t
-507130\tLUCAS MENDES DA SILVA\t15/03/2025\t3450.50\t14401002\tUNICEF - RJ\t11122233344\t6x1
-507131\tANA BEATRIZ SOUZA\t20/03/2025\t2100.00\t14401002\tUNICEF - RJ\t55566677788\t2ª A 6ª
-507132\tPEDRO HENRIQUE LIMA\t01/04/2025\t4200.75\t14401003\tUNICEF - MG\t99988877766\tAdministrativo
-507133\tJULIANA ALVES COSTA\t05/04/2025\t2800.00\t14401003\tUNICEF - MG\t44433322211\t`)
+    setPastedData(`Matricula;Nome;Admissão;Salário;Cód Dpto;Descrição Dpto;CPF;Escala
+506748;JONATHAN DE OLIVEIRA SANTOS;02/01/2025;2242,59;14401001;UNICEF - SP;14533578748;12x36
+507060;FELIPE DE OLIVEIRA MACHADO;24/02/2025;1621,00;14401001;UNICEF - SP;06991080128;2ª A 6ª
+507061;CAROLINE MARTINS FREIRE;24/02/2025;1868,83;14401001;UNICEF - SP;23004138840;Híbrido
+507129;MARIA DANIELE QUEIROZ;13/03/2025;1621,00;14401001;UNICEF - SP;40928643883;
+507130;LUCAS MENDES DA SILVA;15/03/2025;3450,50;14401002;UNICEF - RJ;11122233344;6x1
+507131;ANA BEATRIZ SOUZA;20/03/2025;2100,00;14401002;UNICEF - RJ;55566677788;2ª A 6ª
+507132;PEDRO HENRIQUE LIMA;01/04/2025;4200,75;14401003;UNICEF - MG;99988877766;Administrativo
+507133;JULIANA ALVES COSTA;05/04/2025;2800,00;14401003;UNICEF - MG;44433322211;`)
   }
 
   return (
@@ -336,7 +342,9 @@ export function EmployeeImportModal() {
                             ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
                             : '-'}
                         </TableCell>
-                        <TableCell>{emp.salary ? `R$ ${emp.salary.toFixed(2)}` : '-'}</TableCell>
+                        <TableCell>
+                          {emp.salary !== undefined ? `R$ ${emp.salary.toFixed(2)}` : '-'}
+                        </TableCell>
                         <TableCell>{emp.escala || '-'}</TableCell>
                       </TableRow>
                     ))}

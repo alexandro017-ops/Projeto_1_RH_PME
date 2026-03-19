@@ -19,7 +19,7 @@ import { BenefitFormModal } from './benefits/BenefitFormModal'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Benefits() {
-  const { benefits } = useHrStore()
+  const { benefits, benefitPurchases } = useHrStore()
   const { toast } = useToast()
   const [reportOpen, setReportOpen] = useState(false)
   const [rulesOpen, setRulesOpen] = useState(false)
@@ -27,7 +27,41 @@ export default function Benefits() {
   const [newBenefitOpen, setNewBenefitOpen] = useState(false)
 
   const handleExport = () => {
-    toast({ title: 'Exportação Concluída', description: 'O relatório de compras foi gerado.' })
+    const headers = [
+      'Matricula',
+      'Nome do Colaborador',
+      'Categoria',
+      'Cód Dpto',
+      'Nome do Departamento',
+      'Data da Compra',
+      'Valor da Compra',
+      'Observações',
+    ]
+    const rows = benefitPurchases.map((p) =>
+      [
+        p.matricula,
+        p.employeeName,
+        p.category,
+        p.departmentCode || '',
+        p.departmentName || '',
+        p.purchaseDate || '',
+        p.purchaseValue.toString(),
+        p.observacoes || '',
+      ].join(';'),
+    )
+    const csvContent = headers.join(';') + '\n' + rows.join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', 'compras_beneficios_export.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    toast({
+      title: 'Exportação Concluída',
+      description: 'O relatório atual de compras foi gerado.',
+    })
   }
 
   return (

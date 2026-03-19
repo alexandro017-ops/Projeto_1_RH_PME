@@ -37,6 +37,7 @@ interface HrStoreState {
   addActivity: (activity: Omit<Activity, 'id'>) => void
   addBenefit: (benefit: Omit<Benefit, 'id'>) => void
   addImportLog: (log: Omit<ImportLog, 'id'>) => void
+  deleteImportLog: (id: string) => void
   addProcessingLog: (log: Omit<ProcessingLog, 'id'>) => void
   addESocialEvent: (event: Omit<ESocialEvent, 'id'>) => void
   importBenefitPurchases: (
@@ -209,6 +210,7 @@ const initialDocuments: Document[] = [
     size: '2.4 MB',
   },
 ]
+
 const initialActivities: Activity[] = [
   {
     id: '1',
@@ -218,6 +220,7 @@ const initialActivities: Activity[] = [
     icon: 'user',
   },
 ]
+
 const initialAudits: AuditRecord[] = [
   {
     id: 'a1',
@@ -229,6 +232,7 @@ const initialAudits: AuditRecord[] = [
     competence: '05/2024',
   },
 ]
+
 const initialImportLogs: ImportLog[] = [
   {
     id: '1',
@@ -240,6 +244,7 @@ const initialImportLogs: ImportLog[] = [
     records: [],
   },
 ]
+
 const initialProcessingLogs: ProcessingLog[] = [
   {
     id: '1',
@@ -249,6 +254,7 @@ const initialProcessingLogs: ProcessingLog[] = [
     files: [{ name: 'Relatorio.pdf', type: 'PDF' }],
   },
 ]
+
 const initialESocialEvents: ESocialEvent[] = [
   {
     id: 'e1',
@@ -260,35 +266,86 @@ const initialESocialEvents: ESocialEvent[] = [
   },
 ]
 
+const getLocal = <T,>(key: string, def: T): T => {
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved) return JSON.parse(saved)
+  } catch (e) {
+    console.warn(`Failed to parse local storage for ${key}`, e)
+  }
+  return def
+}
+
 const HrContext = createContext<HrStoreState | null>(null)
 
 export function HrProvider({ children }: { children: ReactNode }) {
   const [isTestMode, setIsTestMode] = useState(false)
 
-  const [employees, setEmployees] = useState<Employee[]>(initialEmployees)
-  const [benefits, setBenefits] = useState<Benefit[]>(initialBenefits)
-  const [frequencies, setFrequencies] = useState<FrequencyRecord[]>(initialFrequencies)
-  const [documents] = useState<Document[]>(initialDocuments)
-  const [activities, setActivities] = useState<Activity[]>(initialActivities)
-  const [audits, setAudits] = useState<AuditRecord[]>(initialAudits)
-  const [importLogs, setImportLogs] = useState<ImportLog[]>(initialImportLogs)
-  const [processingLogs, setProcessingLogs] = useState<ProcessingLog[]>(initialProcessingLogs)
-  const [eSocialEvents, setESocialEvents] = useState<ESocialEvent[]>(initialESocialEvents)
-  const [customerRules, setCustomerRules] = useState<CustomerRule[]>(initialCustomerRules)
-
-  const [benefitPurchases, setBenefitPurchases] = useState<BenefitPurchaseRecord[]>(() => {
-    try {
-      const saved = localStorage.getItem('rh_benefit_purchases')
-      if (saved) return JSON.parse(saved)
-    } catch (e) {
-      console.warn('Failed to parse local storage for benefitPurchases', e)
-    }
-    return []
-  })
+  const [employees, setEmployees] = useState<Employee[]>(() =>
+    getLocal('rh_employees', initialEmployees),
+  )
+  const [benefits, setBenefits] = useState<Benefit[]>(() =>
+    getLocal('rh_benefits', initialBenefits),
+  )
+  const [frequencies, setFrequencies] = useState<FrequencyRecord[]>(() =>
+    getLocal('rh_frequencies', initialFrequencies),
+  )
+  const [documents, setDocuments] = useState<Document[]>(() =>
+    getLocal('rh_documents', initialDocuments),
+  )
+  const [activities, setActivities] = useState<Activity[]>(() =>
+    getLocal('rh_activities', initialActivities),
+  )
+  const [audits, setAudits] = useState<AuditRecord[]>(() => getLocal('rh_audits', initialAudits))
+  const [importLogs, setImportLogs] = useState<ImportLog[]>(() =>
+    getLocal('rh_importLogs', initialImportLogs),
+  )
+  const [processingLogs, setProcessingLogs] = useState<ProcessingLog[]>(() =>
+    getLocal('rh_processingLogs', initialProcessingLogs),
+  )
+  const [eSocialEvents, setESocialEvents] = useState<ESocialEvent[]>(() =>
+    getLocal('rh_eSocialEvents', initialESocialEvents),
+  )
+  const [customerRules, setCustomerRules] = useState<CustomerRule[]>(() =>
+    getLocal('rh_customerRules', initialCustomerRules),
+  )
+  const [benefitPurchases, setBenefitPurchases] = useState<BenefitPurchaseRecord[]>(() =>
+    getLocal('rh_benefit_purchases', []),
+  )
 
   useEffect(() => {
-    localStorage.setItem('rh_benefit_purchases', JSON.stringify(benefitPurchases))
-  }, [benefitPurchases])
+    if (!isTestMode) localStorage.setItem('rh_employees', JSON.stringify(employees))
+  }, [employees, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_benefits', JSON.stringify(benefits))
+  }, [benefits, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_frequencies', JSON.stringify(frequencies))
+  }, [frequencies, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_documents', JSON.stringify(documents))
+  }, [documents, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_activities', JSON.stringify(activities))
+  }, [activities, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_audits', JSON.stringify(audits))
+  }, [audits, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_importLogs', JSON.stringify(importLogs))
+  }, [importLogs, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_processingLogs', JSON.stringify(processingLogs))
+  }, [processingLogs, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_eSocialEvents', JSON.stringify(eSocialEvents))
+  }, [eSocialEvents, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_customerRules', JSON.stringify(customerRules))
+  }, [customerRules, isTestMode])
+  useEffect(() => {
+    if (!isTestMode) localStorage.setItem('rh_benefit_purchases', JSON.stringify(benefitPurchases))
+  }, [benefitPurchases, isTestMode])
 
   const prodDataRef = useRef<any>(null)
 
@@ -370,7 +427,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
             role: data.role || 'Não especificado',
             cpf: data.cpf || '',
             hireDate: data.hireDate || new Date().toISOString().split('T')[0],
-            salary: data.salary,
+            salary: data.salary || 0,
             status: data.status || 'Ativo',
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
@@ -397,8 +454,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
         const index = newEmployees.findIndex((e) => e.matricula === data.matricula)
         if (index >= 0) {
           const emp = newEmployees[index]
-
-          // Intelligence: VT Proportional Calculation
           const baseSalary = emp.salary || 0
           const propSalary = calculateProportionalSalary(baseSalary, emp.hireDate)
           const cap6 = propSalary * 0.06
@@ -494,10 +549,15 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   const addBenefit = (benefit: Omit<Benefit, 'id'>) =>
     setBenefits((prev) => [...prev, { ...benefit, id: Math.random().toString(36).substr(2, 9) }])
+
   const addImportLog = (log: Omit<ImportLog, 'id'>) =>
     setImportLogs((prev) => [{ ...log, id: Math.random().toString(36).substr(2, 9) }, ...prev])
+
+  const deleteImportLog = (id: string) => setImportLogs((prev) => prev.filter((l) => l.id !== id))
+
   const addProcessingLog = (log: Omit<ProcessingLog, 'id'>) =>
     setProcessingLogs((prev) => [{ ...log, id: Math.random().toString(36).substr(2, 9) }, ...prev])
+
   const addESocialEvent = (event: Omit<ESocialEvent, 'id'>) =>
     setESocialEvents((prev) => [{ ...event, id: Math.random().toString(36).substr(2, 9) }, ...prev])
 
@@ -505,10 +565,23 @@ export function HrProvider({ children }: { children: ReactNode }) {
     records: Omit<BenefitPurchaseRecord, 'id'>[],
     log: Omit<ImportLog, 'id'>,
   ) => {
-    setBenefitPurchases((prev) => [
-      ...records.map((r) => ({ ...r, id: Math.random().toString(36).substr(2, 9) })),
-      ...prev,
-    ])
+    setBenefitPurchases((prev) => {
+      const newPurchases = [...prev]
+      records.forEach((record) => {
+        const index = newPurchases.findIndex(
+          (p) =>
+            p.matricula === record.matricula &&
+            p.category === record.category &&
+            p.purchaseDate === record.purchaseDate,
+        )
+        if (index >= 0) {
+          newPurchases[index] = { ...newPurchases[index], ...record }
+        } else {
+          newPurchases.unshift({ ...record, id: Math.random().toString(36).substr(2, 9) })
+        }
+      })
+      return newPurchases
+    })
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
       title: 'Planilha de Benefícios',
@@ -550,6 +623,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         addActivity,
         addBenefit,
         addImportLog,
+        deleteImportLog,
         addProcessingLog,
         addESocialEvent,
         importBenefitPurchases,

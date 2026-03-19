@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Search, PlusCircle, MoreHorizontal, Edit, Copy, Trash } from 'lucide-react'
+import { Search, PlusCircle, MoreHorizontal, Edit, Copy, Trash, Download } from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
   Table,
@@ -78,6 +78,41 @@ export default function Employees() {
     }
   }
 
+  const handleExport = () => {
+    const headers = [
+      'Matricula',
+      'Nome',
+      'Admissão',
+      'Salário',
+      'Cód Dpto',
+      'Descrição Dpto',
+      'CPF',
+      'Escala',
+    ]
+    const rows = employees.map((emp) =>
+      [
+        emp.matricula,
+        emp.name,
+        emp.hireDate ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR') : '',
+        emp.salary || '',
+        emp.deptCode || '',
+        emp.department || '',
+        emp.cpf || '',
+        emp.escala || '',
+      ].join(';'),
+    )
+    const csvContent = headers.join(';') + '\n' + rows.join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.setAttribute('download', 'colaboradores_export.csv')
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    toast({ title: 'Exportação Concluída', description: 'Lista atual de colaboradores exportada.' })
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -86,6 +121,9 @@ export default function Employees() {
           <p className="text-muted-foreground">Gerencie o time e os dados da sua equipe.</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="outline" className="gap-2" onClick={handleExport}>
+            <Download className="h-4 w-4" /> Exportar
+          </Button>
           <EmployeeImportModal />
           <Button
             onClick={() => {

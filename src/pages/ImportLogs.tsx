@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { Search, Eye, Download, FileSpreadsheet } from 'lucide-react'
+import { Search, Eye, Download, FileSpreadsheet, ArrowLeft, Trash2 } from 'lucide-react'
+import { useNavigate } from 'react-router-dom'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import {
@@ -24,7 +25,8 @@ import { ImportLog } from '@/lib/types'
 import { useToast } from '@/hooks/use-toast'
 
 export default function ImportLogs() {
-  const { importLogs } = useHrStore()
+  const navigate = useNavigate()
+  const { importLogs, deleteImportLog } = useHrStore()
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [selectedLog, setSelectedLog] = useState<ImportLog | null>(null)
@@ -61,15 +63,25 @@ export default function ImportLogs() {
     }, 500)
   }
 
+  const handleDelete = (id: string) => {
+    deleteImportLog(id)
+    toast({ title: 'Log Removido', description: 'O registro de importação foi apagado.' })
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Logs de Importação</h1>
-          <p className="text-muted-foreground">
-            Acompanhe o histórico de processamento de planilhas de benefícios e detalhes de
-            integração.
-          </p>
+        <div className="flex items-center gap-3">
+          <Button variant="outline" size="icon" onClick={() => navigate(-1)} className="h-9 w-9">
+            <ArrowLeft className="h-4 w-4" />
+          </Button>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Logs de Importação</h1>
+            <p className="text-muted-foreground">
+              Acompanhe o histórico de processamento de planilhas de benefícios e detalhes de
+              integração.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -121,9 +133,19 @@ export default function ImportLogs() {
                     </Badge>
                   </TableCell>
                   <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" onClick={() => setSelectedLog(log)}>
-                      <Eye className="h-4 w-4 mr-2" /> Detalhes
-                    </Button>
+                    <div className="flex items-center justify-end gap-2">
+                      <Button variant="ghost" size="sm" onClick={() => setSelectedLog(log)}>
+                        <Eye className="h-4 w-4 mr-1" /> Detalhes
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDelete(log.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </TableCell>
                 </TableRow>
               ))}
