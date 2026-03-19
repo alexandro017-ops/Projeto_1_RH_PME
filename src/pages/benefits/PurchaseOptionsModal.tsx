@@ -10,6 +10,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -29,7 +30,7 @@ import {
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 import { BenefitPurchaseRecord } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, parseCSVLine } from '@/lib/utils'
 
 export function PurchaseOptionsModal({
   open,
@@ -43,6 +44,7 @@ export function PurchaseOptionsModal({
   const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
+  const [exactSync, setExactSync] = useState(false)
   const [parsedPreview, setParsedPreview] = useState<{
     data: Partial<BenefitPurchaseRecord>[]
     errors: string[]
@@ -66,7 +68,9 @@ export function PurchaseOptionsModal({
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-    const headers = lines[0].split(sep).map(norm)
+    const headers = parseCSVLine(lines[0], sep).map(norm)
+
+    const validLines = lines.filter((l) => l.replace(new RegExp(sep, 'g'), '').trim().length > 0)
 
     const id = {
       mat: headers.findIndex((h) => h.includes('mat')),
@@ -75,7 +79,7 @@ export function PurchaseOptionsModal({
         (h) => h.includes('cat') || h.includes('beneficio') || h.includes('opcao'),
       ),
       dep: headers.findIndex((h) => h.includes('dep') || h.includes('setor')),
-      val: headers.findIndex((h) => h.includes('valor')),
+      val: headers.findIndex((h) => h.includes('valor') || h.includes('compra')),
       dat: headers.findIndex((h) => h.includes('data')),
       obs: headers.findIndex((h) => h.includes('obs')),
     }
@@ -83,8 +87,8 @@ export function PurchaseOptionsModal({
     const data: Partial<BenefitPurchaseRecord>[] = []
     const errors: string[] = []
 
-    for (let i = 1; i < lines.length; i++) {
-      const c = lines[i].split(sep).map((x) => x.trim().replace(/^"|"$/g, ''))
+    for (let i = 1; i < validLines.length; i++) {
+      const c = parseCSVLine(validLines[i], sep)
       if (!c.length) continue
 
       if (!c[id.mat] || !c[id.nom]) {
@@ -135,25 +139,29 @@ export function PurchaseOptionsModal({
     setIsUploading(true)
     setTimeout(() => {
       if (parsedPreview.data.length > 0) {
-        importBenefitPurchases(parsedPreview.data as Omit<BenefitPurchaseRecord, 'id'>[], {
-          date: new Date().toLocaleString('pt-BR'),
-          type: 'Opções de Compra em Massa',
-          status: 'Sucesso',
-          fileName: 'importacao_opcoes_compra.xlsx',
-          totalRecords: parsedPreview.data.length,
-          records: parsedPreview.data.map((r) => ({
-            employeeName: r.employeeName || '',
-            matricula: r.matricula,
-            departmentName: r.departmentName,
-            benefitType: r.category || 'Não definido',
-            value: r.purchaseValue || 0,
-            action: 'Criado',
-          })),
-        })
+        importBenefitPurchases(
+          parsedPreview.data as Omit<BenefitPurchaseRecord, 'id'>[],
+          {
+            date: new Date().toLocaleString('pt-BR'),
+            type: 'Opções de Compra em Massa',
+            status: 'Sucesso',
+            fileName: 'importacao_opcoes_compra.csv',
+            totalRecords: parsedPreview.data.length,
+            records: parsedPreview.data.map((r) => ({
+              employeeName: r.employeeName || '',
+              matricula: r.matricula,
+              departmentName: r.departmentName,
+              benefitType: r.category || 'Não definido',
+              value: r.purchaseValue || 0,
+              action: 'Criado',
+            })),
+          },
+          exactSync,
+        )
         setStep('success')
         toast({
           title: 'Sucesso',
-          description: `${parsedPreview.data.length} registros importados.`,
+          description: `${parsedPreview.data.length} registros processados com sucesso.`,
         })
       }
       setIsUploading(false)
@@ -176,6 +184,7 @@ EMP-004\tMariana Costa\tGympass\tVendas\t28/01/2026\t89,90\t`)
         if (!o) {
           setStep('input')
           setPastedData('')
+          setExactSync(false)
           setParsedPreview(null)
           setActiveTab('list')
         }
@@ -272,7 +281,18 @@ EMP-004\tMariana Costa\tGympass\tVendas\t28/01/2026\t89,90\t`)
                   onChange={(e) => setPastedData(e.target.value)}
                   placeholder="Cole os dados do Excel aqui (Matricula, Nome, Categoria, Departamento, Valor, Data, Observações)..."
                 />
-                <div className="flex justify-end">
+                <div className="flex items-center gap-2 mt-2 p-3 bg-muted/50 rounded-md border">
+                  <Checkbox
+                    id="exact-sync-purchases"
+                    checked={exactSync}
+                    onCheckedChange={(c) => setExactSync(c as boolean)}
+                  />
+                  <Label htmlFor="exact-sync-purchases" className="cursor-pointer leading-snug">
+                    Sincronização Completa (Opções de compra e categorias não presentes nesta
+                    planilha serão inativadas no sistema)
+                  </Label>
+                </div>
+                <div className="flex justify-end mt-2">
                   <Button onClick={handleAnalyze} disabled={!pastedData.trim()}>
                     Analisar Dados
                   </Button>

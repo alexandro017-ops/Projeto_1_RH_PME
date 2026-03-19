@@ -26,9 +26,7 @@ export function calculateProportionalSalary(
   const month = refDate.getMonth()
   const hireDate = new Date(hireDateStr)
 
-  // Check if admission is in the same month and year as the reference date
   if (hireDate.getFullYear() === year && hireDate.getMonth() === month) {
-    // Parse day safely to avoid timezone issues when parsing "YYYY-MM-DD"
     const parts = hireDateStr.split('-')
     const admissionDay = parseInt(parts[2], 10)
 
@@ -39,4 +37,30 @@ export function calculateProportionalSalary(
   }
 
   return salary
+}
+
+/**
+ * Robust CSV Line Parser
+ * Handles cells enclosed in quotes containing the separator.
+ */
+export function parseCSVLine(text: string, sep: string): string[] {
+  const result: string[] = []
+  let cell = ''
+  let inQuotes = false
+  for (let i = 0; i < text.length; i++) {
+    const char = text[i]
+    if (char === '"' && text[i + 1] === '"') {
+      cell += '"'
+      i++
+    } else if (char === '"') {
+      inQuotes = !inQuotes
+    } else if (char === sep && !inQuotes) {
+      result.push(cell.trim())
+      cell = ''
+    } else {
+      cell += char
+    }
+  }
+  result.push(cell.trim())
+  return result
 }

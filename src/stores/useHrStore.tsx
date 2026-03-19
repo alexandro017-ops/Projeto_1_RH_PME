@@ -33,7 +33,10 @@ interface HrStoreState {
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
   addFrequency: (freq: Omit<FrequencyRecord, 'id' | 'status'>) => void
-  importEmployees: (data: Partial<Employee>[]) => { created: number; updated: number }
+  importEmployees: (
+    data: Partial<Employee>[],
+    exactSync?: boolean,
+  ) => { created: number; updated: number; deleted: number }
   addActivity: (activity: Omit<Activity, 'id'>) => void
   addBenefit: (benefit: Omit<Benefit, 'id'>) => void
   addImportLog: (log: Omit<ImportLog, 'id'>) => void
@@ -43,6 +46,7 @@ interface HrStoreState {
   importBenefitPurchases: (
     records: Omit<BenefitPurchaseRecord, 'id'>[],
     log: Omit<ImportLog, 'id'>,
+    exactSync?: boolean,
   ) => void
   deleteBenefitPurchase: (id: string) => void
   updateCustomerRule: (id: string, data: Partial<CustomerRule>) => void
@@ -405,11 +409,15 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
   const deleteEmployee = (id: string) => setEmployees((prev) => prev.filter((e) => e.id !== id))
 
-  const importEmployees = (importedData: Partial<Employee>[]) => {
+  const importEmployees = (importedData: Partial<Employee>[], exactSync?: boolean) => {
     let created = 0,
-      updated = 0
+      updated = 0,
+      deleted = 0
+
     setEmployees((prev) => {
-      const newEmployees = [...prev]
+      let newEmployees = [...prev]
+      const importedMatriculas = new Set(importedData.map((d) => d.matricula).filter(Boolean))
+
       importedData.forEach((data) => {
         if (!data.matricula) return
         const index = newEmployees.findIndex((e) => e.matricula === data.matricula)
@@ -438,9 +446,16 @@ export function HrProvider({ children }: { children: ReactNode }) {
           created++
         }
       })
+
+      if (exactSync) {
+        const toKeep = newEmployees.filter((e) => importedMatriculas.has(e.matricula))
+        deleted = newEmployees.length - toKeep.length
+        newEmployees = toKeep
+      }
+
       return newEmployees
     })
-    return { created, updated }
+    return { created, updated, deleted }
   }
 
   const importAuditData = (importedData: Partial<Employee>[]) => {
@@ -564,15 +579,15 @@ export function HrProvider({ children }: { children: ReactNode }) {
   const importBenefitPurchases = (
     records: Omit<BenefitPurchaseRecord, 'id'>[],
     log: Omit<ImportLog, 'id'>,
+    exactSync?: boolean,
   ) => {
     setBenefitPurchases((prev) => {
-      const newPurchases = [...prev]
+      let newPurchases = [...prev]
+      const importedKeys = new Set(records.map((r) => `${r.matricula}|${r.category}`))
+
       records.forEach((record) => {
         const index = newPurchases.findIndex(
-          (p) =>
-            p.matricula === record.matricula &&
-            p.category === record.category &&
-            p.purchaseDate === record.purchaseDate,
+          (p) => p.matricula === record.matricula && p.category === record.category,
         )
         if (index >= 0) {
           newPurchases[index] = { ...newPurchases[index], ...record }
@@ -580,6 +595,11 @@ export function HrProvider({ children }: { children: ReactNode }) {
           newPurchases.unshift({ ...record, id: Math.random().toString(36).substr(2, 9) })
         }
       })
+
+      if (exactSync) {
+        newPurchases = newPurchases.filter((p) => importedKeys.has(`${p.matricula}|${p.category}`))
+      }
+
       return newPurchases
     })
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })

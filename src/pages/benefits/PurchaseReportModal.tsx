@@ -10,6 +10,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -22,7 +23,7 @@ import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { BenefitPurchaseRecord } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, parseCSVLine } from '@/lib/utils'
 
 export function PurchaseReportModal({
   open,
@@ -33,6 +34,7 @@ export function PurchaseReportModal({
 }) {
   const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
   const [pastedData, setPastedData] = useState('')
+  const [exactSync, setExactSync] = useState(false)
   const [isUploading, setIsUploading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const { importBenefitPurchases } = useHrStore()
@@ -61,7 +63,11 @@ export function PurchaseReportModal({
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-    const headers = firstLine.split(separator).map(normalize)
+    const headers = parseCSVLine(firstLine, separator).map(normalize)
+
+    const validLines = lines.filter(
+      (l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0,
+    )
 
     const idxMat = headers.findIndex((h) => h.includes('matricula') || h === 'mat')
     const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
@@ -70,7 +76,7 @@ export function PurchaseReportModal({
     const idxData = headers.findIndex((h) => h.includes('data'))
     const idxDptCod = headers.findIndex((h) => h.includes('cod') && h.includes('dpt'))
     const idxDptNome = headers.findIndex(
-      (h) => (h.includes('desc') && h.includes('dpt')) || h === 'departamento',
+      (h) => (h.includes('desc') && h.includes('dpt')) || h.includes('departamento'),
     )
     const idxObs = headers.findIndex((h) => h.includes('obs'))
 
@@ -86,8 +92,8 @@ export function PurchaseReportModal({
     const data: Omit<BenefitPurchaseRecord, 'id'>[] = []
     const errors: string[] = []
 
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
+    for (let i = 1; i < validLines.length; i++) {
+      const cols = parseCSVLine(validLines[i], separator)
       const matricula = cols[idxMat] || ''
       const category = cols[idxCat] || ''
       const valStr = cols[idxVal] || ''
@@ -119,9 +125,9 @@ export function PurchaseReportModal({
         employeeName: idxNome !== -1 ? cols[idxNome] || '' : 'Colaborador ' + matricula,
         purchaseDate:
           idxData !== -1 && cols[idxData] ? cols[idxData] : new Date().toLocaleDateString('pt-BR'),
-        departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || '' : undefined,
+        departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || undefined : undefined,
         departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
-        observacoes: idxObs !== -1 ? cols[idxObs] || '' : undefined,
+        observacoes: idxObs !== -1 ? cols[idxObs] || undefined : undefined,
       })
     }
 
@@ -134,20 +140,24 @@ export function PurchaseReportModal({
     setIsUploading(true)
     setTimeout(() => {
       if (parsedPreview.data.length > 0) {
-        importBenefitPurchases(parsedPreview.data, {
-          date: new Date().toLocaleString('pt-BR'),
-          type: 'Importação de Compras em Massa',
-          status: 'Sucesso',
-          totalRecords: parsedPreview.data.length,
-          fileName: 'compras_beneficios_importadas.csv',
-          records: parsedPreview.data.map((d) => ({
-            employeeName: d.employeeName,
-            matricula: d.matricula,
-            benefitType: d.category,
-            value: d.purchaseValue,
-            action: 'Atualizado',
-          })),
-        })
+        importBenefitPurchases(
+          parsedPreview.data,
+          {
+            date: new Date().toLocaleString('pt-BR'),
+            type: 'Importação de Compras em Massa',
+            status: 'Sucesso',
+            totalRecords: parsedPreview.data.length,
+            fileName: 'compras_beneficios_importadas.csv',
+            records: parsedPreview.data.map((d) => ({
+              employeeName: d.employeeName,
+              matricula: d.matricula,
+              benefitType: d.category,
+              value: d.purchaseValue,
+              action: 'Atualizado',
+            })),
+          },
+          exactSync,
+        )
         setStep('success')
         toast({
           title: 'Importação Concluída',
@@ -185,6 +195,7 @@ EMP-003;Mariana Costa;Vale Alimentação;VEN-02;Vendas;2024-05-01;800,00;`)
         if (!o) {
           setPastedData('')
           setParsedPreview(null)
+          setExactSync(false)
           setStep('input')
         }
       }}
@@ -253,6 +264,17 @@ EMP-003;Mariana Costa;Vale Alimentação;VEN-02;Vendas;2024-05-01;800,00;`)
                   onChange={(e) => setPastedData(e.target.value)}
                   placeholder="Cole os dados aqui..."
                 />
+              </div>
+              <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-md border">
+                <Checkbox
+                  id="exact-sync-purchases"
+                  checked={exactSync}
+                  onCheckedChange={(c) => setExactSync(c as boolean)}
+                />
+                <Label htmlFor="exact-sync-purchases" className="cursor-pointer leading-snug">
+                  Sincronização Completa (Opções de compra e categorias não presentes nesta planilha
+                  serão inativadas no sistema)
+                </Label>
               </div>
             </>
           )}

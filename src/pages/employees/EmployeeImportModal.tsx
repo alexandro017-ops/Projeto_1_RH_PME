@@ -11,6 +11,7 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Table,
   TableBody,
@@ -23,7 +24,7 @@ import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { Employee } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, parseCSVLine } from '@/lib/utils'
 
 export function EmployeeImportModal() {
   const [open, setOpen] = useState(false)
@@ -32,13 +33,16 @@ export function EmployeeImportModal() {
   const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
+  const [exactSync, setExactSync] = useState(false)
   const [parsedPreview, setParsedPreview] = useState<{
     data: Partial<Employee>[]
     errors: string[]
   } | null>(null)
-  const [importSuccess, setImportSuccess] = useState<{ created: number; updated: number } | null>(
-    null,
-  )
+  const [importSuccess, setImportSuccess] = useState<{
+    created: number
+    updated: number
+    deleted: number
+  } | null>(null)
   const [isDragging, setIsDragging] = useState(false)
 
   const handleAnalyze = () => {
@@ -60,7 +64,11 @@ export function EmployeeImportModal() {
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-    const headers = firstLine.split(separator).map(normalize)
+    const headers = parseCSVLine(firstLine, separator).map(normalize)
+
+    const validLines = lines.filter(
+      (l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0,
+    )
 
     const idxMat = headers.findIndex((h) => h === 'matricula' || h === 'mat')
     const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
@@ -90,11 +98,11 @@ export function EmployeeImportModal() {
     const data: Partial<Employee>[] = []
     const errors: string[] = []
 
-    for (let i = 1; i < lines.length; i++) {
-      const cols = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
+    for (let i = 1; i < validLines.length; i++) {
+      const cols = parseCSVLine(validLines[i], separator)
 
-      const matricula = idxMat !== -1 ? cols[idxMat] : ''
-      const nome = idxNome !== -1 ? cols[idxNome] : ''
+      const matricula = idxMat !== -1 ? cols[idxMat] || '' : ''
+      const nome = idxNome !== -1 ? cols[idxNome] || '' : ''
 
       if (!matricula || !nome) {
         errors.push(`Linha ${i + 1}: Matrícula ou Nome ausentes. Registro ignorado.`)
@@ -173,12 +181,12 @@ export function EmployeeImportModal() {
     setIsUploading(true)
     setTimeout(() => {
       if (parsedPreview.data.length > 0) {
-        const res = importEmployees(parsedPreview.data)
+        const res = importEmployees(parsedPreview.data, exactSync)
         setImportSuccess(res)
         setStep('success')
         toast({
           title: 'Importação concluída',
-          description: `${res.created} novos, ${res.updated} atualizados.`,
+          description: `${res.created} novos, ${res.updated} atualizados, ${res.deleted} removidos.`,
         })
       }
       setIsUploading(false)
@@ -218,6 +226,7 @@ export function EmployeeImportModal() {
           setParsedPreview(null)
           setImportSuccess(null)
           setStep('input')
+          setExactSync(false)
         }
       }}
     >
@@ -290,6 +299,17 @@ export function EmployeeImportModal() {
                   onChange={(e) => setPastedData(e.target.value)}
                   placeholder="Cole os dados aqui..."
                 />
+              </div>
+              <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-md border">
+                <Checkbox
+                  id="exact-sync"
+                  checked={exactSync}
+                  onCheckedChange={(c) => setExactSync(c as boolean)}
+                />
+                <Label htmlFor="exact-sync" className="cursor-pointer leading-snug">
+                  Sincronização Exata (Colaboradores não presentes nesta planilha serão removidos do
+                  sistema)
+                </Label>
               </div>
             </>
           )}
@@ -368,7 +388,7 @@ export function EmployeeImportModal() {
               </div>
               <h3 className="text-2xl font-bold">Importação Concluída</h3>
               <p className="text-muted-foreground">Os dados foram integrados com sucesso.</p>
-              <div className="flex gap-4 mt-4">
+              <div className="flex gap-4 mt-4 flex-wrap justify-center">
                 <div className="bg-muted p-4 rounded-lg min-w-[120px]">
                   <div className="text-3xl font-bold text-primary">{importSuccess.created}</div>
                   <div className="text-sm mt-1">Novos</div>
@@ -377,6 +397,12 @@ export function EmployeeImportModal() {
                   <div className="text-3xl font-bold text-primary">{importSuccess.updated}</div>
                   <div className="text-sm mt-1">Atualizados</div>
                 </div>
+                {importSuccess.deleted > 0 && (
+                  <div className="bg-destructive/10 text-destructive p-4 rounded-lg min-w-[120px]">
+                    <div className="text-3xl font-bold">{importSuccess.deleted}</div>
+                    <div className="text-sm mt-1">Removidos</div>
+                  </div>
+                )}
               </div>
             </div>
           )}
