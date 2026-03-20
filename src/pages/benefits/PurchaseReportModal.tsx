@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Dialog,
@@ -118,7 +118,7 @@ export function PurchaseReportModal({
       const errors: string[] = []
       setProcessingStats({ total: validLines.length, processed: 0 })
 
-      const chunkSize = 250
+      const chunkSize = 1000
       let index = 0
 
       const processChunk = () => {
@@ -155,20 +155,33 @@ export function PurchaseReportModal({
             continue
           }
 
-          const rowCompetence =
-            idxCompetence !== -1 && cols[idxCompetence] ? cols[idxCompetence].trim() : competence
+          const rawDate = idxData !== -1 && cols[idxData] ? cols[idxData].trim() : ''
+          const hasDate = rawDate.length > 0
+          const finalDate = hasDate ? rawDate : new Date().toLocaleDateString('pt-BR')
+
+          let rowCompetence = competence
+          if (idxCompetence !== -1 && cols[idxCompetence] && cols[idxCompetence].trim()) {
+            rowCompetence = cols[idxCompetence].trim()
+          } else if (hasDate) {
+            const parts = rawDate.split(/[-/]/)
+            if (parts.length >= 3) {
+              const mm = parts[parts.length - 2].padStart(2, '0')
+              const yy = parts[parts.length - 1]
+              const yyyy = yy.length === 2 ? '20' + yy : yy
+              rowCompetence = `${mm}/${yyyy}`
+            }
+          }
 
           data.push({
             matricula,
             category,
             purchaseValue,
-            employeeName: idxNome !== -1 ? cols[idxNome]?.trim() || '' : 'Colaborador ' + matricula,
-            purchaseDate:
-              idxData !== -1 && cols[idxData]
-                ? cols[idxData].trim()
-                : new Date().toLocaleDateString('pt-BR'),
-            departmentCode: idxDptCod !== -1 ? cols[idxDptCod]?.trim() || undefined : undefined,
-            departmentName: idxDptNome !== -1 ? cols[idxDptNome]?.trim() || '' : '',
+            employeeName:
+              idxNome !== -1 && cols[idxNome] ? cols[idxNome].trim() : 'Colaborador ' + matricula,
+            purchaseDate: finalDate,
+            departmentCode:
+              idxDptCod !== -1 && cols[idxDptCod] ? cols[idxDptCod].trim() : undefined,
+            departmentName: idxDptNome !== -1 && cols[idxDptNome] ? cols[idxDptNome].trim() : '',
             competence: rowCompetence,
           })
         }
@@ -178,7 +191,7 @@ export function PurchaseReportModal({
         setProcessingStats({ total: validLines.length, processed: index })
 
         if (index < validLines.length) {
-          setTimeout(processChunk, 5)
+          setTimeout(processChunk, 10)
         } else {
           setTimeout(() => {
             setParsedPreview({ data, errors })
@@ -232,16 +245,6 @@ export function PurchaseReportModal({
     setStep('input')
     setProgress(0)
     setProcessingStats({ total: 0, processed: 0 })
-
-    if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
-      toast({
-        title: 'Formato de planilha não suportado diretamente',
-        description:
-          'Por favor, salve a planilha como .CSV e tente novamente, ou copie e cole os dados na área de texto.',
-        variant: 'destructive',
-      })
-      return
-    }
 
     const reader = new FileReader()
     reader.onload = (e) => setPastedData(e.target?.result as string)
@@ -297,13 +300,18 @@ export function PurchaseReportModal({
                 <div className="flex-1 w-full text-center sm:text-left flex flex-col items-center sm:items-start">
                   <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
                   <Label htmlFor="file-upload-purchases" className="mb-2 block cursor-pointer">
-                    Arraste um arquivo (.csv, .txt) ou selecione
+                    Arraste um arquivo (.xlsx, .xls, .csv, .txt) ou selecione
                   </Label>
                   <Input
                     id="file-upload-purchases"
                     type="file"
-                    accept=".csv, .txt, .tsv"
-                    onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+                    accept=".xlsx, .xls, .csv, .txt, .tsv"
+                    onClick={(e) => {
+                      ;(e.target as HTMLInputElement).value = ''
+                    }}
+                    onChange={(e) => {
+                      if (e.target.files?.[0]) handleFile(e.target.files[0])
+                    }}
                     className="hidden"
                   />
                   <Button
@@ -311,7 +319,7 @@ export function PurchaseReportModal({
                     size="sm"
                     onClick={() => document.getElementById('file-upload-purchases')?.click()}
                   >
-                    Procurar Arquivo CSV
+                    Procurar Arquivo
                   </Button>
                 </div>
               </div>
@@ -344,7 +352,7 @@ export function PurchaseReportModal({
                     className="bg-background"
                   />
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    Aplicado caso a planilha não possua uma coluna de competência.
+                    Aplicado caso a planilha não possua uma coluna de competência ou data válida.
                   </p>
                 </div>
                 <div className="flex-1 flex flex-col justify-end pb-1 gap-2">
@@ -501,7 +509,8 @@ export function PurchaseReportModal({
             <div className="flex w-full justify-between items-center">
               <div className="text-sm text-muted-foreground font-medium px-2">
                 Pronto para sincronizar{' '}
-                <strong className="text-foreground">{parsedPreview?.data.length}</strong> registros.
+                <strong className="text-foreground">{parsedPreview?.data.length}</strong> registros
+                encontrados.
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setStep('input')} disabled={isUploading}>

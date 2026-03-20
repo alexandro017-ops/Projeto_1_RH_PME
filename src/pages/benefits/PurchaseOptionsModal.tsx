@@ -104,7 +104,7 @@ export function PurchaseOptionsModal({
       const errors: string[] = []
       setProcessingStats({ total: validLines.length - 1, processed: 0 })
 
-      const chunkSize = 250
+      const chunkSize = 1000
       let index = 1
 
       const processChunk = () => {
@@ -143,7 +143,7 @@ export function PurchaseOptionsModal({
                 : c[id.depNum]?.trim() || 'Não informado',
             purchaseValue: val,
             purchaseDate:
-              id.dat !== -1 && c[id.dat]
+              id.dat !== -1 && c[id.dat] && c[id.dat].trim()
                 ? c[id.dat].trim()
                 : new Date().toLocaleDateString('pt-BR'),
             observacoes: id.obs !== -1 && c[id.obs] ? c[id.obs].trim() : undefined,
@@ -155,7 +155,7 @@ export function PurchaseOptionsModal({
         setProcessingStats({ total: validLines.length - 1, processed: index - 1 })
 
         if (index < validLines.length) {
-          setTimeout(processChunk, 5)
+          setTimeout(processChunk, 10)
         } else {
           setTimeout(() => {
             setParsedPreview({ data, errors })
@@ -184,7 +184,7 @@ export function PurchaseOptionsModal({
             totalRecords: parsedPreview.data.length,
             records: parsedPreview.data.map((r) => ({
               employeeName: r.employeeName || '',
-              matricula: r.matricula,
+              matricula: r.matricula || '',
               departmentName: r.departmentName,
               benefitType: r.category || 'Não definido',
               value: r.purchaseValue || 0,
@@ -368,7 +368,10 @@ export function PurchaseOptionsModal({
                 <textarea
                   className="flex flex-1 min-h-[250px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono whitespace-pre resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   value={pastedData}
-                  onChange={(e) => setPastedData(e.target.value)}
+                  onChange={(e) => {
+                    setPastedData(e.target.value)
+                    if (parsedPreview) setParsedPreview(null)
+                  }}
                   placeholder="MATRICULA&#9;NOME&#9;CATEGORIA&#9;Nº DO DEPARTAMENTO&#9;DEPARTAMENTO&#9;DATA DA COMPRA&#9;VALOR DA COMPRA..."
                 />
                 <div className="flex items-start gap-2 mt-2 p-3 bg-destructive/5 text-destructive-foreground rounded-md border border-destructive/20">
@@ -507,7 +510,7 @@ export function PurchaseOptionsModal({
                   <div className="text-sm text-muted-foreground font-medium px-2">
                     Pronto para sincronizar{' '}
                     <strong className="text-foreground">{parsedPreview?.data.length}</strong>{' '}
-                    registros.
+                    registros encontrados.
                   </div>
                   <Button
                     onClick={handleImport}
