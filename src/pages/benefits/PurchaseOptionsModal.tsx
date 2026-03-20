@@ -41,7 +41,7 @@ export function PurchaseOptionsModal({
   open: boolean
   onOpenChange: (o: boolean) => void
 }) {
-  const { benefitPurchases, deleteBenefitPurchase, importBenefitPurchases } = useHrStore()
+  const { benefitPurchases = [], deleteBenefitPurchase, importBenefitPurchases } = useHrStore()
   const { toast } = useToast()
   const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
@@ -213,7 +213,7 @@ export function PurchaseOptionsModal({
       'DATA DA COMPRA',
       'VALOR DA COMPRA',
     ]
-    const rows = benefitPurchases.map((p) => {
+    const rows = (benefitPurchases || []).map((p) => {
       const valFormatted = p.purchaseValue.toLocaleString('pt-BR', {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
@@ -292,7 +292,7 @@ export function PurchaseOptionsModal({
               <TabsTrigger value="list">Registros Ativos</TabsTrigger>
               <TabsTrigger value="import">Importação em Massa</TabsTrigger>
             </TabsList>
-            {activeTab === 'list' && benefitPurchases.length > 0 && (
+            {activeTab === 'list' && (benefitPurchases?.length || 0) > 0 && (
               <Button
                 variant="outline"
                 size="sm"
@@ -316,7 +316,7 @@ export function PurchaseOptionsModal({
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {benefitPurchases.map((p) => (
+                {(benefitPurchases || []).map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>
                       <div className="font-medium">{p.employeeName}</div>
@@ -345,7 +345,7 @@ export function PurchaseOptionsModal({
                     </TableCell>
                   </TableRow>
                 ))}
-                {benefitPurchases.length === 0 && (
+                {(benefitPurchases || []).length === 0 && (
                   <TableRow>
                     <TableCell colSpan={5} className="text-center py-12 text-muted-foreground">
                       Nenhuma opção de compra encontrada. Importe ou cadastre novos registros.

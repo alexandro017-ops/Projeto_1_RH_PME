@@ -44,9 +44,14 @@ export type Audit = {
 export type ProcessingLog = {
   id: string
   date: string
-  action: string
-  details: string
-  files: { name: string; type: string }[]
+  action?: string
+  details?: string
+  files?: { name: string; type: string }[]
+  type?: string
+  status?: string
+  fileName?: string
+  totalRecords?: number
+  records?: any[]
 }
 
 export type ESocialEvent = {
@@ -70,4 +75,16 @@ export type Benefit = {
   id: string
   name: string
   status: string
+}
+
+export type BenefitPurchaseRecord = {
+  id: string
+  matricula: string
+  employeeName: string
+  category: string
+  departmentCode?: string
+  departmentName: string
+  purchaseDate: string
+  purchaseValue: number
+  observacoes?: string
 }

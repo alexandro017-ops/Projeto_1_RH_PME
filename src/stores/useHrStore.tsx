@@ -7,6 +7,7 @@ import {
   ESocialEvent,
   Activity,
   Benefit,
+  BenefitPurchaseRecord,
 } from '@/lib/types'
 
 interface HrState {
@@ -17,6 +18,7 @@ interface HrState {
   eSocialEvents: ESocialEvent[]
   activities: Activity[]
   benefits: Benefit[]
+  benefitPurchases: BenefitPurchaseRecord[]
 
   setEmployees: (employees: Employee[]) => void
   setFrequencyRecords: (records: FrequencyRecord[]) => void
@@ -26,6 +28,13 @@ interface HrState {
 
   addProcessingLog: (log: Omit<ProcessingLog, 'id'>) => void
   addESocialEvent: (event: Omit<ESocialEvent, 'id'>) => void
+
+  deleteBenefitPurchase: (id: string) => void
+  importBenefitPurchases: (
+    purchases: Omit<BenefitPurchaseRecord, 'id'>[],
+    log: Omit<ProcessingLog, 'id'>,
+    exactSync?: boolean,
+  ) => void
 }
 
 export const useHrStore = create<HrState>((set) => ({
@@ -36,6 +45,7 @@ export const useHrStore = create<HrState>((set) => ({
   eSocialEvents: [],
   activities: [],
   benefits: [],
+  benefitPurchases: [],
 
   setEmployees: (employees) => set({ employees }),
 
@@ -97,6 +107,27 @@ export const useHrStore = create<HrState>((set) => ({
         ...state.eSocialEvents,
       ],
     })),
+
+  deleteBenefitPurchase: (id) =>
+    set((state) => ({
+      benefitPurchases: state.benefitPurchases.filter((p) => p.id !== id),
+    })),
+
+  importBenefitPurchases: (purchases, log, exactSync) =>
+    set((state) => {
+      const newPurchases = purchases.map((p) => ({
+        ...p,
+        id: Math.random().toString(36).substring(7),
+      }))
+
+      return {
+        benefitPurchases: exactSync ? newPurchases : [...newPurchases, ...state.benefitPurchases],
+        processingLogs: [
+          { ...log, id: Math.random().toString(36).substring(7) },
+          ...state.processingLogs,
+        ],
+      }
+    }),
 }))
 
 export default useHrStore
