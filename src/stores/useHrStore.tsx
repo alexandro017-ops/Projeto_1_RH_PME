@@ -9,6 +9,7 @@ import {
   Benefit,
   BenefitPurchaseRecord,
   CustomerRule,
+  Document,
 } from '@/lib/types'
 
 interface HrState {
@@ -21,6 +22,7 @@ interface HrState {
   benefits: Benefit[]
   benefitPurchases: BenefitPurchaseRecord[]
   customerRules: CustomerRule[]
+  documents: Document[]
 
   setEmployees: (employees: Employee[]) => void
   setFrequencyRecords: (records: FrequencyRecord[]) => void
@@ -52,6 +54,7 @@ export const useHrStore = create<HrState>((set) => ({
   benefits: [],
   benefitPurchases: [],
   customerRules: [],
+  documents: [],
 
   setEmployees: (employees) => set({ employees }),
 

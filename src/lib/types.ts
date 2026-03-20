@@ -109,3 +109,11 @@ export type CustomerRule = {
   vtDias?: number
   [key: string]: any
 }
+
+export type Document = {
+  id: string
+  name: string
+  category: string
+  uploadDate: string
+  size: string
+}

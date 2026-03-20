@@ -17,7 +17,7 @@ export default function Documents() {
 
       <div className="grid gap-6 md:grid-cols-3">
         <div className="md:col-span-2 space-y-4">
-          {documents.map((doc) => (
+          {(documents || []).map((doc) => (
             <Card key={doc.id} className="hover:shadow-md transition-shadow">
               <CardContent className="flex items-center p-4 gap-4">
                 <div className="bg-primary/10 p-3 rounded-lg">
@@ -52,6 +52,14 @@ export default function Documents() {
               </CardContent>
             </Card>
           ))}
+          {(!documents || documents.length === 0) && (
+            <Card className="bg-muted/30 border-dashed">
+              <CardContent className="flex flex-col items-center justify-center p-8 text-center text-muted-foreground min-h-[150px]">
+                <FolderOpen className="h-8 w-8 mb-4 opacity-50" />
+                <p>Nenhum documento encontrado.</p>
+              </CardContent>
+            </Card>
+          )}
         </div>
 
         <div className="md:col-span-1">
