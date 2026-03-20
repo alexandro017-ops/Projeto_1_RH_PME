@@ -59,3 +59,5 @@ export const useHrStore = create<HrState>((set) => ({
       return { frequencyRecords: updatedRecords }
     }),
 }))
+
+export default useHrStore
