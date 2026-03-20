@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
+import { Progress } from '@/components/ui/progress'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import {
   Table,
@@ -42,10 +43,12 @@ export function PurchaseOptionsModal({
 }) {
   const { benefitPurchases, deleteBenefitPurchase, importBenefitPurchases } = useHrStore()
   const { toast } = useToast()
-  const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
+  const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
   const [exactSync, setExactSync] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [processingStats, setProcessingStats] = useState({ total: 0, processed: 0 })
   const [parsedPreview, setParsedPreview] = useState<{
     data: Partial<BenefitPurchaseRecord>[]
     errors: string[]
@@ -56,88 +59,119 @@ export function PurchaseOptionsModal({
     if (!pastedData.trim()) {
       return toast({ title: 'Aviso', description: 'Insira os dados.', variant: 'destructive' })
     }
-    const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
-    if (lines.length < 2) {
-      setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
-      return setStep('preview')
-    }
 
-    const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','
-    const norm = (s: string) =>
-      s
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-    const headers = parseCSVLine(lines[0], sep).map(norm)
+    setStep('processing')
+    setProgress(0)
 
-    const validLines = lines.filter((l) => l.replace(new RegExp(sep, 'g'), '').trim().length > 0)
-
-    const id = {
-      mat: headers.findIndex((h) => h === 'matricula' || h.includes('mat')),
-      nom: headers.findIndex((h) => h === 'nome' || h.includes('nome')),
-      cat: headers.findIndex((h) => h === 'categoria' || h.includes('cat')),
-      depNum: headers.findIndex(
-        (h) => h.includes('nº') || h.includes('no do dep') || h.includes('num'),
-      ),
-      dep: headers.findIndex(
-        (h) =>
-          (h === 'departamento' || h.includes('dep')) &&
-          !h.includes('nº') &&
-          !h.includes('no do') &&
-          !h.includes('num'),
-      ),
-      dat: headers.findIndex((h) => h.includes('data')),
-      val: headers.findIndex((h) => h.includes('valor')),
-      obs: headers.findIndex((h) => h.includes('obs')),
-    }
-
-    const data: Partial<BenefitPurchaseRecord>[] = []
-    const errors: string[] = []
-
-    for (let i = 1; i < validLines.length; i++) {
-      const c = parseCSVLine(validLines[i], sep)
-      if (!c.length) continue
-
-      if (!c[id.mat] || !c[id.nom]) {
-        if (c.join('').trim()) errors.push(`Linha ${i + 1}: Matrícula/Nome ausente.`)
-        continue
+    setTimeout(() => {
+      const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
+      if (lines.length < 2) {
+        setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
+        return setStep('preview')
       }
 
-      let val = 0
-      if (id.val !== -1 && c[id.val]) {
-        let s = c[id.val].replace(/R\$|\s/g, '').replace('-', '')
-        if (s.includes(',') && s.includes('.')) {
-          s =
-            s.lastIndexOf(',') > s.lastIndexOf('.')
-              ? s.replace(/\./g, '').replace(',', '.')
-              : s.replace(/,/g, '')
-        } else {
-          s = s.replace(',', '.')
+      const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','
+      const norm = (s: string) =>
+        s
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+      const headers = parseCSVLine(lines[0], sep).map(norm)
+
+      const validLines = lines.filter((l) => l.replace(new RegExp(sep, 'g'), '').trim().length > 0)
+
+      const id = {
+        mat: headers.findIndex((h) => h === 'matricula' || h.includes('mat')),
+        nom: headers.findIndex((h) => h === 'nome' || h.includes('nome')),
+        cat: headers.findIndex((h) => h === 'categoria' || h.includes('cat')),
+        depNum: headers.findIndex(
+          (h) => h.includes('nº') || h.includes('no do dep') || h.includes('num'),
+        ),
+        dep: headers.findIndex(
+          (h) =>
+            (h === 'departamento' || h.includes('dep')) &&
+            !h.includes('nº') &&
+            !h.includes('no do') &&
+            !h.includes('num'),
+        ),
+        dat: headers.findIndex((h) => h.includes('data') || h.includes('dt')),
+        val: headers.findIndex((h) => h.includes('valor')),
+        obs: headers.findIndex((h) => h.includes('obs')),
+      }
+
+      const data: Partial<BenefitPurchaseRecord>[] = []
+      const errors: string[] = []
+      setProcessingStats({ total: validLines.length - 1, processed: 0 })
+
+      const chunkSize = 250
+      let index = 1
+
+      const processChunk = () => {
+        const end = Math.min(index + chunkSize, validLines.length)
+        for (let i = index; i < end; i++) {
+          const c = parseCSVLine(validLines[i], sep)
+          if (!c.length) continue
+
+          if (!c[id.mat] || !c[id.nom]) {
+            if (c.join('').trim()) errors.push(`Linha ${i + 1}: Matrícula/Nome ausente.`)
+            continue
+          }
+
+          let val = 0
+          if (id.val !== -1 && c[id.val]) {
+            let s = c[id.val].replace(/R\$|\s/g, '').replace('-', '')
+            if (s.includes(',') && s.includes('.')) {
+              s =
+                s.lastIndexOf(',') > s.lastIndexOf('.')
+                  ? s.replace(/\./g, '').replace(',', '.')
+                  : s.replace(/,/g, '')
+            } else {
+              s = s.replace(',', '.')
+            }
+            val = Math.abs(parseFloat(s)) || 0
+          }
+
+          data.push({
+            matricula: c[id.mat]?.trim(),
+            employeeName: c[id.nom]?.trim(),
+            category: id.cat !== -1 && c[id.cat] ? c[id.cat].trim() : 'Outros',
+            departmentCode: id.depNum !== -1 && c[id.depNum] ? c[id.depNum].trim() : undefined,
+            departmentName:
+              id.dep !== -1 && c[id.dep]
+                ? c[id.dep].trim()
+                : c[id.depNum]?.trim() || 'Não informado',
+            purchaseValue: val,
+            purchaseDate:
+              id.dat !== -1 && c[id.dat]
+                ? c[id.dat].trim()
+                : new Date().toLocaleDateString('pt-BR'),
+            observacoes: id.obs !== -1 && c[id.obs] ? c[id.obs].trim() : undefined,
+          })
         }
-        val = Math.abs(parseFloat(s)) || 0
+
+        index = end
+        setProgress(Math.round((index / validLines.length) * 100))
+        setProcessingStats({ total: validLines.length - 1, processed: index - 1 })
+
+        if (index < validLines.length) {
+          setTimeout(processChunk, 5)
+        } else {
+          setTimeout(() => {
+            setParsedPreview({ data, errors })
+            setStep('preview')
+          }, 200)
+        }
       }
 
-      data.push({
-        matricula: c[id.mat]?.trim(),
-        employeeName: c[id.nom]?.trim(),
-        category: id.cat !== -1 && c[id.cat] ? c[id.cat].trim() : 'Outros',
-        departmentCode: id.depNum !== -1 && c[id.depNum] ? c[id.depNum].trim() : undefined,
-        departmentName:
-          id.dep !== -1 && c[id.dep] ? c[id.dep].trim() : c[id.depNum]?.trim() || 'Não informado',
-        purchaseValue: val,
-        purchaseDate:
-          id.dat !== -1 && c[id.dat] ? c[id.dat].trim() : new Date().toLocaleDateString('pt-BR'),
-        observacoes: id.obs !== -1 && c[id.obs] ? c[id.obs].trim() : undefined,
-      })
-    }
-    setParsedPreview({ data, errors })
-    setStep('preview')
+      setTimeout(processChunk, 20)
+    }, 50)
   }
 
   const handleImport = () => {
     if (!parsedPreview) return
     setIsUploading(true)
+
     setTimeout(() => {
       if (parsedPreview.data.length > 0 || exactSync) {
         importBenefitPurchases(
@@ -166,7 +200,7 @@ export function PurchaseOptionsModal({
         })
       }
       setIsUploading(false)
-    }, 800)
+    }, 150)
   }
 
   const handleExport = () => {
@@ -364,13 +398,27 @@ export function PurchaseOptionsModal({
               </>
             )}
 
+            {step === 'processing' && (
+              <div className="flex flex-col items-center justify-center py-16 space-y-6 animate-in fade-in zoom-in duration-300">
+                <Loader2 className="h-12 w-12 text-primary animate-spin" />
+                <div className="text-center space-y-2 w-full max-w-md">
+                  <h3 className="text-xl font-semibold">Processando Dados em Lote...</h3>
+                  <Progress value={progress} className="h-2 w-full" />
+                  <p className="text-sm text-muted-foreground font-medium">
+                    Processando {processingStats.processed} de {processingStats.total} registros...
+                  </p>
+                </div>
+              </div>
+            )}
+
             {step === 'preview' && parsedPreview && (
               <div className="flex flex-col h-full gap-4">
                 <div className="bg-muted p-4 rounded-md flex justify-between items-center shrink-0">
                   <div>
-                    <h4 className="font-semibold">Pré-visualização da Importação</h4>
+                    <h4 className="font-semibold text-lg">Pré-visualização da Importação</h4>
                     <p className="text-sm text-muted-foreground">
-                      {parsedPreview.data.length} registros validados e prontos para importar.
+                      <strong className="text-foreground">{parsedPreview.data.length}</strong>{' '}
+                      registros validados e prontos para importar.
                     </p>
                   </div>
                   <Button variant="outline" size="sm" onClick={() => setStep('input')}>
@@ -403,7 +451,7 @@ export function PurchaseOptionsModal({
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {parsedPreview.data.map((emp, i) => (
+                      {parsedPreview.data.slice(0, 100).map((emp, i) => (
                         <TableRow key={i} className="hover:bg-muted/30">
                           <TableCell>
                             <div className="font-medium text-sm">{emp.employeeName}</div>
@@ -442,18 +490,33 @@ export function PurchaseOptionsModal({
                           </TableCell>
                         </TableRow>
                       ))}
+                      {parsedPreview.data.length > 100 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={5}
+                            className="text-center py-6 text-muted-foreground bg-muted/10 font-medium"
+                          >
+                            Mostrando 100 de {parsedPreview.data.length} registros válidos...
+                          </TableCell>
+                        </TableRow>
+                      )}
                     </TableBody>
                   </Table>
                 </div>
-                <div className="flex justify-end shrink-0 mt-2">
+                <div className="flex justify-between items-center shrink-0 mt-2">
+                  <div className="text-sm text-muted-foreground font-medium px-2">
+                    Pronto para sincronizar{' '}
+                    <strong className="text-foreground">{parsedPreview?.data.length}</strong>{' '}
+                    registros.
+                  </div>
                   <Button
                     onClick={handleImport}
                     disabled={isUploading || (!exactSync && parsedPreview.data.length === 0)}
                     size="lg"
-                    className="gap-2"
+                    className="gap-2 min-w-[200px]"
                   >
                     {isUploading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                    Confirmar Importação
+                    {isUploading ? 'Salvando...' : 'Confirmar Importação'}
                   </Button>
                 </div>
               </div>

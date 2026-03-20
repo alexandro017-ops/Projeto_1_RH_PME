@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Dialog,
@@ -98,7 +98,9 @@ export function PurchaseReportModal({
           h.includes('ndodepto'),
       )
       const idxDptNome = cleanHeaders.findIndex((h) => h === 'departamento' || h.includes('depto'))
-      const idxData = cleanHeaders.findIndex((h) => h.includes('data'))
+      const idxData = cleanHeaders.findIndex(
+        (h) => h.includes('data') || h.includes('compra') || h.includes('dt'),
+      )
       const idxVal = cleanHeaders.findIndex((h) => h.includes('valor'))
 
       if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
@@ -114,7 +116,8 @@ export function PurchaseReportModal({
       const errors: string[] = []
       setProcessingStats({ total: validLines.length, processed: 0 })
 
-      const chunkSize = 500
+      // Batch processing for high volumetry (4000+ records)
+      const chunkSize = 250
       let index = 0
 
       const processChunk = () => {
@@ -167,11 +170,11 @@ export function PurchaseReportModal({
         }
 
         index = end
-        setProgress((index / validLines.length) * 100)
+        setProgress(Math.round((index / validLines.length) * 100))
         setProcessingStats({ total: validLines.length, processed: index })
 
         if (index < validLines.length) {
-          requestAnimationFrame(processChunk)
+          setTimeout(processChunk, 5) // Yield to browser to update progress bar
         } else {
           setTimeout(() => {
             setParsedPreview({ data, errors })
@@ -180,49 +183,43 @@ export function PurchaseReportModal({
         }
       }
 
-      requestAnimationFrame(processChunk)
+      setTimeout(processChunk, 50)
     }, 50)
   }
 
   const handleImport = () => {
     if (!parsedPreview) return
     setIsUploading(true)
-    setProgress(0)
 
-    let simProgress = 0
-    const simInterval = setInterval(() => {
-      simProgress += 15
-      setProgress(simProgress)
-      if (simProgress >= 100) {
-        clearInterval(simInterval)
-        if (parsedPreview.data.length > 0) {
-          importBenefitPurchases(
-            parsedPreview.data,
-            {
-              date: new Date().toLocaleString('pt-BR'),
-              type: 'Importação de Compras em Massa',
-              status: 'Sucesso',
-              totalRecords: parsedPreview.data.length,
-              fileName: 'compras_beneficios_importadas.csv',
-              records: parsedPreview.data.slice(0, 1000).map((d) => ({
-                employeeName: d.employeeName,
-                matricula: d.matricula,
-                benefitType: d.category,
-                value: d.purchaseValue,
-                action: 'Atualizado',
-              })),
-            },
-            exactSync,
-          )
-          setStep('success')
-          toast({
-            title: 'Importação Concluída',
-            description: `${parsedPreview.data.length} registros integrados.`,
-          })
-        }
-        setIsUploading(false)
+    // Using setTimeout to allow the UI to render the uploading state before doing the synchronous O(N) store operation
+    setTimeout(() => {
+      if (parsedPreview.data.length > 0) {
+        importBenefitPurchases(
+          parsedPreview.data,
+          {
+            date: new Date().toLocaleString('pt-BR'),
+            type: 'Importação de Compras em Massa',
+            status: 'Sucesso',
+            totalRecords: parsedPreview.data.length,
+            fileName: 'compras_beneficios_importadas.csv',
+            records: parsedPreview.data.slice(0, 1000).map((d) => ({
+              employeeName: d.employeeName,
+              matricula: d.matricula,
+              benefitType: d.category,
+              value: d.purchaseValue,
+              action: 'Atualizado',
+            })),
+          },
+          exactSync,
+        )
       }
-    }, 100)
+      setStep('success')
+      setIsUploading(false)
+      toast({
+        title: 'Importação Concluída',
+        description: `${parsedPreview.data.length} registros integrados ao repositório histórico.`,
+      })
+    }, 150)
   }
 
   const handleFile = (f: File) => {
@@ -368,8 +365,8 @@ export function PurchaseReportModal({
               <div className="text-center space-y-2 w-full max-w-md">
                 <h3 className="text-xl font-semibold">Processando Dados em Lote...</h3>
                 <Progress value={progress} className="h-2 w-full" />
-                <p className="text-sm text-muted-foreground">
-                  Lendo linha {processingStats.processed} de {processingStats.total}
+                <p className="text-sm text-muted-foreground font-medium">
+                  Processando {processingStats.processed} de {processingStats.total} registros...
                 </p>
               </div>
             </div>
@@ -379,10 +376,11 @@ export function PurchaseReportModal({
             <div className="space-y-4 animate-in fade-in duration-300">
               <div className="bg-muted p-4 rounded-md flex justify-between items-center">
                 <div>
-                  <h4 className="font-semibold">Resumo da Análise</h4>
-                  <p className="text-sm text-muted-foreground">
-                    {parsedPreview.data.length} registros identificados para competência{' '}
-                    {competence}.
+                  <h4 className="font-semibold text-lg">Resumo da Análise</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    <strong className="text-foreground">{parsedPreview.data.length}</strong>{' '}
+                    registros identificados para competência{' '}
+                    <strong className="text-foreground">{competence}</strong>.
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setStep('input')}>
@@ -403,7 +401,7 @@ export function PurchaseReportModal({
               )}
               <div className="border rounded-md max-h-[300px] overflow-y-auto relative">
                 <Table>
-                  <TableHeader className="bg-muted/50 sticky top-0 z-10">
+                  <TableHeader className="bg-muted/50 sticky top-0 z-10 shadow-sm">
                     <TableRow>
                       <TableHead>Matrícula</TableHead>
                       <TableHead>Nome</TableHead>
@@ -488,7 +486,8 @@ export function PurchaseReportModal({
           {step === 'preview' && (
             <div className="flex w-full justify-between items-center">
               <div className="text-sm text-muted-foreground font-medium px-2">
-                Pronto para sincronizar {parsedPreview?.data.length} registros.
+                Pronto para sincronizar{' '}
+                <strong className="text-foreground">{parsedPreview?.data.length}</strong> registros.
               </div>
               <div className="flex gap-2">
                 <Button variant="outline" onClick={() => setStep('input')} disabled={isUploading}>
@@ -497,12 +496,12 @@ export function PurchaseReportModal({
                 <Button
                   onClick={handleImport}
                   disabled={isUploading || parsedPreview?.data.length === 0}
-                  className="w-[200px]"
+                  className="min-w-[200px]"
                 >
                   {isUploading ? (
                     <div className="flex items-center gap-2">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <Progress value={progress} className="h-1.5 w-16" />
+                      Salvando...
                     </div>
                   ) : (
                     'Confirmar Importação'

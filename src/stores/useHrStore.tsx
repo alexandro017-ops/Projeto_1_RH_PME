@@ -581,7 +581,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
     log: Omit<ImportLog, 'id'>,
     exactSync?: boolean,
   ) => {
-    // 1. Ensure the system reflects the actual total of collaborators based on the spreadsheet
+    // 1. Ensure the system reflects the actual total of collaborators based on the spreadsheet (Optimized N)
     setEmployees((prev) => {
       const newEmps = [...prev]
       const empMap = new Map(newEmps.map((e) => [e.matricula, e]))
@@ -617,9 +617,9 @@ export function HrProvider({ children }: { children: ReactNode }) {
       return newEmps
     })
 
+    // 2. Optimized O(N) map-based update for high-volume data lakes
     setBenefitPurchases((prev) => {
       if (exactSync) {
-        // Hard Reset: Clears existing records for the period before writing new data
         return records.map((r) => ({
           ...r,
           id: Math.random().toString(36).substring(2, 9),
@@ -627,31 +627,37 @@ export function HrProvider({ children }: { children: ReactNode }) {
         }))
       }
 
-      // Historical Persistence: Store data indexed by employee ID and Competence
-      const newPurchases = [...prev]
+      const existingMap = new Map<string, BenefitPurchaseRecord>()
+      prev.forEach((p) => {
+        existingMap.set(`${p.matricula}-${p.category}-${p.purchaseDate}-${p.competence}`, p)
+      })
+
+      const newRecords: BenefitPurchaseRecord[] = []
+
       records.forEach((record) => {
-        const index = newPurchases.findIndex(
-          (p) =>
-            p.matricula === record.matricula &&
-            p.category === record.category &&
-            p.purchaseDate === record.purchaseDate &&
-            p.competence === record.competence,
-        )
-        if (index >= 0) {
-          newPurchases[index] = {
-            ...newPurchases[index],
+        const key = `${record.matricula}-${record.category}-${record.purchaseDate}-${record.competence}`
+        if (existingMap.has(key)) {
+          existingMap.set(key, {
+            ...existingMap.get(key)!,
             ...record,
             status: record.status || 'Processado',
-          }
+          })
         } else {
-          newPurchases.unshift({
+          const newRec: BenefitPurchaseRecord = {
             ...record,
             id: Math.random().toString(36).substring(2, 9),
             status: record.status || 'Processado',
-          })
+          }
+          existingMap.set(key, newRec)
+          newRecords.push(newRec)
         }
       })
-      return newPurchases
+
+      const existingUpdated = prev.map(
+        (p) => existingMap.get(`${p.matricula}-${p.category}-${p.purchaseDate}-${p.competence}`)!,
+      )
+
+      return [...newRecords.reverse(), ...existingUpdated]
     })
 
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
