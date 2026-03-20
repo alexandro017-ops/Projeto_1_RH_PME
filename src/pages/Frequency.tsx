@@ -35,15 +35,13 @@ const COLUMNS = [
   { key: 'nome', label: 'Nome' },
   { key: 'departamento', label: 'Nº do Departamento' },
   { key: 'departmentName', label: 'Nome do Departamento' },
-  { key: 'dataAdmissao', label: 'Admissão' },
-  { key: 'periodoPonto', label: 'Período de Ponto' },
 ]
 
 export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false)
-  const [editingEmployee, setEditingEmployee] = useState<any | null>(null)
+  const [viewingEmployee, setViewingEmployee] = useState<any | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
   const { toast } = useToast()
@@ -169,14 +167,14 @@ export default function Frequency() {
                 <th>Saída 1</th>
                 <th>Entrada 2</th>
                 <th>Saída 2</th>
-                <th>Horas</th>
-                <th>Motivo</th>
+                <th>Total Horas</th>
+                <th>Status</th>
               </tr>
             </thead>
             <tbody>${rowsHtml}</tbody>
           </table>
           <div class="summary">
-            <div class="summary-box"><b>Dias Trabalhados:</b> ${diasTrab.toFixed(2)}</div>
+            <div class="summary-box"><b>Horas Trabalhadas (dias):</b> ${diasTrab.toFixed(2)}</div>
             <div class="summary-box"><b>Faltas:</b> ${faltas}</div>
             <div class="summary-box"><b>Abonos:</b> ${abonos}</div>
           </div>
@@ -240,29 +238,54 @@ export default function Frequency() {
       'motivos',
       'escala',
     ]
-    const header = ALL_KEYS.map((k) => `"${k.toUpperCase()}"`).join(';')
 
     const recordsToExport = filteredGroups.flatMap((g) =>
       records.filter((r) => g._rawIds.includes(r.id)),
     )
 
-    const rows = recordsToExport.map((r) =>
-      ALL_KEYS.map((k) => `"${(r as any)[k] || ''}"`).join(';'),
-    )
-    const csvContent = [header, ...rows].join('\n')
+    let xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n`
+    xml += `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">\n`
+    xml += `  <Worksheet ss:Name="Frequencia">\n`
+    xml += `    <Table>\n`
 
-    const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' })
+    // Header
+    xml += `      <Row>\n`
+    ALL_KEYS.forEach((k) => {
+      xml += `        <Cell><Data ss:Type="String">${k.toUpperCase()}</Data></Cell>\n`
+    })
+    xml += `      </Row>\n`
+
+    // Rows
+    recordsToExport.forEach((r) => {
+      xml += `      <Row>\n`
+      ALL_KEYS.forEach((k) => {
+        const val = (r as any)[k] || ''
+        const escapedVal = String(val)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+        xml += `        <Cell><Data ss:Type="String">${escapedVal}</Data></Cell>\n`
+      })
+      xml += `      </Row>\n`
+    })
+
+    xml += `    </Table>\n`
+    xml += `  </Worksheet>\n`
+    xml += `</Workbook>`
+
+    const blob = new Blob([xml], { type: 'application/vnd.ms-excel' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `espelho_ponto_detalhado_${new Date().getTime()}.csv`
+    link.download = `espelho_ponto_${new Date().getTime()}.xls`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
 
     toast({
       title: 'Exportação Concluída',
-      description: 'O arquivo detalhado foi gerado com sucesso.',
+      description: 'O arquivo Excel foi gerado com sucesso.',
     })
   }
 
@@ -463,16 +486,29 @@ export default function Frequency() {
                               )
                             })}
                             <TableCell className="px-4 py-3 text-center sticky right-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[-1px_0_0_0_theme(colors.border)] transition-colors">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => setEditingEmployee(g)}
-                                className="h-8 text-muted-foreground hover:text-primary hover:bg-primary/10 w-full justify-center"
-                                title="Visualizar Ponto Diário"
-                              >
-                                <Eye className="h-4 w-4 mr-2" />
-                                Editar
-                              </Button>
+                              <div className="flex items-center justify-center gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => setViewingEmployee(g)}
+                                  className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                                  title="Visualizar Espelho de Ponto"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="icon"
+                                  onClick={() => {
+                                    setSelectedIds(new Set([g.id]))
+                                    setIsBulkEditModalOpen(true)
+                                  }}
+                                  className="h-8 w-8 text-muted-foreground hover:text-secondary-foreground hover:bg-secondary"
+                                  title="Editar Registro"
+                                >
+                                  <Edit className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))}
@@ -549,9 +585,9 @@ export default function Frequency() {
 
       <FrequencyImportModal open={isImportModalOpen} onOpenChange={setIsImportModalOpen} />
       <FrequencyEditEmployeeModal
-        open={!!editingEmployee}
-        onOpenChange={(open) => !open && setEditingEmployee(null)}
-        employeeData={editingEmployee}
+        open={!!viewingEmployee}
+        onOpenChange={(open) => !open && setViewingEmployee(null)}
+        employeeData={viewingEmployee}
       />
       <FrequencyBulkEditModal
         open={isBulkEditModalOpen}

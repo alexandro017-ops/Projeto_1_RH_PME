@@ -64,7 +64,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const generateMockParsedData = (): FrequencyRecord[] => {
     const records: FrequencyRecord[] = []
-    const totalDays = 15
+    const totalDays = 28 // Full month mapping to ensure proper bulk processing limits
 
     const employees = [
       {
@@ -91,16 +91,56 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
         dataAdmissao: '05/03/2023',
         cargo: 'ANALISTA DE RH',
       },
+      {
+        matricula: '507064',
+        nome: 'CARLOS EDUARDO LIMA',
+        departamento: '14401003',
+        departmentName: 'TI',
+        dataAdmissao: '12/08/2022',
+        cargo: 'DESENVOLVEDOR',
+      },
+      {
+        matricula: '507065',
+        nome: 'ANA CLARA MENDES',
+        departamento: '14401001',
+        departmentName: 'Administração de Pessoal',
+        dataAdmissao: '15/11/2023',
+        cargo: 'COORDENADORA DE RH',
+      },
+      {
+        matricula: '507066',
+        nome: 'FERNANDO ALVES',
+        departamento: '14401002',
+        departmentName: 'Vendas',
+        dataAdmissao: '20/05/2024',
+        cargo: 'VENDEDOR JR',
+      },
+      {
+        matricula: '507067',
+        nome: 'JULIANA PEREIRA',
+        departamento: '14401004',
+        departmentName: 'Marketing',
+        dataAdmissao: '01/09/2025',
+        cargo: 'ANALISTA DE MARKETING',
+      },
+      {
+        matricula: '507068',
+        nome: 'RICARDO GOMES',
+        departamento: '14401003',
+        departmentName: 'TI',
+        dataAdmissao: '10/10/2021',
+        cargo: 'TECH LEAD',
+      },
     ]
 
     employees.forEach((emp) => {
-      for (let d = 2; d <= totalDays; d++) {
+      for (let d = 1; d <= totalDays; d++) {
         const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
-        const isWeekend = d === 7 || d === 8 || d === 14 || d === 15
+        const isWeekend = d % 7 === 0 || d % 7 === 1
 
-        // Simulating some absences and allowances
-        const isFalta = d === 10
-        const isAbono = d === 13
+        // Simulating absences and allowances across the month
+        const isFalta = d === 10 || (emp.matricula === '507061' && d === 18)
+        const isAbono = d === 13 || (emp.matricula === '507062' && d === 22)
 
         let horasTrab = '06:00'
         let horasTrabDias = '1'
@@ -114,8 +154,8 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           horasTrabDias = '0'
           motivos = 'Falta'
         } else if (isAbono) {
-          horasTrab = '01:00'
-          horasTrabDias = '0.5'
+          horasTrab = '03:00'
+          horasTrabDias = '0.5' // Partial day representation
           motivos = 'Abono'
         }
 
@@ -123,7 +163,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           id: `freq-${Date.now()}-${emp.matricula}-${d}`,
           matricula: emp.matricula,
           nome: emp.nome,
-          cpf: `1234567890${d}`,
+          cpf: `1234567890${d % 10}`,
           cargo: emp.cargo,
           centroDeCusto: '',
           codigoInterno: '',
@@ -138,7 +178,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           localizacao: 'São Paulo/SP',
           pis: '020416248785',
           regimeTrabalho: 'terceirizado',
-          atraso: isAbono ? '04:59' : '',
+          atraso: isAbono ? '03:00' : '',
           afastamentos: '',
           afastamentosDias: '',
           batidas: isWeekend || isFalta ? '' : '09:00 | 12:30 | 13:30 | 16:00',
@@ -244,7 +284,8 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
         <DialogHeader>
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Faça upload da planilha de ponto. O sistema irá extrair todas as colunas de frequência.
+            Faça upload da planilha de ponto. O sistema irá extrair todas as colunas de frequência
+            em massa.
           </DialogDescription>
         </DialogHeader>
 
@@ -254,10 +295,10 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               <ImageIcon className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-medium">Mapeamento Automático</p>
+              <p className="text-xs font-medium">Processamento Escalável</p>
               <p className="text-[11px] text-muted-foreground">
-                O sistema reconhecerá automaticamente múltiplos colaboradores e processará a
-                estrutura com Matrícula, Dia, Batidas, Escala, etc.
+                O motor de importação está otimizado para lidar com múltiplos colaboradores durante
+                todo o período mensal, sem truncamento de dados.
               </p>
               <div className="mt-2 relative rounded overflow-hidden border border-border">
                 <img

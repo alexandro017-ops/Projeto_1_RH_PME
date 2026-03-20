@@ -89,8 +89,8 @@ export function FrequencyEditEmployeeModal({
                   <TableHead>Saída 1</TableHead>
                   <TableHead>Entrada 2</TableHead>
                   <TableHead>Saída 2</TableHead>
-                  <TableHead>Horas (Dia)</TableHead>
-                  <TableHead>Motivo / Ocorrência</TableHead>
+                  <TableHead>Total Horas</TableHead>
+                  <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -109,7 +109,15 @@ export function FrequencyEditEmployeeModal({
                       )}
                     </TableCell>
                     <TableCell>
-                      {r.motivos ? (
+                      {r.motivos?.toLowerCase().includes('falta') ? (
+                        <Badge className="bg-red-100 text-red-800 border-red-200 hover:bg-red-100">
+                          Falta
+                        </Badge>
+                      ) : r.motivos?.toLowerCase().includes('abono') ? (
+                        <Badge className="bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-100">
+                          Abono
+                        </Badge>
+                      ) : r.motivos ? (
                         <Badge variant="secondary" className="font-normal">
                           {r.motivos}
                         </Badge>
