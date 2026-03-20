@@ -28,6 +28,7 @@ import {
 import useHrStore from '@/stores/useHrStore'
 import { useToast } from '@/hooks/use-toast'
 import { FrequencyRecord, DailyFrequencyRecord } from '@/lib/types'
+import { cn } from '@/lib/utils'
 
 const DailyRow = ({
   dr,
@@ -47,7 +48,8 @@ const DailyRow = ({
     }
   }
 
-  const dObj = new Date(dr.date + 'T00:00:00')
+  const dParts = dr.date.split('-')
+  const dObj = new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))
   const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6
 
   return (
@@ -78,11 +80,12 @@ const DailyRow = ({
       </TableCell>
       <TableCell className="p-0 border-r border-border/50">
         <Input
-          className={`h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 text-center font-bold ${
+          className={cn(
+            'h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 text-center font-bold',
             parseFloat(local.horasTrabalhadas.replace(',', '.') || '0') > 0
               ? 'text-emerald-600'
-              : 'text-muted-foreground'
-          }`}
+              : 'text-slate-600',
+          )}
           value={local.horasTrabalhadas}
           onChange={(e) => setLocal({ ...local, horasTrabalhadas: e.target.value })}
           onBlur={() => handleBlur('horasTrabalhadas')}
@@ -121,49 +124,63 @@ export function FrequencyFormModal({
   const [endDate, setEndDate] = useState('')
   const [dailyRecords, setDailyRecords] = useState<DailyFrequencyRecord[]>([])
 
+  const formatYMD = (d: Date) => {
+    const y = d.getFullYear()
+    const m = String(d.getMonth() + 1).padStart(2, '0')
+    const day = String(d.getDate()).padStart(2, '0')
+    return `${y}-${m}-${day}`
+  }
+
   const getAutoDates = (empId: string) => {
     const emp = employees.find((e) => e.id === empId)
     const rule = customerRules.find(
       (r) => r['Nº DEPARTAMENTO'] === emp?.deptCode || r['NOME'] === emp?.department,
     )
 
-    let sDate = new Date()
-    let eDate = new Date()
+    const now = new Date()
+    const year = now.getFullYear()
+    const month = now.getMonth()
+
+    let sDate: Date
+    let eDate: Date
 
     if (rule?.periodoPontoInicio && rule?.periodoPontoFim) {
-      const now = new Date()
       if (now.getDate() <= rule.periodoPontoFim) {
-        sDate = new Date(now.getFullYear(), now.getMonth() - 1, rule.periodoPontoInicio)
-        eDate = new Date(now.getFullYear(), now.getMonth(), rule.periodoPontoFim)
+        sDate = new Date(year, month - 1, rule.periodoPontoInicio)
+        eDate = new Date(year, month, rule.periodoPontoFim)
       } else {
-        sDate = new Date(now.getFullYear(), now.getMonth(), rule.periodoPontoInicio)
-        eDate = new Date(now.getFullYear(), now.getMonth() + 1, rule.periodoPontoFim)
+        sDate = new Date(year, month, rule.periodoPontoInicio)
+        eDate = new Date(year, month + 1, rule.periodoPontoFim)
       }
     } else {
-      const now = new Date()
-      sDate = new Date(now.getFullYear(), now.getMonth(), 1)
-      eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+      sDate = new Date(year, month, 1)
+      eDate = new Date(year, month + 1, 0)
     }
+
     return {
-      startStr: sDate.toISOString().split('T')[0],
-      endStr: eDate.toISOString().split('T')[0],
+      startStr: formatYMD(sDate),
+      endStr: formatYMD(eDate),
     }
   }
 
   const generateDays = (sStr: string, eStr: string) => {
-    const s = new Date(sStr + 'T00:00:00')
-    const e = new Date(eStr + 'T00:00:00')
+    const sParts = sStr.split('-')
+    const eParts = eStr.split('-')
+    if (sParts.length !== 3 || eParts.length !== 3) return
+
+    const s = new Date(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]))
+    const e = new Date(Number(eParts[0]), Number(eParts[1]) - 1, Number(eParts[2]))
+
     const newRecords: DailyFrequencyRecord[] = []
     let curr = new Date(s)
     let idCounter = 1
     while (curr <= e && newRecords.length < 65) {
-      const dateStr = curr.toISOString().split('T')[0]
       const isWeekend = curr.getDay() === 0 || curr.getDay() === 6
       newRecords.push({
         id: `gen-${idCounter++}`,
-        date: dateStr,
+        date: formatYMD(curr),
         batidas: isWeekend ? '' : '09:00 | 18:00',
-        horasExtras: '',
+        horasExtras: '00:00',
         horasTrabalhadas: isWeekend ? '0' : '1',
         motivos: isWeekend ? 'Folga / DSR' : '',
       })
@@ -183,13 +200,16 @@ export function FrequencyFormModal({
           setDailyRecords(initialData.dailyRecords)
         } else {
           // Reconstruct legacy
-          const s = new Date(initialData.startDate + 'T00:00:00')
-          const e = new Date(initialData.endDate + 'T00:00:00')
+          const sParts = initialData.startDate.split('-')
+          const eParts = initialData.endDate.split('-')
+          const s = new Date(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]))
+          const e = new Date(Number(eParts[0]), Number(eParts[1]) - 1, Number(eParts[2]))
+
           const newRecords: DailyFrequencyRecord[] = []
           let curr = new Date(s)
           let idCounter = 1
           while (curr <= e && newRecords.length < 65) {
-            const dateStr = curr.toISOString().split('T')[0]
+            const dateStr = formatYMD(curr)
             let motiv = ''
             let trab = '0'
 
@@ -204,7 +224,7 @@ export function FrequencyFormModal({
               id: `leg-${idCounter++}`,
               date: dateStr,
               batidas: trab === '1' ? '09:00 | 18:00' : '',
-              horasExtras: '',
+              horasExtras: '00:00',
               horasTrabalhadas: trab,
               motivos: motiv,
             })
@@ -304,9 +324,7 @@ export function FrequencyFormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col p-0">
         <DialogHeader className="p-6 pb-4 shrink-0 border-b">
-          <DialogTitle>
-            {initialData ? 'Edição Detalhada de Frequência' : 'Novo Lançamento Detalhado'}
-          </DialogTitle>
+          <DialogTitle>Edição Detalhada de Frequência</DialogTitle>
           <DialogDescription>
             Insira os registros diários (Batidas, Extras, Faltas) para auditoria e precisão no
             cálculo. O período é preenchido dinamicamente via Regra do Cliente.
@@ -380,20 +398,20 @@ export function FrequencyFormModal({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-muted/50 p-4 rounded-lg border shrink-0">
             <div>
-              <p className="text-xs text-muted-foreground font-semibold">Dias Trabalhados</p>
-              <p className="text-2xl font-bold text-emerald-600">{summary.worked}</p>
+              <p className="text-xs text-muted-foreground font-semibold mb-1">Dias Trabalhados</p>
+              <p className="text-3xl font-bold text-emerald-600">{summary.worked}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold">Faltas</p>
-              <p className="text-2xl font-bold text-destructive">{summary.absences}</p>
+              <p className="text-xs text-muted-foreground font-semibold mb-1">Faltas</p>
+              <p className="text-3xl font-bold text-destructive">{summary.absences}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold">Atestados / Méd.</p>
-              <p className="text-2xl font-bold text-amber-600">{summary.medical}</p>
+              <p className="text-xs text-muted-foreground font-semibold mb-1">Atestados / Méd.</p>
+              <p className="text-3xl font-bold text-amber-500">{summary.medical}</p>
             </div>
             <div>
-              <p className="text-xs text-muted-foreground font-semibold">Abonos</p>
-              <p className="text-2xl font-bold text-blue-600">{summary.abonos}</p>
+              <p className="text-xs text-muted-foreground font-semibold mb-1">Abonos</p>
+              <p className="text-3xl font-bold text-blue-600">{summary.abonos}</p>
             </div>
           </div>
         </div>

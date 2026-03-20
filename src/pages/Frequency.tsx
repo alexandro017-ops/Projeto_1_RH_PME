@@ -93,6 +93,8 @@ export default function Frequency() {
 
       const baseRow = {
         Matrícula: f.matricula || emp?.matricula || '-',
+        'Número do Departamento': f.departmentCode || emp?.deptCode || '-',
+        Departamento: f.departmentName || emp?.department || '-',
         Nome: emp?.name || '-',
         CPF: emp?.cpf || '-',
         'Data de Admissão': emp?.hireDate
@@ -101,8 +103,6 @@ export default function Frequency() {
         'Data de Demissão': emp?.dismissalDate
           ? new Date(emp.dismissalDate).toLocaleDateString('pt-BR')
           : '',
-        Departamento: f.departmentName || emp?.department || '-',
-        'Número do Departamento': f.departmentCode || emp?.deptCode || '-',
         Localização: 'Matriz / Sede',
         'Regime de trabalho': emp?.escala || '-',
       }
@@ -126,13 +126,17 @@ export default function Frequency() {
           const isAfast =
             dr.motivos.toLowerCase().includes('atestado') ||
             dr.motivos.toLowerCase().includes('médico')
+
+          const dParts = dr.date.split('-')
+          const dObj = new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))
+
           rows.push({
             ...baseRow,
             ATRAS: '',
             Afastamento: isAfast ? 'Sim' : '',
             'Afastamentos (dias)': isAfast ? '1' : '',
             Batidas: dr.batidas,
-            Dia: new Date(dr.date + 'T00:00:00').toLocaleDateString('pt-BR'),
+            Dia: dObj.toLocaleDateString('pt-BR'),
             'Horas Extr': dr.horasExtras,
             'Horas Trabalhadas (dias)': dr.horasTrabalhadas,
             'Motivo(s)': dr.motivos,
@@ -186,41 +190,75 @@ export default function Frequency() {
     } else if (format === 'pdf') {
       const printWindow = window.open('', '_blank')
       if (!printWindow) return
+
       const html = `
         <!DOCTYPE html>
         <html>
           <head>
             <title>Relatório de Frequência</title>
             <style>
-              @page { size: landscape; margin: 1cm; }
-              body { font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 9px; color: #1e293b; padding: 20px; }
-              h1 { font-size: 18px; margin-bottom: 4px; color: #0f172a; }
-              .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
-              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
-              th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
-              th { background-color: #f1f5f9; font-weight: 600; text-transform: uppercase; font-size: 8px; color: #334155; }
-              tr:nth-child(even) { background-color: #f8fafc; }
-              .btn-print { padding: 8px 16px; background-color: #0f172a; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
-              .btn-print:hover { background-color: #334155; }
-              @media print { .no-print { display: none; } body { padding: 0; } }
+              @page { size: landscape; margin: 12mm; }
+              body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; color: #1f2937; margin: 0; padding: 20px; background: white; }
+              .header-container { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e5e7eb; }
+              .brand { font-size: 18px; font-weight: 800; color: #2563eb; letter-spacing: -0.5px; margin-bottom: 4px; }
+              h1 { font-size: 20px; margin: 0 0 4px 0; color: #111827; font-weight: 700; }
+              .subtitle { font-size: 11px; color: #6b7280; }
+              .meta-info { text-align: right; }
+              .meta-info p { margin: 0 0 8px 0; color: #6b7280; font-size: 10px; }
+              .btn-print { padding: 8px 16px; background-color: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+              .btn-print:hover { background-color: #1d4ed8; }
+              table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
+              th, td { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; }
+              th:last-child, td:last-child { border-right: none; }
+              tbody tr:last-child td { border-bottom: none; }
+              th { background-color: #f9fafb; font-weight: 600; font-size: 9px; color: #4b5563; text-transform: uppercase; letter-spacing: 0.5px; }
+              tbody tr:nth-child(even) { background-color: #fcfcfd; }
+              .badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; border-radius: 9999px; font-size: 8px; font-weight: 700; text-transform: uppercase; }
+              .badge-sim { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
+              .badge-nao { background-color: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
+              .footer { margin-top: 32px; text-align: center; font-size: 9px; color: #9ca3af; }
+              @media print { 
+                .no-print { display: none !important; } 
+                body { padding: 0; }
+                table { border-radius: 0; border: 1px solid #e5e7eb; }
+              }
             </style>
           </head>
           <body>
-            <div class="header">
+            <div class="header-container">
               <div>
+                <div class="brand">PORTAL RH PME</div>
                 <h1>Relatório Analítico de Frequência</h1>
-                <p style="margin:0; color:#64748b; font-size: 10px;">Gerado em: ${new Date().toLocaleString('pt-BR')}</p>
+                <div class="subtitle">Visão consolidada de batidas, horas extras e motivos de ocorrência.</div>
               </div>
-              <button class="btn-print no-print" onclick="window.print()">Imprimir / Salvar PDF</button>
+              <div class="meta-info">
+                <p>Gerado em: <strong>${new Date().toLocaleString('pt-BR')}</strong></p>
+                <button class="btn-print no-print" onclick="window.print()">Imprimir PDF</button>
+              </div>
             </div>
             <table>
               <thead>
                 <tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr>
               </thead>
               <tbody>
-                ${rows.map((r) => `<tr>${headers.map((h) => `<td>${r[h] || ''}</td>`).join('')}</tr>`).join('')}
+                ${rows
+                  .map(
+                    (r) =>
+                      `<tr>${headers
+                        .map((h) => {
+                          let val = r[h] || ''
+                          if (h === 'Afastamento' && val === 'Sim')
+                            val = '<span class="badge badge-sim">SIM</span>'
+                          return `<td>${val}</td>`
+                        })
+                        .join('')}</tr>`,
+                  )
+                  .join('')}
               </tbody>
             </table>
+            <div class="footer">
+              Este é um documento oficial gerado automaticamente pelo sistema Portal RH PME.
+            </div>
           </body>
         </html>
       `

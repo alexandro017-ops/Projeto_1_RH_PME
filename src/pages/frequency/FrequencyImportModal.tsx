@@ -252,10 +252,14 @@ export function FrequencyImportModal({
       const a = parseTimeOrNumber(row.atestados)
       const motivos = (row.motivos || '').toLowerCase()
 
+      const hasBatidas = row.batidas && row.batidas.length > 3
       const isAbono = motivos.includes('abono')
       const isMedical = a > 0 || motivos.includes('atestado') || motivos.includes('médico')
       const isAbsence = (f > 0 || motivos.includes('falta')) && !isAbono && !isMedical
-      const isWorked = (hr > 0 || row.batidas.length > 3) && !isAbsence && !isMedical && !isAbono
+
+      let isWorked = false
+      if (hr > 0 && !isAbono && !isAbsence && !isMedical) isWorked = true
+      else if (hasBatidas && !isAbono && !isAbsence && !isMedical) isWorked = true
 
       const normDate = normalizeDateStr(row.dia)
 
@@ -333,14 +337,36 @@ export function FrequencyImportModal({
           // Build detailed daily records to preserve auditability
           const empDaily = rawData
             .filter((r) => r.matricula === s.matricula)
-            .map((r) => ({
-              id: r.id || Math.random().toString(36).substring(2),
-              date: normalizeDateStr(r.dia),
-              batidas: r.batidas || '',
-              horasExtras: '',
-              horasTrabalhadas: parseTimeOrNumber(r.horas) > 0 ? '1' : '0',
-              motivos: r.motivos || (parseTimeOrNumber(r.faltas) > 0 ? 'Falta' : ''),
-            }))
+            .map((r) => {
+              const hasBatidas = r.batidas && r.batidas.length > 3
+              const isAbono = (r.motivos || '').toLowerCase().includes('abono')
+              const isFalta =
+                (r.motivos || '').toLowerCase().includes('falta') || parseTimeOrNumber(r.faltas) > 0
+              const isMedical =
+                (r.motivos || '').toLowerCase().includes('atestado') ||
+                (r.motivos || '').toLowerCase().includes('médico') ||
+                parseTimeOrNumber(r.atestados) > 0
+
+              let horasTrabalhadas = '0'
+              if (parseTimeOrNumber(r.horas) > 0 && !isAbono && !isFalta && !isMedical) {
+                horasTrabalhadas = '1'
+              } else if (hasBatidas && !isAbono && !isFalta && !isMedical) {
+                horasTrabalhadas = '1'
+              }
+
+              let motivos = r.motivos || ''
+              if (!motivos && parseTimeOrNumber(r.faltas) > 0) motivos = 'Falta'
+              if (!motivos && parseTimeOrNumber(r.atestados) > 0) motivos = 'Atestado Médico'
+
+              return {
+                id: r.id || Math.random().toString(36).substring(2),
+                date: normalizeDateStr(r.dia),
+                batidas: r.batidas || '',
+                horasExtras: '00:00',
+                horasTrabalhadas,
+                motivos,
+              }
+            })
           empDaily.sort((a, b) => a.date.localeCompare(b.date))
 
           return {
