@@ -34,6 +34,7 @@ interface HrState {
   addEmployees: (employees: Omit<Employee, 'id'>[]) => void
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
+  deleteEmployees: (ids: string[]) => void
 
   setFrequencyRecords: (records: FrequencyRecord[]) => void
   addFrequencyRecords: (records: FrequencyRecord[]) => void
@@ -100,6 +101,11 @@ export const useHrStore = create<HrState>((set) => ({
   deleteEmployee: (id) =>
     set((state) => ({
       employees: state.employees.filter((e) => e.id !== id),
+    })),
+
+  deleteEmployees: (ids) =>
+    set((state) => ({
+      employees: state.employees.filter((e) => !ids.includes(e.id)),
     })),
 
   setFrequencyRecords: (records) => set({ frequencyRecords: records, frequencies: records }),

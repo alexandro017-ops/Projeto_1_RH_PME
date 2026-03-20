@@ -59,18 +59,23 @@ export function EmployeeImportModal({
       const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
       if (lines.length < 2) throw new Error('Arquivo vazio ou sem registros válidos.')
 
-      const sep = lines[0].includes(';') ? ';' : ','
-      const headers = parseCSVLine(lines[0], sep).map((h) => h.trim().toLowerCase())
+      const sep = lines[0].includes('\t') ? '\t' : lines[0].includes(';') ? ';' : ','
+      const normalize = (s: string) =>
+        s
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+      const headers = parseCSVLine(lines[0], sep).map((h) => normalize(h.trim()))
 
       const getIdx = (possibilities: string[]) =>
-        headers.findIndex((h) => possibilities.some((p) => h.includes(p)))
+        headers.findIndex((h) => possibilities.some((p) => h.includes(normalize(p))))
 
-      const idxMat = getIdx(['matrícula', 'matricula', 'mat'])
+      const idxMat = getIdx(['matricula', 'mat'])
       const idxName = getIdx(['nome', 'colaborador'])
-      const idxAdmissao = getIdx(['admissão', 'admissao', 'data admiss'])
-      const idxSalario = getIdx(['salário', 'salario', 'valor', 'remuneração'])
-      const idxDeptCode = getIdx(['cód dpto', 'cod dpto', 'departamento cod', 'codigo'])
-      const idxDeptDesc = getIdx(['descrição dpto', 'departamento', 'descrição', 'setor'])
+      const idxAdmissao = getIdx(['admissao', 'data admiss'])
+      const idxSalario = getIdx(['salario', 'valor', 'remuneracao'])
+      const idxDeptCode = getIdx(['cod dpto', 'codigo'])
+      const idxDeptDesc = getIdx(['descricao dpto', 'departamento', 'descricao', 'setor'])
       const idxCpf = getIdx(['cpf'])
 
       const newEmployees: any[] = []
@@ -87,8 +92,17 @@ export function EmployeeImportModal({
         const department = idxDeptDesc >= 0 && row[idxDeptDesc] ? row[idxDeptDesc] : 'Geral'
         let hireDate = idxAdmissao >= 0 ? row[idxAdmissao] : ''
         const cpf = idxCpf >= 0 ? row[idxCpf] : ''
-        const salaryStr = idxSalario >= 0 && row[idxSalario] ? row[idxSalario] : '0'
-        const salary = parseFloat(salaryStr.replace(/\./g, '').replace(',', '.')) || 0
+
+        let salaryStr = idxSalario >= 0 && row[idxSalario] ? String(row[idxSalario]) : '0'
+        salaryStr = salaryStr.replace(/["R$ \s]/g, '')
+        let salary = 0
+        if (salaryStr.includes(',') && salaryStr.includes('.')) {
+          salary = parseFloat(salaryStr.replace(/\./g, '').replace(',', '.')) || 0
+        } else if (salaryStr.includes(',')) {
+          salary = parseFloat(salaryStr.replace(',', '.')) || 0
+        } else {
+          salary = parseFloat(salaryStr) || 0
+        }
 
         if (hireDate.includes('/')) {
           const p = hireDate.split('/')
@@ -174,7 +188,7 @@ export function EmployeeImportModal({
                 type="file"
                 ref={fileInputRef}
                 className="hidden"
-                accept=".xlsx,.csv"
+                accept=".xlsx,.csv,.tsv"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
               />
               <UploadCloud className="mx-auto h-8 w-8 text-muted-foreground mb-4" />

@@ -38,6 +38,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import { Checkbox } from '@/components/ui/checkbox'
 import useHrStore from '@/stores/useHrStore'
 import { Employee } from '@/lib/types'
 import { EmployeeForm } from './employees/EmployeeForm'
@@ -47,7 +48,7 @@ import { ImportSummaryModal, type ImportSummaryData } from './employees/ImportSu
 import { useToast } from '@/hooks/use-toast'
 
 export default function Employees() {
-  const { employees, deleteEmployee, customerRules } = useHrStore()
+  const { employees, deleteEmployee, deleteEmployees, customerRules } = useHrStore()
   const { toast } = useToast()
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -57,6 +58,9 @@ export default function Employees() {
   const [actionEmp, setActionEmp] = useState<Employee | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [empToDelete, setEmpToDelete] = useState<Employee | null>(null)
+
+  const [selectedEmpIds, setSelectedEmpIds] = useState<string[]>([])
+  const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false)
 
   const [summaryOpen, setSummaryOpen] = useState(false)
   const [summaryData, setSummaryData] = useState<ImportSummaryData[]>([])
@@ -88,7 +92,31 @@ export default function Employees() {
       deleteEmployee(empToDelete.id)
       toast({ title: 'Sucesso', description: 'Colaborador removido.' })
       if (selectedEmp?.id === empToDelete.id) setSelectedEmp(null)
+      setSelectedEmpIds((prev) => prev.filter((id) => id !== empToDelete.id))
     }
+  }
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedEmpIds(filtered.map((e) => e.id))
+    } else {
+      setSelectedEmpIds([])
+    }
+  }
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    if (checked) {
+      setSelectedEmpIds((prev) => [...prev, id])
+    } else {
+      setSelectedEmpIds((prev) => prev.filter((i) => i !== id))
+    }
+  }
+
+  const confirmBulkDelete = () => {
+    deleteEmployees(selectedEmpIds)
+    toast({ title: 'Sucesso', description: `${selectedEmpIds.length} colaboradores removidos.` })
+    setSelectedEmpIds([])
+    setBulkDeleteOpen(false)
   }
 
   const getPeriodoPonto = (deptCode?: string) => {
@@ -154,6 +182,15 @@ export default function Employees() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            {selectedEmpIds.length > 0 && (
+              <Button
+                variant="destructive"
+                className="gap-2 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                onClick={() => setBulkDeleteOpen(true)}
+              >
+                <Trash className="h-4 w-4" /> Excluir ({selectedEmpIds.length})
+              </Button>
+            )}
             <Button
               variant="outline"
               className="gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 border-emerald-200"
@@ -202,6 +239,13 @@ export default function Employees() {
             <Table>
               <TableHeader>
                 <TableRow className="bg-muted/50">
+                  <TableHead className="w-[50px] text-center">
+                    <Checkbox
+                      checked={filtered.length > 0 && selectedEmpIds.length === filtered.length}
+                      onCheckedChange={(c) => handleSelectAll(c as boolean)}
+                      aria-label="Selecionar todos"
+                    />
+                  </TableHead>
                   <TableHead className="w-[120px]">Matrícula</TableHead>
                   <TableHead>Nome</TableHead>
                   <TableHead>Nº e Nome do Departamento</TableHead>
@@ -213,7 +257,7 @@ export default function Employees() {
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                       Nenhum colaborador encontrado.
                     </TableCell>
                   </TableRow>
@@ -221,9 +265,20 @@ export default function Employees() {
                   filtered.map((emp) => (
                     <TableRow
                       key={emp.id}
-                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      className={
+                        selectedEmpIds.includes(emp.id)
+                          ? 'bg-muted/50 cursor-pointer transition-colors'
+                          : 'cursor-pointer hover:bg-muted/50 transition-colors'
+                      }
                       onClick={() => setSelectedEmp(emp)}
                     >
+                      <TableCell onClick={(e) => e.stopPropagation()} className="text-center">
+                        <Checkbox
+                          checked={selectedEmpIds.includes(emp.id)}
+                          onCheckedChange={(c) => handleSelectOne(emp.id, c as boolean)}
+                          aria-label={`Selecionar ${emp.name}`}
+                        />
+                      </TableCell>
                       <TableCell className="font-medium text-muted-foreground">
                         {emp.matricula}
                       </TableCell>
@@ -322,6 +377,27 @@ export default function Employees() {
               <AlertDialogAction
                 className="bg-destructive hover:bg-destructive/90"
                 onClick={confirmDelete}
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        <AlertDialog open={bulkDeleteOpen} onOpenChange={setBulkDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir {selectedEmpIds.length} colaboradores?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja remover os colaboradores selecionados? Esta ação não poderá
+                ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive hover:bg-destructive/90"
+                onClick={confirmBulkDelete}
               >
                 Excluir
               </AlertDialogAction>
