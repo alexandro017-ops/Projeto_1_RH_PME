@@ -26,6 +26,7 @@ export function RescisaoReport() {
   const { frequencies, employees, benefitPurchases } = useHrStore()
 
   const [selectedEmpId, setSelectedEmpId] = useState<string>(employees[0]?.id || '')
+  const [selectedCompetence, setSelectedCompetence] = useState<string>('Todas')
 
   const empInfo = employees.find((e) => e.id === selectedEmpId) || employees[0]
 
@@ -36,7 +37,15 @@ export function RescisaoReport() {
   const matricula = empInfo?.matricula || '---'
   const integratedDaysWorked = latestFreq?.daysWorked || 0
 
-  const empPurchases = benefitPurchases.filter((p) => p.matricula === empInfo?.matricula)
+  const availableCompetences = Array.from(
+    new Set(benefitPurchases.map((p) => p.competence).filter(Boolean)),
+  ) as string[]
+
+  const empPurchases = benefitPurchases.filter((p) => {
+    if (p.matricula !== empInfo?.matricula) return false
+    if (selectedCompetence !== 'Todas' && p.competence !== selectedCompetence) return false
+    return true
+  })
 
   const totalVR = empPurchases
     .filter(
@@ -50,7 +59,6 @@ export function RescisaoReport() {
     .filter((p) => p.category.toLowerCase().includes('transporte'))
     .reduce((sum, p) => sum + p.purchaseValue, 0)
 
-  // Calculate based on integrated days
   const diasVrVt = integratedDaysWorked
   const devolucaoVt = diasVrVt > 20 ? -(diasVrVt - 20) : 20 - diasVrVt
 
@@ -65,27 +73,46 @@ export function RescisaoReport() {
   return (
     <Card className="shadow-sm overflow-hidden h-full flex flex-col print:border-none print:shadow-none bg-white">
       <div className="p-4 border-b flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-muted/20 print:hidden shrink-0">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full lg:w-auto">
+        <div className="flex flex-col xl:flex-row items-start xl:items-center gap-4 w-full lg:w-auto">
           <div>
             <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
             <p className="text-xs text-muted-foreground">
               Alimentado automaticamente pelos Dias Trabalhados e Histórico de Compras.
             </p>
           </div>
-          <div className="sm:ml-4 flex items-center gap-2 w-full sm:w-auto">
-            <span className="text-sm font-medium shrink-0">Colaborador:</span>
-            <Select value={selectedEmpId} onValueChange={setSelectedEmpId}>
-              <SelectTrigger className="w-[280px] bg-background">
-                <SelectValue placeholder="Selecione o colaborador" />
-              </SelectTrigger>
-              <SelectContent>
-                {employees.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name} ({e.matricula})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          <div className="xl:ml-4 flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full xl:w-auto">
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium shrink-0">Colaborador:</span>
+              <Select value={selectedEmpId} onValueChange={setSelectedEmpId}>
+                <SelectTrigger className="w-[280px] bg-background">
+                  <SelectValue placeholder="Selecione o colaborador" />
+                </SelectTrigger>
+                <SelectContent>
+                  {employees.map((e) => (
+                    <SelectItem key={e.id} value={e.id}>
+                      {e.name} ({e.matricula})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium shrink-0">Competência:</span>
+              <Select value={selectedCompetence} onValueChange={setSelectedCompetence}>
+                <SelectTrigger className="w-[140px] bg-background">
+                  <SelectValue placeholder="Período" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="Todas">Todas</SelectItem>
+                  {availableCompetences.map((c) => (
+                    <SelectItem key={c} value={c}>
+                      {c}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
         <Button
@@ -93,7 +120,7 @@ export function RescisaoReport() {
           size="sm"
           className="gap-2 bg-slate-800 text-white hover:bg-slate-700 shrink-0"
         >
-          <FileText className="h-4 w-4" /> Imprimir Relatório Oficial
+          <FileText className="h-4 w-4" /> Imprimir Relatório
         </Button>
       </div>
 
@@ -331,7 +358,9 @@ export function RescisaoReport() {
                   <p className="text-destructive">LANCAMENTO DE FREQUENCIA PENDENTE</p>
                 )}
                 {empPurchases.length > 0 ? (
-                  <p className="text-emerald-600">HISTÓRICO DE COMPRAS INTEGRADO</p>
+                  <p className="text-emerald-600">
+                    HISTÓRICO DE COMPRAS INTEGRADO ({selectedCompetence})
+                  </p>
                 ) : (
                   <p className="text-amber-600">HISTÓRICO DE COMPRAS NÃO ENCONTRADO</p>
                 )}

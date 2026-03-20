@@ -61,7 +61,6 @@ export function PurchaseReportModal({
     setStep('processing')
     setProgress(0)
 
-    // Yield to let UI update to processing step
     setTimeout(() => {
       const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
       if (lines.length < 2) {
@@ -102,6 +101,9 @@ export function PurchaseReportModal({
         (h) => h.includes('data') || h.includes('compra') || h.includes('dt'),
       )
       const idxVal = cleanHeaders.findIndex((h) => h.includes('valor'))
+      const idxCompetence = cleanHeaders.findIndex(
+        (h) => h.includes('competencia') || h === 'mesano' || h === 'ref' || h === 'mes',
+      )
 
       if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
         setParsedPreview({
@@ -116,7 +118,6 @@ export function PurchaseReportModal({
       const errors: string[] = []
       setProcessingStats({ total: validLines.length, processed: 0 })
 
-      // Batch processing for high volumetry (4000+ records)
       const chunkSize = 250
       let index = 0
 
@@ -124,9 +125,9 @@ export function PurchaseReportModal({
         const end = Math.min(index + chunkSize, validLines.length)
         for (let i = index; i < end; i++) {
           const cols = parseCSVLine(validLines[i], separator)
-          const matricula = cols[idxMat] || ''
-          const category = cols[idxCat] || ''
-          const valStr = cols[idxVal] || ''
+          const matricula = cols[idxMat]?.trim() || ''
+          const category = cols[idxCat]?.trim() || ''
+          const valStr = cols[idxVal]?.trim() || ''
 
           if (!matricula || !category || !valStr) {
             errors.push(
@@ -154,18 +155,21 @@ export function PurchaseReportModal({
             continue
           }
 
+          const rowCompetence =
+            idxCompetence !== -1 && cols[idxCompetence] ? cols[idxCompetence].trim() : competence
+
           data.push({
             matricula,
             category,
             purchaseValue,
-            employeeName: idxNome !== -1 ? cols[idxNome] || '' : 'Colaborador ' + matricula,
+            employeeName: idxNome !== -1 ? cols[idxNome]?.trim() || '' : 'Colaborador ' + matricula,
             purchaseDate:
               idxData !== -1 && cols[idxData]
-                ? cols[idxData]
+                ? cols[idxData].trim()
                 : new Date().toLocaleDateString('pt-BR'),
-            departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || undefined : undefined,
-            departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
-            competence: competence,
+            departmentCode: idxDptCod !== -1 ? cols[idxDptCod]?.trim() || undefined : undefined,
+            departmentName: idxDptNome !== -1 ? cols[idxDptNome]?.trim() || '' : '',
+            competence: rowCompetence,
           })
         }
 
@@ -174,7 +178,7 @@ export function PurchaseReportModal({
         setProcessingStats({ total: validLines.length, processed: index })
 
         if (index < validLines.length) {
-          setTimeout(processChunk, 5) // Yield to browser to update progress bar
+          setTimeout(processChunk, 5)
         } else {
           setTimeout(() => {
             setParsedPreview({ data, errors })
@@ -191,7 +195,6 @@ export function PurchaseReportModal({
     if (!parsedPreview) return
     setIsUploading(true)
 
-    // Using setTimeout to allow the UI to render the uploading state before doing the synchronous O(N) store operation
     setTimeout(() => {
       if (parsedPreview.data.length > 0) {
         importBenefitPurchases(
@@ -202,12 +205,13 @@ export function PurchaseReportModal({
             status: 'Sucesso',
             totalRecords: parsedPreview.data.length,
             fileName: 'compras_beneficios_importadas.csv',
-            records: parsedPreview.data.slice(0, 1000).map((d) => ({
+            records: parsedPreview.data.map((d) => ({
               employeeName: d.employeeName,
               matricula: d.matricula,
               benefitType: d.category,
               value: d.purchaseValue,
-              action: 'Atualizado',
+              competence: d.competence,
+              action: 'Criado',
             })),
           },
           exactSync,
@@ -223,22 +227,25 @@ export function PurchaseReportModal({
   }
 
   const handleFile = (f: File) => {
+    setPastedData('')
+    setParsedPreview(null)
+    setStep('input')
+    setProgress(0)
+    setProcessingStats({ total: 0, processed: 0 })
+
     if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
-      loadSampleData()
-      toast({ title: 'Planilha Lida', description: 'Dados simulados extraídos para demonstração.' })
+      toast({
+        title: 'Formato de planilha não suportado diretamente',
+        description:
+          'Por favor, salve a planilha como .CSV e tente novamente, ou copie e cole os dados na área de texto.',
+        variant: 'destructive',
+      })
       return
     }
+
     const reader = new FileReader()
     reader.onload = (e) => setPastedData(e.target?.result as string)
     reader.readAsText(f)
-  }
-
-  const loadSampleData = () => {
-    setPastedData(`MATRICULA;NOME;CATEGORIA;Nº DO DEPARTAMENTO;DEPARTAMENTO;DATA DA COMPRA;VALOR DA COMPRA
-508980;ANDERSON PEREIRA DOS SANTOS;01.02.10.Vale Transporte;16501001;PERFETTI - VINHEDO / SP;28/01/2026;-R$ 78,00
-508997;CINTHIA EVANGELISTA DE SOUZA LIMA;01.02.09.Vale Refeição;26101007;DHL - BRASILIA/DF;28/01/2026;-R$ 141,70
-508998;LUCAS DE OLIVEIRA DIAS;01.02.17.Mobilidade;26101007;DHL - BRASILIA/DF;28/01/2026;-R$ 115,40
-508920;MALCON HENRIQUE NUNES SIQUEIRA;01.02.10.Vale Transporte;25001170;IRON MOUNTAIN - TAGUATINGA/DF;28/01/2026;-R$ 34,00`)
   }
 
   return (
@@ -251,6 +258,8 @@ export function PurchaseReportModal({
           setParsedPreview(null)
           setExactSync(false)
           setStep('input')
+          setProgress(0)
+          setProcessingStats({ total: 0, processed: 0 })
         }
       }}
     >
@@ -288,12 +297,12 @@ export function PurchaseReportModal({
                 <div className="flex-1 w-full text-center sm:text-left flex flex-col items-center sm:items-start">
                   <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
                   <Label htmlFor="file-upload-purchases" className="mb-2 block cursor-pointer">
-                    Arraste um arquivo (.xlsx, .csv) ou selecione
+                    Arraste um arquivo (.csv, .txt) ou selecione
                   </Label>
                   <Input
                     id="file-upload-purchases"
                     type="file"
-                    accept=".csv, .txt, .tsv, .xlsx, .xls"
+                    accept=".csv, .txt, .tsv"
                     onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
                     className="hidden"
                   />
@@ -302,21 +311,20 @@ export function PurchaseReportModal({
                     size="sm"
                     onClick={() => document.getElementById('file-upload-purchases')?.click()}
                   >
-                    Procurar Arquivo
+                    Procurar Arquivo CSV
                   </Button>
                 </div>
-                <div className="text-xs text-muted-foreground font-medium uppercase">ou</div>
-                <Button variant="secondary" onClick={loadSampleData}>
-                  Carregar Amostra
-                </Button>
               </div>
               <div className="space-y-2 mt-4">
                 <Label>Área de Transferência</Label>
                 <textarea
                   className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono whitespace-pre"
                   value={pastedData}
-                  onChange={(e) => setPastedData(e.target.value)}
-                  placeholder="Cole os dados aqui..."
+                  onChange={(e) => {
+                    setPastedData(e.target.value)
+                    if (parsedPreview) setParsedPreview(null)
+                  }}
+                  placeholder="Cole os dados aqui (formato tabular, excel)..."
                 />
               </div>
 
@@ -326,7 +334,7 @@ export function PurchaseReportModal({
                     htmlFor="competence-input"
                     className="mb-2 block font-semibold text-primary"
                   >
-                    Competência (Mês/Ano)
+                    Competência Padrão (Mês/Ano)
                   </Label>
                   <Input
                     id="competence-input"
@@ -335,6 +343,9 @@ export function PurchaseReportModal({
                     placeholder="Ex: 05/2024"
                     className="bg-background"
                   />
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Aplicado caso a planilha não possua uma coluna de competência.
+                  </p>
                 </div>
                 <div className="flex-1 flex flex-col justify-end pb-1 gap-2">
                   <div className="flex items-center gap-2">
@@ -379,8 +390,7 @@ export function PurchaseReportModal({
                   <h4 className="font-semibold text-lg">Resumo da Análise</h4>
                   <p className="text-sm text-muted-foreground mt-1">
                     <strong className="text-foreground">{parsedPreview.data.length}</strong>{' '}
-                    registros identificados para competência{' '}
-                    <strong className="text-foreground">{competence}</strong>.
+                    registros encontrados no arquivo e prontos para sincronização.
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setStep('input')}>
@@ -407,6 +417,7 @@ export function PurchaseReportModal({
                       <TableHead>Nome</TableHead>
                       <TableHead>Categoria</TableHead>
                       <TableHead>Data Compra</TableHead>
+                      <TableHead>Competência</TableHead>
                       <TableHead className="text-right">Valor</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -417,6 +428,9 @@ export function PurchaseReportModal({
                         <TableCell>{p.employeeName}</TableCell>
                         <TableCell>{p.category}</TableCell>
                         <TableCell>{p.purchaseDate}</TableCell>
+                        <TableCell className="text-muted-foreground text-xs">
+                          {p.competence}
+                        </TableCell>
                         <TableCell className="text-right font-semibold text-primary">
                           R$ {p.purchaseValue.toFixed(2)}
                         </TableCell>
@@ -425,16 +439,16 @@ export function PurchaseReportModal({
                     {parsedPreview.data.length > 100 && (
                       <TableRow>
                         <TableCell
-                          colSpan={5}
+                          colSpan={6}
                           className="text-center py-6 text-muted-foreground bg-muted/10 font-medium"
                         >
-                          Mostrando 100 de {parsedPreview.data.length} registros válidos...
+                          Mostrando primeiros 100 registros de {parsedPreview.data.length}...
                         </TableCell>
                       </TableRow>
                     )}
                     {parsedPreview.data.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={5} className="text-center py-6">
+                        <TableCell colSpan={6} className="text-center py-6">
                           Nenhum dado válido encontrado.
                         </TableCell>
                       </TableRow>

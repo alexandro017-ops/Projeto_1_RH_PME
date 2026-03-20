@@ -40,7 +40,7 @@ export default function ImportLogs() {
   const handleDownload = () => {
     toast({
       title: 'Download Iniciado',
-      description: `Baixando arquivo ${selectedLog?.fileName || 'planilha.xlsx'}...`,
+      description: `Baixando arquivo ${selectedLog?.fileName || 'planilha.csv'}...`,
     })
 
     setTimeout(() => {
@@ -182,13 +182,13 @@ export default function ImportLogs() {
                   <TableHead className="w-[120px]">Ação / Status</TableHead>
                   <TableHead>Colaborador</TableHead>
                   <TableHead>Matrícula</TableHead>
-                  <TableHead>Departamento</TableHead>
+                  <TableHead>Competência</TableHead>
                   <TableHead>Categoria / Benefício</TableHead>
                   <TableHead className="text-right">Valor Integrado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {selectedLog?.records.map((record, i) => (
+                {selectedLog?.records.slice(0, 500).map((record, i) => (
                   <TableRow key={i}>
                     <TableCell>
                       <Badge
@@ -207,7 +207,7 @@ export default function ImportLogs() {
                       {record.matricula || '-'}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
-                      {record.departmentName || '-'}
+                      {record.competence || '-'}
                     </TableCell>
                     <TableCell className="text-xs text-muted-foreground">
                       {record.benefitType}
@@ -217,6 +217,17 @@ export default function ImportLogs() {
                     </TableCell>
                   </TableRow>
                 ))}
+                {(selectedLog?.records.length || 0) > 500 && (
+                  <TableRow>
+                    <TableCell
+                      colSpan={6}
+                      className="text-center py-4 text-muted-foreground font-medium bg-muted/10"
+                    >
+                      Mostrando primeiros 500 registros de {selectedLog?.records.length} totais.
+                      Exporte o arquivo para ver a totalidade.
+                    </TableCell>
+                  </TableRow>
+                )}
               </TableBody>
             </Table>
           </div>

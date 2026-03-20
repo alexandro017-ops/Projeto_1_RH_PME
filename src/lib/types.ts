@@ -32,7 +32,6 @@ export type Employee = {
   healthPlanDiscountType?: DiscountType
   healthPlanDiscountValue?: number
 
-  // Imported integration & audit fields
   descontoVrVa?: number
   descontoPlanoSaude?: number
   emprestimos?: number
@@ -119,7 +118,7 @@ export type CustomerRule = {
   vtValorDiario?: number
   vtValorMensal?: number
   vtDias?: number
-  [key: string]: any // Fallback for dynamic legacy columns
+  [key: string]: any
 }
 
 export type ImportLogRecord = {
@@ -128,6 +127,7 @@ export type ImportLogRecord = {
   employeeName: string
   benefitType: string
   value: number
+  competence?: string
   action?: 'Criado' | 'Atualizado'
 }
 
