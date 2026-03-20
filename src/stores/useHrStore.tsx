@@ -611,10 +611,21 @@ export function HrProvider({ children }: { children: ReactNode }) {
     setFrequencies((prev) => {
       const newFrequencies = [...prev]
       importedData.forEach((data) => {
-        const index = newFrequencies.findIndex(
-          (f) => f.employeeId === data.employeeId && f.startDate === data.startDate,
-        )
+        if (!data.startDate || !data.employeeId) return
+
+        const inDate = new Date(data.startDate)
+        const inMonth = inDate.getMonth()
+        const inYear = inDate.getFullYear()
+
+        // Clean & Re-import match: Matches Employee ID and the exact month to prevent legacy/ghost data
+        const index = newFrequencies.findIndex((f) => {
+          if (f.employeeId !== data.employeeId || !f.startDate) return false
+          const fDate = new Date(f.startDate)
+          return fDate.getMonth() === inMonth && fDate.getFullYear() === inYear
+        })
+
         if (index >= 0) {
+          // Strictly overwrite to eliminate ghost data from previous imports in the same month
           newFrequencies[index] = { ...newFrequencies[index], ...data } as FrequencyRecord
           updated++
         } else {

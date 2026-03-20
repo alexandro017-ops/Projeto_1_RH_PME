@@ -179,8 +179,18 @@ export function FrequencyImportModal({
       const idxAtestados = headers.findIndex(
         (h) => h.includes('atestado') || h.includes('afastamento'),
       )
-      const idxBatidas = headers.findIndex((h) => h.includes('batida') || h.includes('marcacao'))
-      const idxMotivos = headers.findIndex((h) => h.includes('motivo'))
+      const idxBatidas = headers.findIndex(
+        (h) => h.includes('batida') || h.includes('marcacao') || h.includes('marcação'),
+      )
+
+      // Robust capture for Motivo(s) column
+      const idxMotivos = headers.findIndex(
+        (h) =>
+          h.includes('motivo') ||
+          h === 'motivo(s)' ||
+          h.includes('ocorrência') ||
+          h.includes('ocorrencia'),
+      )
 
       if (idxMatricula === -1) {
         setParseErrors(['A coluna "Matrícula" é obrigatória.'])
@@ -267,21 +277,6 @@ export function FrequencyImportModal({
 
       const hrStr = row.horas || ''
       const hr = parseTimeOrNumber(hrStr)
-      let addedWorked = 0
-
-      // Exact calculation engine based strictly on spreadsheet column presence
-      if (hrStr.trim() !== '') {
-        addedWorked = hr
-      }
-
-      const f = parseTimeOrNumber(row.faltas)
-      const a = parseTimeOrNumber(row.atestados)
-      const motivos = (row.motivos || '').toLowerCase()
-
-      const isAbono = motivos.includes('abono')
-      const isMedical = a > 0 || motivos.includes('atestado') || motivos.includes('médico')
-      const isAbsence = f > 0 || motivos.includes('falta')
-
       const normDate = normalizeDateStr(row.dia)
 
       if (normDate) {
@@ -289,10 +284,23 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      if (addedWorked > 0) {
-        s.worked += addedWorked
+      // Strict Validation: Values must be explicitly "01" or > 0. Blank values skip accumulation.
+      if (hrStr.trim() !== '' && hr > 0) {
+        s.worked += hr
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
+
+      const f = parseTimeOrNumber(row.faltas)
+      const a = parseTimeOrNumber(row.atestados)
+      const motivos = (row.motivos || '').toLowerCase()
+
+      const isAbono = motivos.includes('abono')
+      const isMedical =
+        a > 0 ||
+        motivos.includes('atestado') ||
+        motivos.includes('médico') ||
+        motivos.includes('medico')
+      const isAbsence = f > 0 || motivos.includes('falta')
 
       if (isAbsence && !isAbono && !isMedical) {
         s.faltas++
@@ -351,46 +359,49 @@ export function FrequencyImportModal({
       const finalFrequencies: Partial<FrequencyRecord>[] = summaryData
         .filter((s) => s.empId)
         .map((s) => {
+          const empDailyRaw = rawData.filter((r) => r.matricula === s.matricula)
+
+          // Generate precise summary Reason for the global listing from the parsed daily motivations
+          const distinctMotivos = Array.from(
+            new Set(
+              empDailyRaw
+                .map((r) => r.motivos.trim())
+                .filter(
+                  (m) => m.length > 0 && m.toLowerCase() !== 'folga' && m.toLowerCase() !== 'dsr',
+                ),
+            ),
+          )
+
           let reason = 'Trabalho Regular'
-          if (s.faltas > 0 || s.atestados > 0 || s.abonos > 0) {
+          if (distinctMotivos.length > 0) {
+            reason = distinctMotivos.join(' | ')
+          } else if (s.faltas > 0 || s.atestados > 0 || s.abonos > 0) {
             reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados}, Abonos: ${s.abonos})`
           }
 
-          const empDaily = rawData
-            .filter((r) => r.matricula === s.matricula)
-            .map((r) => {
-              const hrStr = r.horas || ''
-              const hr = parseTimeOrNumber(hrStr)
-              const hasBatidas = r.batidas && r.batidas.length > 3
-              const isAbono = (r.motivos || '').toLowerCase().includes('abono')
-              const isFalta =
-                (r.motivos || '').toLowerCase().includes('falta') || parseTimeOrNumber(r.faltas) > 0
-              const isMedical =
-                (r.motivos || '').toLowerCase().includes('atestado') ||
-                (r.motivos || '').toLowerCase().includes('médico') ||
-                parseTimeOrNumber(r.atestados) > 0
+          const empDaily = empDailyRaw.map((r) => {
+            const hrStr = r.horas || ''
+            const hr = parseTimeOrNumber(hrStr)
 
-              let horasTrabalhadas = '0'
-              if (hrStr.trim() !== '') {
-                horasTrabalhadas = String(hr)
-              } else if (!isAbono && !isFalta && !isMedical && hasBatidas) {
-                // minor fallback if column empty but batidas exists
-                horasTrabalhadas = '1'
-              }
+            let horasTrabalhadas = '0'
+            // Strict adherence to logic: no row presence fallback, explicit numeric evaluation
+            if (hrStr.trim() !== '' && hr > 0) {
+              horasTrabalhadas = String(hr)
+            }
 
-              let motivos = r.motivos || ''
-              if (!motivos && parseTimeOrNumber(r.faltas) > 0) motivos = 'Falta'
-              if (!motivos && parseTimeOrNumber(r.atestados) > 0) motivos = 'Atestado Médico'
+            let motivos = r.motivos || ''
+            if (!motivos && parseTimeOrNumber(r.faltas) > 0) motivos = 'Falta'
+            if (!motivos && parseTimeOrNumber(r.atestados) > 0) motivos = 'Atestado Médico'
 
-              return {
-                id: r.id || Math.random().toString(36).substring(2),
-                date: normalizeDateStr(r.dia),
-                batidas: r.batidas || '',
-                horasExtras: '00:00',
-                horasTrabalhadas,
-                motivos,
-              }
-            })
+            return {
+              id: r.id || Math.random().toString(36).substring(2),
+              date: normalizeDateStr(r.dia),
+              batidas: r.batidas || '',
+              horasExtras: '00:00',
+              horasTrabalhadas,
+              motivos, // Preserved completely for Point form editing
+            }
+          })
           empDaily.sort((a, b) => a.date.localeCompare(b.date))
 
           return {
@@ -480,7 +491,7 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t01/05/2024\t1\t0\t0\t09:00 
 EMP-001\tAna Silva\t429\tTecnologia da Informação\t02/05/2024\t1\t0\t0\t09:00 | 18:00\t
 EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalta
 507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t16/02/2026\t1\t0\t0\t08:00 | 17:00\t
-507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t17/02/2026\t\t0\t0\t\tAbono | Abono (dias)
+507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t17/02/2026\t\t0\t0\t08:00 | 17:00\tAbono | Abono (dias)
 507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t18/02/2026\t1\t0\t0\t08:00 | 17:00\t`)
   }
 
