@@ -1,17 +1,23 @@
-import { useState, useEffect } from 'react'
+import { useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
   DialogDescription,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
-import { Input } from '@/components/ui/input'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Card, CardContent } from '@/components/ui/card'
+import { Badge } from '@/components/ui/badge'
 import { useHrStore } from '@/stores/useHrStore'
-import { useToast } from '@/hooks/use-toast'
+import { Clock, CalendarX, CheckCircle2 } from 'lucide-react'
 
 interface FrequencyEditEmployeeModalProps {
   open: boolean
@@ -24,89 +30,148 @@ export function FrequencyEditEmployeeModal({
   onOpenChange,
   employeeData,
 }: FrequencyEditEmployeeModalProps) {
-  const [nome, setNome] = useState('')
-  const [departmentName, setDepartmentName] = useState('')
-  const [dataAdmissao, setDataAdmissao] = useState('')
-  const [periodoPonto, setPeriodoPonto] = useState('')
+  const allRecords = useHrStore((state) => state.frequencyRecords)
 
-  const updateFrequencyRecords = useHrStore((state) => state.updateFrequencyRecords)
-  const { toast } = useToast()
+  const employeeRecords = useMemo(() => {
+    if (!employeeData) return []
+    return allRecords
+      .filter((r) => employeeData._rawIds.includes(r.id))
+      .sort((a, b) => {
+        const [d1, m1, y1] = (a.dia || '').split('/')
+        const [d2, m2, y2] = (b.dia || '').split('/')
+        if (!d1 || !d2) return 0
+        return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
+      })
+  }, [allRecords, employeeData])
 
-  useEffect(() => {
-    if (employeeData && open) {
-      setNome(employeeData.nome || '')
-      setDepartmentName(employeeData.departmentName || '')
-      setDataAdmissao(employeeData.dataAdmissao || '')
-      setPeriodoPonto(employeeData.periodoPonto || '')
-    }
-  }, [employeeData, open])
+  const summary = useMemo(() => {
+    let diasTrabalhados = 0
+    let faltas = 0
+    let abonos = 0
 
-  const handleSave = () => {
-    if (!employeeData) return
+    employeeRecords.forEach((r) => {
+      const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
+      if (!isNaN(valDias)) diasTrabalhados += valDias
 
-    updateFrequencyRecords(employeeData._rawIds, {
-      nome,
-      departmentName,
-      dataAdmissao,
-      periodoPonto,
+      const motivo = (r.motivos || '').toLowerCase()
+      if (motivo.includes('abono')) abonos++
+      if (motivo.includes('falta')) faltas++
     })
 
-    toast({
-      title: 'Colaborador atualizado',
-      description: 'As informações foram modificadas em todos os registros do ponto.',
-    })
-
-    onOpenChange(false)
-  }
+    return { diasTrabalhados, faltas, abonos }
+  }, [employeeRecords])
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[425px]">
-        <DialogHeader>
-          <DialogTitle>Editar Informações</DialogTitle>
-          <DialogDescription>
-            Alterar os dados base do colaborador. Isso atualizará todos os registros de ponto
-            vinculados.
+      <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
+        <DialogHeader className="p-6 pb-4 border-b">
+          <DialogTitle className="text-xl">Espelho de Ponto - {employeeData?.nome}</DialogTitle>
+          <DialogDescription className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
+            <span>
+              <strong>Matrícula:</strong> {employeeData?.matricula}
+            </span>
+            <span>
+              <strong>Departamento:</strong> {employeeData?.departmentName}
+            </span>
+            <span>
+              <strong>Período:</strong> {employeeData?.periodoPonto}
+            </span>
           </DialogDescription>
         </DialogHeader>
-        <div className="grid gap-4 py-4">
-          <div className="space-y-2">
-            <Label htmlFor="nome">Nome</Label>
-            <Input id="nome" value={nome} onChange={(e) => setNome(e.target.value)} />
+
+        <div className="flex-1 overflow-auto p-6 bg-muted/10">
+          <div className="rounded-md border bg-background overflow-hidden">
+            <Table>
+              <TableHeader className="bg-muted/50 sticky top-0 z-10">
+                <TableRow>
+                  <TableHead>Data</TableHead>
+                  <TableHead>Entrada 1</TableHead>
+                  <TableHead>Saída 1</TableHead>
+                  <TableHead>Entrada 2</TableHead>
+                  <TableHead>Saída 2</TableHead>
+                  <TableHead>Horas (Dia)</TableHead>
+                  <TableHead>Motivo / Ocorrência</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {employeeRecords.map((r, i) => (
+                  <TableRow key={r.id || i} className="hover:bg-muted/50">
+                    <TableCell className="font-medium whitespace-nowrap">{r.dia || '-'}</TableCell>
+                    <TableCell>{r.entrada1 || '-'}</TableCell>
+                    <TableCell>{r.saida1 || '-'}</TableCell>
+                    <TableCell>{r.entrada2 || '-'}</TableCell>
+                    <TableCell>{r.saida2 || '-'}</TableCell>
+                    <TableCell>
+                      {r.horasTrabalhadas ? (
+                        <span className="font-medium">{r.horasTrabalhadas}</span>
+                      ) : (
+                        '-'
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      {r.motivos ? (
+                        <Badge variant="secondary" className="font-normal">
+                          {r.motivos}
+                        </Badge>
+                      ) : (
+                        <span className="text-muted-foreground">-</span>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {employeeRecords.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                      Nenhum registro encontrado.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="departmentName">Nome do Departamento</Label>
-            <Input
-              id="departmentName"
-              value={departmentName}
-              onChange={(e) => setDepartmentName(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="dataAdmissao">Data de Admissão</Label>
-              <Input
-                id="dataAdmissao"
-                value={dataAdmissao}
-                onChange={(e) => setDataAdmissao(e.target.value)}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="periodoPonto">Período de Ponto</Label>
-              <Input
-                id="periodoPonto"
-                value={periodoPonto}
-                onChange={(e) => setPeriodoPonto(e.target.value)}
-              />
-            </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+            <Card className="shadow-none border-primary/20 bg-primary/5">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="bg-primary/10 p-3 rounded-full">
+                  <CheckCircle2 className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">
+                    Horas Trabalhadas (dias)
+                  </p>
+                  <h4 className="text-2xl font-bold text-foreground">
+                    {summary.diasTrabalhados.toFixed(2)}
+                  </h4>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-none border-destructive/20 bg-destructive/5">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="bg-destructive/10 p-3 rounded-full">
+                  <CalendarX className="h-6 w-6 text-destructive" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Faltas</p>
+                  <h4 className="text-2xl font-bold text-foreground">{summary.faltas}</h4>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="shadow-none border-orange-500/20 bg-orange-500/5">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="bg-orange-500/10 p-3 rounded-full">
+                  <Clock className="h-6 w-6 text-orange-600" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-muted-foreground">Abonos</p>
+                  <h4 className="text-2xl font-bold text-foreground">{summary.abonos}</h4>
+                </div>
+              </CardContent>
+            </Card>
           </div>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button onClick={handleSave}>Salvar Alterações</Button>
-        </DialogFooter>
       </DialogContent>
     </Dialog>
   )

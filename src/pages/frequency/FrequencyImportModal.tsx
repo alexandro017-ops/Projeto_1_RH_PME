@@ -98,6 +98,27 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
         const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
         const isWeekend = d === 7 || d === 8 || d === 14 || d === 15
 
+        // Simulating some absences and allowances
+        const isFalta = d === 10
+        const isAbono = d === 13
+
+        let horasTrab = '06:00'
+        let horasTrabDias = '1'
+        let motivos = ''
+
+        if (isWeekend) {
+          horasTrab = ''
+          horasTrabDias = '0'
+        } else if (isFalta) {
+          horasTrab = '00:00'
+          horasTrabDias = '0'
+          motivos = 'Falta'
+        } else if (isAbono) {
+          horasTrab = '01:00'
+          horasTrabDias = '0.5'
+          motivos = 'Abono'
+        }
+
         records.push({
           id: `freq-${Date.now()}-${emp.matricula}-${d}`,
           matricula: emp.matricula,
@@ -117,24 +138,24 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           localizacao: 'São Paulo/SP',
           pis: '020416248785',
           regimeTrabalho: 'terceirizado',
-          atraso: d === 13 ? '04:59' : '',
+          atraso: isAbono ? '04:59' : '',
           afastamentos: '',
           afastamentosDias: '',
-          batidas: isWeekend ? '' : '09:00 | 12:30 | 13:30 | 16:00',
+          batidas: isWeekend || isFalta ? '' : '09:00 | 12:30 | 13:30 | 16:00',
           dia: dateStr,
-          entrada1: isWeekend ? '' : '09:00',
-          entrada2: isWeekend ? '' : '13:30',
+          entrada1: isWeekend || isFalta ? '' : '09:00',
+          entrada2: isWeekend || isFalta ? '' : '13:30',
           entrada3: '',
           entrada4: '',
           escala: '5X2 - 09:00 AS 16:00 (H.E 50%)',
           expediente: isWeekend ? '' : '06:00',
           horasExtras: '',
           horasPrevistas: '06:00',
-          horasTrabalhadas: isWeekend ? '' : d === 13 ? '01:00' : '06:00',
-          horasTrabalhadasDias: isWeekend ? '0' : '1',
-          motivos: d === 13 ? 'Abono' : '',
-          saida1: isWeekend ? '' : '12:30',
-          saida2: isWeekend ? '' : '16:00',
+          horasTrabalhadas: horasTrab,
+          horasTrabalhadasDias: horasTrabDias,
+          motivos: motivos,
+          saida1: isWeekend || isFalta ? '' : '12:30',
+          saida2: isWeekend || isFalta ? '' : '16:00',
           saida3: '',
           saida4: '',
         })
