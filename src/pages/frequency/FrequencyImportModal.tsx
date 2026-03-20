@@ -102,7 +102,7 @@ export function FrequencyImportModal({
   onOpenChange: (o: boolean) => void
 }) {
   const { toast } = useToast()
-  const { employees, customerRules, importFrequencies } = useHrStore()
+  const { employees, customerRules, importFrequencies, updateEmployee } = useHrStore()
 
   const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
@@ -161,10 +161,20 @@ export function FrequencyImportModal({
       const idxMatricula = headers.findIndex((h) => h.includes('matricula') || h === 'matr')
       const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('funcionario'))
       const idxDepto = headers.findIndex((h) => h.includes('departamento') || h.includes('setor'))
-      const idxDia = headers.findIndex((h) => h.includes('dia') || h.includes('data'))
-      const idxHoras = headers.findIndex(
-        (h) => h.includes('horas trabalhadas') || h.includes('horas'),
+      const idxLocalizacao = headers.findIndex(
+        (h) => h.includes('localizacao') || h.includes('localização'),
       )
+      const idxDia = headers.findIndex((h) => h.includes('dia') || h.includes('data'))
+
+      // Precise mapping for the calculation engine to match exact column sums
+      const idxHorasTrab = headers.findIndex(
+        (h) => h === 'horas trabalhadas' || h === 'horas trabalhadas (dias)',
+      )
+      const finalIdxHoras =
+        idxHorasTrab !== -1
+          ? idxHorasTrab
+          : headers.findIndex((h) => h.includes('horas trabalhadas'))
+
       const idxFaltas = headers.findIndex((h) => h.includes('falta'))
       const idxAtestados = headers.findIndex(
         (h) => h.includes('atestado') || h.includes('afastamento'),
@@ -189,13 +199,21 @@ export function FrequencyImportModal({
         const matricula = columns[idxMatricula]?.trim()
         if (!matricula) continue
 
+        // Department Mapping: Prioritize human-readable localization name
+        const deptoVal =
+          idxLocalizacao !== -1 && columns[idxLocalizacao]
+            ? columns[idxLocalizacao].trim()
+            : idxDepto !== -1
+              ? columns[idxDepto]?.trim()
+              : ''
+
         data.push({
           id: Math.random().toString(36).substr(2, 9),
           matricula,
           nome: idxNome !== -1 ? columns[idxNome]?.trim() : '',
-          departamento: idxDepto !== -1 ? columns[idxDepto]?.trim() : '',
+          departamento: deptoVal,
           dia: idxDia !== -1 ? columns[idxDia]?.trim() : '',
-          horas: idxHoras !== -1 ? columns[idxHoras]?.trim() : '0',
+          horas: finalIdxHoras !== -1 ? columns[finalIdxHoras]?.trim() : '',
           faltas: idxFaltas !== -1 ? columns[idxFaltas]?.trim() : '0',
           atestados: idxAtestados !== -1 ? columns[idxAtestados]?.trim() : '0',
           batidas: idxBatidas !== -1 ? columns[idxBatidas]?.trim() : '',
@@ -206,7 +224,7 @@ export function FrequencyImportModal({
       setRawData(data)
       setParseErrors(errors)
       setStep('preview')
-    }, 500)
+    }, 200)
   }
 
   const normalizeDateStr = (d: string) => {
@@ -247,21 +265,22 @@ export function FrequencyImportModal({
       }
       const s = map.get(row.matricula)
 
-      const hr = parseTimeOrNumber(row.horas)
+      const hrStr = row.horas || ''
+      const hr = parseTimeOrNumber(hrStr)
+      let addedWorked = 0
+
+      // Exact calculation engine based strictly on spreadsheet column presence
+      if (hrStr.trim() !== '') {
+        addedWorked = hr
+      }
+
       const f = parseTimeOrNumber(row.faltas)
       const a = parseTimeOrNumber(row.atestados)
       const motivos = (row.motivos || '').toLowerCase()
 
-      const hasBatidas = row.batidas && row.batidas.length > 3
       const isAbono = motivos.includes('abono')
       const isMedical = a > 0 || motivos.includes('atestado') || motivos.includes('médico')
       const isAbsence = f > 0 || motivos.includes('falta')
-
-      let isWorked = false
-      if (!isAbono && !isMedical && !isAbsence) {
-        if (hr > 0) isWorked = true
-        else if (hasBatidas) isWorked = true
-      }
 
       const normDate = normalizeDateStr(row.dia)
 
@@ -270,11 +289,11 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      if (isWorked) {
-        // Accurately sum the value from Horas Trabalhadas column
-        s.worked += hr > 0 ? hr : 1
+      if (addedWorked > 0) {
+        s.worked += addedWorked
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
+
       if (isAbsence && !isAbono && !isMedical) {
         s.faltas++
         if (normDate && !s.absenceDates.includes(normDate)) s.absenceDates.push(normDate)
@@ -337,11 +356,11 @@ export function FrequencyImportModal({
             reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados}, Abonos: ${s.abonos})`
           }
 
-          // Build detailed daily records to preserve auditability
           const empDaily = rawData
             .filter((r) => r.matricula === s.matricula)
             .map((r) => {
-              const hr = parseTimeOrNumber(r.horas)
+              const hrStr = r.horas || ''
+              const hr = parseTimeOrNumber(hrStr)
               const hasBatidas = r.batidas && r.batidas.length > 3
               const isAbono = (r.motivos || '').toLowerCase().includes('abono')
               const isFalta =
@@ -352,9 +371,11 @@ export function FrequencyImportModal({
                 parseTimeOrNumber(r.atestados) > 0
 
               let horasTrabalhadas = '0'
-              if (!isAbono && !isFalta && !isMedical) {
-                if (hr > 0) horasTrabalhadas = String(hr)
-                else if (hasBatidas) horasTrabalhadas = '1'
+              if (hrStr.trim() !== '') {
+                horasTrabalhadas = String(hr)
+              } else if (!isAbono && !isFalta && !isMedical && hasBatidas) {
+                // minor fallback if column empty but batidas exists
+                horasTrabalhadas = '1'
               }
 
               let motivos = r.motivos || ''
@@ -391,6 +412,13 @@ export function FrequencyImportModal({
         })
 
       if (finalFrequencies.length > 0) {
+        // Department Mapping propagation to ensure descriptive names show up globally
+        summaryData.forEach((s) => {
+          if (s.empId && s.deptName) {
+            updateEmployee(s.empId, { department: s.deptName })
+          }
+        })
+
         const res = importFrequencies(finalFrequencies)
         setImportSuccess(res)
       } else {
@@ -399,7 +427,7 @@ export function FrequencyImportModal({
 
       setStep('success')
       setIsUploading(false)
-    }, 800)
+    }, 400)
   }
 
   const handleFile = async (f: File) => {
@@ -447,13 +475,13 @@ export function FrequencyImportModal({
   }
 
   const loadSampleData = () => {
-    setPastedData(`Matrícula\tNome\tDepartamento\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas\tMotivo(s)
-EMP-001\tAna Silva\t429 - Tecnologia\t01/05/2024\t1\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429 - Tecnologia\t02/05/2024\t1\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t1\t1\t0\t\tFalta
-507061\tCAROLINE MARTINS\t14401001\t01/05/2024\t1\t0\t0\t08:00 | 17:00\t
-507061\tCAROLINE MARTINS\t14401001\t02/05/2024\t1\t0\t0\t08:00 | 17:00\tAbono
-507061\tCAROLINE MARTINS\t14401001\t03/05/2024\t1\t0\t0\t\tAbono`)
+    setPastedData(`Matrícula\tNome\tDepartamento\tLocalização\tDia\tHoras Trabalhadas (dias)\tFaltas\tAtestados\tBatidas\tMotivo(s)
+EMP-001\tAna Silva\t429\tTecnologia da Informação\t01/05/2024\t1\t0\t0\t09:00 | 18:00\t
+EMP-001\tAna Silva\t429\tTecnologia da Informação\t02/05/2024\t1\t0\t0\t09:00 | 18:00\t
+EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalta
+507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t16/02/2026\t1\t0\t0\t08:00 | 17:00\t
+507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t17/02/2026\t\t0\t0\t\tAbono | Abono (dias)
+507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t18/02/2026\t1\t0\t0\t08:00 | 17:00\t`)
   }
 
   const handleCellChange = (id: string, field: keyof DailyRecord, value: string) => {
@@ -486,7 +514,8 @@ EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t1\t1\t0\t\tFalta
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Importe o relatório de ponto para mapear o status diário de cada colaborador.
+            Importe o relatório de ponto. O motor de cálculo utilizará a coluna de Horas Trabalhadas
+            para apurar os dias de direito com exatidão.
           </DialogDescription>
         </DialogHeader>
 
@@ -769,7 +798,24 @@ EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t1\t1\t0\t\tFalta
                           </div>
                         </AccordionTrigger>
                         <AccordionContent className="px-2 pt-4 pb-2 border-t mt-2">
-                          {/* detailed view similar to existing code */}
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+                            <div className="bg-muted p-2 rounded text-center">
+                              <div className="text-xs text-muted-foreground">Trab. Calculados</div>
+                              <div className="font-bold text-emerald-600">{s.worked}</div>
+                            </div>
+                            <div className="bg-muted p-2 rounded text-center">
+                              <div className="text-xs text-muted-foreground">Faltas</div>
+                              <div className="font-bold text-destructive">{s.faltas}</div>
+                            </div>
+                            <div className="bg-muted p-2 rounded text-center">
+                              <div className="text-xs text-muted-foreground">Atestados</div>
+                              <div className="font-bold text-amber-600">{s.atestados}</div>
+                            </div>
+                            <div className="bg-muted p-2 rounded text-center">
+                              <div className="text-xs text-muted-foreground">Abonos</div>
+                              <div className="font-bold text-blue-600">{s.abonos}</div>
+                            </div>
+                          </div>
                         </AccordionContent>
                       </AccordionItem>
                     ))}
@@ -786,7 +832,7 @@ EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t1\t1\t0\t\tFalta
               </div>
               <h3 className="text-2xl font-bold">Frequências Processadas!</h3>
               <p className="text-muted-foreground max-w-md">
-                O espelho de ponto foi importado com mapeamentos diários detalhados.
+                O espelho de ponto foi importado com cálculos exatos de colunas diárias.
               </p>
               <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">
                 <div>

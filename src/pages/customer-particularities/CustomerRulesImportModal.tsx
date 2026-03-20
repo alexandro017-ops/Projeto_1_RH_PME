@@ -15,7 +15,7 @@ import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { CustomerRule } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, parseCSVLine } from '@/lib/utils'
 import { COLUMNS } from '../CustomerParticularities'
 
 export function CustomerRulesImportModal() {
@@ -60,7 +60,7 @@ export function CustomerRulesImportModal() {
     if (firstLine.includes('\t')) separator = '\t'
     else if (firstLine.includes(';')) separator = ';'
 
-    const headers = firstLine.split(separator).map((h) => normalizeStr(h))
+    const headers = parseCSVLine(firstLine, separator).map((h) => normalizeStr(h))
     const indices: Record<string, number> = {}
 
     COLUMNS.forEach((col) => {
@@ -76,9 +76,9 @@ export function CustomerRulesImportModal() {
     const parsedData: Partial<CustomerRule>[] = []
     const errors: string[] = []
 
-    // Start parsing from the row immediately after the header
+    // Use robust CSV parsing for high volume rows containing internal commas/quotes
     for (let i = headerIdx + 1; i < lines.length; i++) {
-      const columns = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
+      const columns = parseCSVLine(lines[i], separator).map((c) => c.trim().replace(/^"|"$/g, ''))
       if (columns.length < 2) continue
 
       const rule: Partial<CustomerRule> = {}
@@ -150,6 +150,7 @@ export function CustomerRulesImportModal() {
     setImportErrors([])
     setImportSuccess(null)
 
+    // setTimeout to prevent UI freezing on massive bulk imports
     setTimeout(() => {
       const { data, errors } = parseData(pastedData)
 
@@ -158,7 +159,7 @@ export function CustomerRulesImportModal() {
         setImportSuccess(res)
         toast({
           title: 'Importação concluída',
-          description: `${res.created} novas regras criadas e ${res.updated} atualizadas.`,
+          description: `${res.created} novas regras criadas e ${res.updated} atualizadas com sucesso.`,
         })
       }
 
@@ -169,7 +170,7 @@ export function CustomerRulesImportModal() {
       }
 
       setIsUploading(false)
-    }, 800)
+    }, 100)
   }
 
   const loadSampleData = () => {
@@ -203,8 +204,7 @@ Nº DEPARTAMENTO\tNOME\tHORAS EXTRAS\tADICIONAL NOTURNO\tRELATÓRIO DE CATRACA\t
           <DialogTitle>Importar Matriz de Regras (Excel)</DialogTitle>
           <DialogDescription>
             Faça upload ou cole a planilha com a Matriz de Regras e Particularidades dos clientes. O
-            sistema mapeará as colunas de acordo com o cabeçalho (Mesmo em planilhas com linhas de
-            título acima).
+            sistema é otimizado para lidar com volumes em massa (ex: +980 linhas).
           </DialogDescription>
         </DialogHeader>
 
@@ -299,7 +299,7 @@ Nº DEPARTAMENTO\tNOME\tHORAS EXTRAS\tADICIONAL NOTURNO\tRELATÓRIO DE CATRACA\t
             <Button onClick={handleImport} disabled={isUploading || !pastedData.trim()}>
               {isUploading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processando...
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processando Lote...
                 </>
               ) : (
                 'Processar Importação'

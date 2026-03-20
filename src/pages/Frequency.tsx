@@ -105,6 +105,7 @@ export default function Frequency() {
       const isAbsence =
         m.includes('falta') || m.includes('atestado') || m.includes('médico') || m.includes('abono')
       const hasBatidas = (dr.batidas || '').trim().length > 3
+      // Visual indicator for conflicts between hours/batidas and absence reasons
       return isAbsence && (w > 0 || hasBatidas)
     })
   }
@@ -127,7 +128,7 @@ export default function Frequency() {
         'Data de Demissão': emp?.dismissalDate
           ? new Date(emp.dismissalDate).toLocaleDateString('pt-BR')
           : '',
-        Localização: 'Matriz / Sede',
+        Localização: f.departmentName || emp?.department || 'Matriz / Sede',
         'Regime de trabalho': emp?.escala || '-',
       }
 
@@ -439,8 +440,8 @@ export default function Frequency() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" title="Exportar Seleção Analítica">
-                <Download className="mr-2 h-4 w-4" /> Exportar Selecionados{' '}
+              <Button variant="outline" title="Gerar Relatório para a Seleção">
+                <Download className="mr-2 h-4 w-4" /> Gerar Relatório{' '}
                 {selectedIds.length > 0 && `(${selectedIds.length})`}
               </Button>
             </DropdownMenuTrigger>

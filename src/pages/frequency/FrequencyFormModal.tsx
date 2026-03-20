@@ -42,22 +42,16 @@ const DailyRow = ({
     setLocal(dr)
   }, [dr])
 
-  const handleBlur = (field: string) => {
-    if (local[field as keyof DailyFrequencyRecord] !== dr[field as keyof DailyFrequencyRecord]) {
-      onChange(dr.id, field, local[field as keyof DailyFrequencyRecord] as string)
-    }
-  }
-
   const dParts = dr.date.split('-')
   const dObj = new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))
   const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6
 
-  const handleMotivoBlur = () => {
+  const handleMotivoChange = (val: string) => {
     let newTrab = local.horasTrabalhadas
     let newBat = local.batidas
     let changed = false
 
-    const lower = local.motivos.toLowerCase()
+    const lower = val.toLowerCase()
     const isAbsence =
       lower.includes('falta') ||
       lower.includes('atestado') ||
@@ -65,25 +59,28 @@ const DailyRow = ({
       lower.includes('abono')
     const w = parseFloat(local.horasTrabalhadas.replace(',', '.') || '0')
 
-    // Prioritize updating worked days to 0 when absence is typed
+    // Prioritize updating worked days to 0 exactly when absence is typed
     if (isAbsence && w > 0) {
       newTrab = '0'
       newBat = ''
       changed = true
-    } else if (!isAbsence && !isWeekend && w === 0 && local.motivos.trim() === '') {
+    } else if (!isAbsence && !isWeekend && w === 0 && val.trim() === '') {
       newTrab = '1'
       newBat = '09:00 | 18:00'
       changed = true
     }
 
-    if (local.motivos !== dr.motivos) {
-      onChange(dr.id, 'motivos', local.motivos)
-    }
+    setLocal((prev) => ({
+      ...prev,
+      motivos: val,
+      horasTrabalhadas: changed ? newTrab : prev.horasTrabalhadas,
+      batidas: changed ? newBat : prev.batidas,
+    }))
 
+    onChange(dr.id, 'motivos', val)
     if (changed) {
-      if (newTrab !== dr.horasTrabalhadas) onChange(dr.id, 'horasTrabalhadas', newTrab)
-      if (newBat !== dr.batidas) onChange(dr.id, 'batidas', newBat)
-      setLocal((prev) => ({ ...prev, horasTrabalhadas: newTrab, batidas: newBat }))
+      onChange(dr.id, 'horasTrabalhadas', newTrab)
+      onChange(dr.id, 'batidas', newBat)
     }
   }
 
@@ -99,8 +96,10 @@ const DailyRow = ({
         <Input
           className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2"
           value={local.batidas}
-          onChange={(e) => setLocal({ ...local, batidas: e.target.value })}
-          onBlur={() => handleBlur('batidas')}
+          onChange={(e) => {
+            setLocal({ ...local, batidas: e.target.value })
+            onChange(dr.id, 'batidas', e.target.value)
+          }}
           placeholder={isWeekend ? 'Ex: 09:00 | 18:00' : ''}
         />
       </TableCell>
@@ -108,8 +107,10 @@ const DailyRow = ({
         <Input
           className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 text-center"
           value={local.horasExtras}
-          onChange={(e) => setLocal({ ...local, horasExtras: e.target.value })}
-          onBlur={() => handleBlur('horasExtras')}
+          onChange={(e) => {
+            setLocal({ ...local, horasExtras: e.target.value })
+            onChange(dr.id, 'horasExtras', e.target.value)
+          }}
           placeholder="00:00"
         />
       </TableCell>
@@ -122,8 +123,10 @@ const DailyRow = ({
               : 'text-slate-600',
           )}
           value={local.horasTrabalhadas}
-          onChange={(e) => setLocal({ ...local, horasTrabalhadas: e.target.value })}
-          onBlur={() => handleBlur('horasTrabalhadas')}
+          onChange={(e) => {
+            setLocal({ ...local, horasTrabalhadas: e.target.value })
+            onChange(dr.id, 'horasTrabalhadas', e.target.value)
+          }}
           type="number"
           step="0.5"
           min="0"
@@ -133,8 +136,7 @@ const DailyRow = ({
         <Input
           className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2"
           value={local.motivos}
-          onChange={(e) => setLocal({ ...local, motivos: e.target.value })}
-          onBlur={handleMotivoBlur}
+          onChange={(e) => handleMotivoChange(e.target.value)}
           placeholder={!isWeekend ? 'Ex: Atestado, Faltas...' : ''}
         />
       </TableCell>
@@ -290,6 +292,7 @@ export function FrequencyFormModal({
     setDailyRecords((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)))
   }
 
+  // Real-time synchronization of footer values
   const summary = useMemo(() => {
     let worked = 0,
       absences = 0,
