@@ -37,6 +37,7 @@ import { FrequencyImportModal } from './frequency/FrequencyImportModal'
 import { FrequencyBulkEditModal } from './frequency/FrequencyBulkEditModal'
 import { FrequencyEditEmployeeModal } from './frequency/FrequencyEditEmployeeModal'
 import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 
 export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
