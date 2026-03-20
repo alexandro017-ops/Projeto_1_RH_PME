@@ -255,11 +255,13 @@ export function FrequencyImportModal({
       const hasBatidas = row.batidas && row.batidas.length > 3
       const isAbono = motivos.includes('abono')
       const isMedical = a > 0 || motivos.includes('atestado') || motivos.includes('médico')
-      const isAbsence = (f > 0 || motivos.includes('falta')) && !isAbono && !isMedical
+      const isAbsence = f > 0 || motivos.includes('falta')
 
       let isWorked = false
-      if (hr > 0 && !isAbono && !isAbsence && !isMedical) isWorked = true
-      else if (hasBatidas && !isAbono && !isAbsence && !isMedical) isWorked = true
+      if (!isAbono && !isMedical && !isAbsence) {
+        if (hr > 0) isWorked = true
+        else if (hasBatidas) isWorked = true
+      }
 
       const normDate = normalizeDateStr(row.dia)
 
@@ -269,10 +271,11 @@ export function FrequencyImportModal({
       }
 
       if (isWorked) {
-        s.worked++
+        // Accurately sum the value from Horas Trabalhadas column
+        s.worked += hr > 0 ? hr : 1
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
-      if (isAbsence) {
+      if (isAbsence && !isAbono && !isMedical) {
         s.faltas++
         if (normDate && !s.absenceDates.includes(normDate)) s.absenceDates.push(normDate)
       }
@@ -338,6 +341,7 @@ export function FrequencyImportModal({
           const empDaily = rawData
             .filter((r) => r.matricula === s.matricula)
             .map((r) => {
+              const hr = parseTimeOrNumber(r.horas)
               const hasBatidas = r.batidas && r.batidas.length > 3
               const isAbono = (r.motivos || '').toLowerCase().includes('abono')
               const isFalta =
@@ -348,10 +352,9 @@ export function FrequencyImportModal({
                 parseTimeOrNumber(r.atestados) > 0
 
               let horasTrabalhadas = '0'
-              if (parseTimeOrNumber(r.horas) > 0 && !isAbono && !isFalta && !isMedical) {
-                horasTrabalhadas = '1'
-              } else if (hasBatidas && !isAbono && !isFalta && !isMedical) {
-                horasTrabalhadas = '1'
+              if (!isAbono && !isFalta && !isMedical) {
+                if (hr > 0) horasTrabalhadas = String(hr)
+                else if (hasBatidas) horasTrabalhadas = '1'
               }
 
               let motivos = r.motivos || ''
@@ -445,12 +448,12 @@ export function FrequencyImportModal({
 
   const loadSampleData = () => {
     setPastedData(`Matrícula\tNome\tDepartamento\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas\tMotivo(s)
-EMP-001\tAna Silva\t429 - Tecnologia\t01/05/2024\t08:00\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429 - Tecnologia\t02/05/2024\t08:00\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t00:00\t1\t0\t\tFalta
-EMP-002\tCarlos Souza\t22401001 - RH\t01/05/2024\t08:00\t0\t0\t08:00 | 17:00\t
-EMP-002\tCarlos Souza\t22401001 - RH\t02/05/2024\t00:00\t0\t1\t\tAtestado Médico
-EMP-002\tCarlos Souza\t22401001 - RH\t03/05/2024\t00:00\t0\t0\t\tAbono`)
+EMP-001\tAna Silva\t429 - Tecnologia\t01/05/2024\t1\t0\t0\t09:00 | 18:00\t
+EMP-001\tAna Silva\t429 - Tecnologia\t02/05/2024\t1\t0\t0\t09:00 | 18:00\t
+EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t1\t1\t0\t\tFalta
+507061\tCAROLINE MARTINS\t14401001\t01/05/2024\t1\t0\t0\t08:00 | 17:00\t
+507061\tCAROLINE MARTINS\t14401001\t02/05/2024\t1\t0\t0\t08:00 | 17:00\tAbono
+507061\tCAROLINE MARTINS\t14401001\t03/05/2024\t1\t0\t0\t\tAbono`)
   }
 
   const handleCellChange = (id: string, field: keyof DailyRecord, value: string) => {
@@ -552,7 +555,7 @@ EMP-002\tCarlos Souza\t22401001 - RH\t03/05/2024\t00:00\t0\t0\t\tAbono`)
                   className="flex min-h-[200px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono whitespace-pre"
                   value={pastedData}
                   onChange={(e) => setPastedData(e.target.value)}
-                  placeholder={`Estrutura Esperada:\nMatrícula\tNome\tDepartamento\tDia\tBatidas\tMotivo(s)`}
+                  placeholder={`Estrutura Esperada:\nMatrícula\tNome\tDepartamento\tDia\tHoras\tFaltas\tBatidas\tMotivo(s)`}
                   disabled={isUploading}
                 />
               </div>

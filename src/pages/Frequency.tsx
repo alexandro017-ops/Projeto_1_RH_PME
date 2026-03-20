@@ -61,11 +61,13 @@ export default function Frequency() {
   const filtered = frequencies.filter((f) => {
     const emp = getEmployee(f.employeeId)
     const name = emp?.name || 'Desconhecido'
+    const deptName = f.departmentName || emp?.department || ''
     const matricula = f.matricula || emp?.matricula || ''
     const term = searchTerm.toLowerCase()
     return (
       name.toLowerCase().includes(term) ||
       matricula.toLowerCase().includes(term) ||
+      deptName.toLowerCase().includes(term) ||
       f.reason.toLowerCase().includes(term)
     )
   })
@@ -102,7 +104,8 @@ export default function Frequency() {
       const m = (dr.motivos || '').toLowerCase()
       const isAbsence =
         m.includes('falta') || m.includes('atestado') || m.includes('médico') || m.includes('abono')
-      return isAbsence && w > 0
+      const hasBatidas = (dr.batidas || '').trim().length > 3
+      return isAbsence && (w > 0 || hasBatidas)
     })
   }
 
@@ -194,43 +197,35 @@ export default function Frequency() {
             <title>Espelho de Ponto Individual</title>
             <style>
               @page { size: A4 portrait; margin: 15mm; }
-              body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #1e293b; margin: 0; padding: 20px; background: white; }
+              body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 11px; color: #333; margin: 0; padding: 20px; background: white; }
               .btn-print { position: fixed; top: 20px; right: 20px; padding: 8px 16px; background-color: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
               .btn-print:hover { background-color: #1d4ed8; }
               .page-break { page-break-after: always; padding-bottom: 20px; margin-bottom: 20px; }
               .page-break:last-child { page-break-after: auto; }
-              .header-container { border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
-              .brand { font-size: 14px; font-weight: 800; color: #2563eb; letter-spacing: -0.5px; margin-bottom: 4px; }
-              h1 { font-size: 20px; margin: 0 0 4px 0; color: #0f172a; font-weight: 700; }
-              .subtitle { font-size: 11px; color: #64748b; }
-              .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+              .header-container { border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: flex-end; }
+              .brand { font-size: 16px; font-weight: bold; color: #000; text-transform: uppercase; }
+              h1 { font-size: 18px; margin: 0; color: #000; text-transform: uppercase; }
+              .subtitle { font-size: 10px; color: #666; }
+              .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; border: 1px solid #000; padding: 12px; margin-bottom: 20px; }
               .info-item { font-size: 11px; }
-              .info-label { font-weight: 600; color: #475569; display: inline-block; width: 90px; }
-              .info-value { font-weight: 500; color: #0f172a; }
+              .info-label { font-weight: bold; color: #000; display: inline-block; width: 90px; }
+              .info-value { font-weight: normal; color: #333; }
               table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-              th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-              th { background-color: #f1f5f9; font-weight: 600; font-size: 9px; color: #334155; text-transform: uppercase; }
-              tbody tr:nth-child(even) td { background-color: #f8fafc; }
+              th, td { border: 1px solid #000; padding: 6px 8px; text-align: left; }
+              th { background-color: #f5f5f5; font-weight: bold; font-size: 10px; color: #000; text-transform: uppercase; }
               .text-center { text-align: center; }
-              .badge-sim { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; display: inline-block; }
               .summary { display: flex; gap: 12px; margin-top: 20px; }
-              .summary-box { background: #f1f5f9; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; flex: 1; text-align: center; }
-              .summary-title { font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
-              .summary-value { font-size: 18px; font-weight: 800; color: #0f172a; }
-              .val-red { color: #dc2626; }
-              .val-green { color: #16a34a; }
-              .val-orange { color: #d97706; }
-              .val-blue { color: #2563eb; }
+              .summary-box { border: 1px solid #000; padding: 12px; flex: 1; text-align: center; }
+              .summary-title { font-size: 9px; color: #000; text-transform: uppercase; font-weight: bold; margin-bottom: 4px; }
+              .summary-value { font-size: 16px; font-weight: bold; color: #000; }
               .signature-section { margin-top: 60px; display: flex; justify-content: space-around; padding-bottom: 20px; }
               .signature-box { text-align: center; width: 220px; }
-              .signature-line { border-top: 1px solid #94a3b8; margin-bottom: 8px; }
-              .signature-text { font-size: 10px; color: #64748b; }
+              .signature-line { border-top: 1px solid #000; margin-bottom: 8px; }
+              .signature-text { font-size: 10px; color: #000; font-weight: bold; }
               @media print { 
                 .no-print { display: none !important; } 
                 body { padding: 0; }
                 .page-break { page-break-after: always; padding: 0; margin: 0; }
-                .info-grid { border: 1px solid #000; background: transparent; }
-                .summary-box { border: 1px solid #000; background: transparent; }
               }
             </style>
           </head>
@@ -256,9 +251,11 @@ export default function Frequency() {
                 return `
               <div class="page-break">
                 <div class="header-container">
-                  <div class="brand">PORTAL RH PME</div>
-                  <h1>Espelho de Ponto Individual</h1>
-                  <div class="subtitle">Fechamento Mensal de Frequência - Gerado em ${new Date().toLocaleString('pt-BR')}</div>
+                  <div>
+                    <div class="brand">PORTAL RH PME</div>
+                    <h1>Espelho de Ponto Individual</h1>
+                  </div>
+                  <div class="subtitle">Gerado em ${new Date().toLocaleString('pt-BR')}</div>
                 </div>
                 
                 <div class="info-grid">
@@ -290,16 +287,15 @@ export default function Frequency() {
                               const dp = dr.date.split('-')
                               const dObj = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]))
                               const isWknd = dObj.getDay() === 0 || dObj.getDay() === 6
-                              const hasMotiv = dr.motivos && dr.motivos.trim().length > 0
                               const tr = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
                               return `
-                        <tr style="${isWknd ? 'background-color: #f8fafc;' : ''}">
+                        <tr style="${isWknd ? 'background-color: #fafafa;' : ''}">
                           <td>${dObj.toLocaleDateString('pt-BR')}</td>
                           <td>${dObj.toLocaleDateString('pt-BR', { weekday: 'short' })}</td>
                           <td>${dr.batidas || '-'}</td>
                           <td class="text-center">${dr.horasExtras || '-'}</td>
-                          <td class="text-center ${tr > 0 ? 'val-green' : ''}" style="font-weight: ${tr > 0 ? '700' : 'normal'}">${dr.horasTrabalhadas}</td>
-                          <td style="${hasMotiv ? 'font-weight: 600;' : ''}">${dr.motivos || '-'}</td>
+                          <td class="text-center" style="font-weight: ${tr > 0 ? 'bold' : 'normal'}">${dr.horasTrabalhadas}</td>
+                          <td>${dr.motivos || '-'}</td>
                         </tr>
                         `
                             })
@@ -311,19 +307,19 @@ export default function Frequency() {
                 <div class="summary">
                   <div class="summary-box">
                     <div class="summary-title">Dias Trabalhados</div>
-                    <div class="summary-value val-green">${w}</div>
+                    <div class="summary-value">${w}</div>
                   </div>
                   <div class="summary-box">
                     <div class="summary-title">Faltas (Dias)</div>
-                    <div class="summary-value val-red">${a}</div>
+                    <div class="summary-value">${a}</div>
                   </div>
                   <div class="summary-box">
                     <div class="summary-title">Atestados/Médico</div>
-                    <div class="summary-value val-orange">${m}</div>
+                    <div class="summary-value">${m}</div>
                   </div>
                   <div class="summary-box">
                     <div class="summary-title">Abonos</div>
-                    <div class="summary-value val-blue">${ab}</div>
+                    <div class="summary-value">${ab}</div>
                   </div>
                 </div>
 
@@ -444,7 +440,7 @@ export default function Frequency() {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" title="Exportar Seleção Analítica">
-                <Download className="mr-2 h-4 w-4" /> Exportar{' '}
+                <Download className="mr-2 h-4 w-4" /> Exportar Selecionados{' '}
                 {selectedIds.length > 0 && `(${selectedIds.length})`}
               </Button>
             </DropdownMenuTrigger>
@@ -544,7 +540,7 @@ export default function Frequency() {
                               <TooltipContent className="bg-destructive text-destructive-foreground font-semibold border-destructive/20 shadow-md">
                                 <p>Divergência detectada</p>
                                 <p className="text-xs font-normal opacity-90 mt-1">
-                                  Horas lançadas em dia de ausência (Falta/Atestado/Abono).
+                                  Conflito entre motivo de ausência e horas ou batidas preenchidas.
                                 </p>
                               </TooltipContent>
                             </Tooltip>

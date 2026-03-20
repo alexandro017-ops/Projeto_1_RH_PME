@@ -30,20 +30,42 @@ export function CustomerRulesImportModal() {
   )
   const [isDragging, setIsDragging] = useState(false)
 
+  const normalizeStr = (s: string) => s.replace(/º/g, '°').trim().toUpperCase()
+
   const parseData = (text: string) => {
     const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
     if (lines.length < 2) return { data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] }
 
-    const firstLine = lines[0]
+    let headerIdx = -1
+    // Scan up to 15 lines to find the header row, perfect for handling initial descriptive rows
+    for (let i = 0; i < Math.min(lines.length, 15); i++) {
+      const upperLine = normalizeStr(lines[i])
+      if (upperLine.includes('N° DEPARTAMENTO') || upperLine.includes('DEPARTAMENTO')) {
+        headerIdx = i
+        break
+      }
+    }
+
+    if (headerIdx === -1) {
+      return {
+        data: [],
+        errors: [
+          'Coluna "Nº DEPARTAMENTO" é obrigatória para o mapeamento e não foi encontrada no cabeçalho.',
+        ],
+      }
+    }
+
+    const firstLine = lines[headerIdx]
     let separator = ','
     if (firstLine.includes('\t')) separator = '\t'
     else if (firstLine.includes(';')) separator = ';'
 
-    const headers = firstLine.split(separator).map((h) => h.trim().toUpperCase())
+    const headers = firstLine.split(separator).map((h) => normalizeStr(h))
     const indices: Record<string, number> = {}
 
     COLUMNS.forEach((col) => {
-      indices[col] = headers.findIndex((h) => h === col)
+      const searchCol = normalizeStr(col)
+      indices[col] = headers.findIndex((h) => h === searchCol)
     })
 
     const idxDpto = indices['Nº DEPARTAMENTO']
@@ -54,7 +76,8 @@ export function CustomerRulesImportModal() {
     const parsedData: Partial<CustomerRule>[] = []
     const errors: string[] = []
 
-    for (let i = 1; i < lines.length; i++) {
+    // Start parsing from the row immediately after the header
+    for (let i = headerIdx + 1; i < lines.length; i++) {
       const columns = lines[i].split(separator).map((c) => c.trim().replace(/^"|"$/g, ''))
       if (columns.length < 2) continue
 
@@ -150,7 +173,9 @@ export function CustomerRulesImportModal() {
   }
 
   const loadSampleData = () => {
-    setPastedData(`Nº DEPARTAMENTO\tNOME\tHORAS EXTRAS\tADICIONAL NOTURNO\tRELATÓRIO DE CATRACA\tPERICULOSIDADE
+    setPastedData(`Relatório de Configurações Extraídas do Sistema
+Gerado em: 01/10/2024
+Nº DEPARTAMENTO\tNOME\tHORAS EXTRAS\tADICIONAL NOTURNO\tRELATÓRIO DE CATRACA\tPERICULOSIDADE
 429\tAET BRASIL SERVICOS\t80%\t20%\tSIM\t30%
 22401001\tALEA VIVO\t60%\t25%\tNÃO\t0%
 8899\tNOVO CLIENTE TESTE\t100%\t30%\tSIM\t30%`)
@@ -178,7 +203,8 @@ export function CustomerRulesImportModal() {
           <DialogTitle>Importar Matriz de Regras (Excel)</DialogTitle>
           <DialogDescription>
             Faça upload ou cole a planilha com a Matriz de Regras e Particularidades dos clientes. O
-            sistema mapeará as colunas de acordo com o cabeçalho.
+            sistema mapeará as colunas de acordo com o cabeçalho (Mesmo em planilhas com linhas de
+            título acima).
           </DialogDescription>
         </DialogHeader>
 

@@ -65,6 +65,7 @@ const DailyRow = ({
       lower.includes('abono')
     const w = parseFloat(local.horasTrabalhadas.replace(',', '.') || '0')
 
+    // Prioritize updating worked days to 0 when absence is typed
     if (isAbsence && w > 0) {
       newTrab = '0'
       newBat = ''
@@ -100,7 +101,7 @@ const DailyRow = ({
           value={local.batidas}
           onChange={(e) => setLocal({ ...local, batidas: e.target.value })}
           onBlur={() => handleBlur('batidas')}
-          placeholder="Ex: 09:00 | 18:00"
+          placeholder={isWeekend ? 'Ex: 09:00 | 18:00' : ''}
         />
       </TableCell>
       <TableCell className="p-0 border-r border-border/50">
@@ -134,7 +135,7 @@ const DailyRow = ({
           value={local.motivos}
           onChange={(e) => setLocal({ ...local, motivos: e.target.value })}
           onBlur={handleMotivoBlur}
-          placeholder="Ex: Atestado, Faltas..."
+          placeholder={!isWeekend ? 'Ex: Atestado, Faltas...' : ''}
         />
       </TableCell>
     </TableRow>
@@ -187,8 +188,10 @@ export function FrequencyFormModal({
         eDate = new Date(year, month + 1, rule.periodoPontoFim)
       }
     } else {
+      // Default to 01 to 30 of the current month
       sDate = new Date(year, month, 1)
-      eDate = new Date(year, month + 1, 0)
+      const lastDayOfMonth = new Date(year, month + 1, 0).getDate()
+      eDate = new Date(year, month, Math.min(30, lastDayOfMonth))
     }
 
     return {

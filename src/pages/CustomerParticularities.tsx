@@ -186,9 +186,11 @@ export default function CustomerParticularities() {
                   </TableCell>
                   <TableCell className="px-4 py-2 border-r border-border/50 text-xs">
                     {row.periodoPontoInicio && row.periodoPontoFim ? (
-                      `Dia ${row.periodoPontoInicio} a ${row.periodoPontoFim}`
+                      <span className="font-semibold text-primary">
+                        Dia {row.periodoPontoInicio} a {row.periodoPontoFim}
+                      </span>
                     ) : (
-                      <span className="text-muted-foreground/50">Padrão</span>
+                      <span className="text-muted-foreground/50">01 a 30 (Padrão)</span>
                     )}
                   </TableCell>
                   <TableCell
