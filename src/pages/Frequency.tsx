@@ -1,14 +1,5 @@
 import { useState } from 'react'
-import {
-  CalendarOff,
-  PlusCircle,
-  UploadCloud,
-  Search,
-  Edit2,
-  Trash2,
-  List,
-  Download,
-} from 'lucide-react'
+import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2, Download } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -29,6 +20,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -37,7 +34,6 @@ import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 import { FrequencyFormModal } from './frequency/FrequencyFormModal'
 import { FrequencyImportModal } from './frequency/FrequencyImportModal'
-import { FrequencyAuditModal } from './frequency/FrequencyAuditModal'
 import { FrequencyRecord } from '@/lib/types'
 
 export default function Frequency() {
@@ -48,7 +44,6 @@ export default function Frequency() {
   const [importOpen, setImportOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [editFreq, setEditFreq] = useState<FrequencyRecord | null>(null)
-  const [viewDatesFreq, setViewDatesFreq] = useState<FrequencyRecord | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const getEmployee = (id: string) => employees.find((e) => e.id === id)
@@ -90,61 +85,148 @@ export default function Frequency() {
     setSelectedIds([])
   }
 
-  const handleOpenForm = () => {
-    setEditFreq(null)
-    setFormOpen(true)
+  const getExportRows = () => {
+    const rows: Record<string, any>[] = []
+    filtered.forEach((f) => {
+      const emp = getEmployee(f.employeeId)
+      const records = f.dailyRecords || []
+
+      const baseRow = {
+        Matrícula: f.matricula || emp?.matricula || '-',
+        Nome: emp?.name || '-',
+        CPF: emp?.cpf || '-',
+        'Data de Admissão': emp?.hireDate
+          ? new Date(emp.hireDate).toLocaleDateString('pt-BR')
+          : '-',
+        'Data de Demissão': emp?.dismissalDate
+          ? new Date(emp.dismissalDate).toLocaleDateString('pt-BR')
+          : '',
+        Departamento: f.departmentName || emp?.department || '-',
+        'Número do Departamento': f.departmentCode || emp?.deptCode || '-',
+        Localização: 'Matriz / Sede',
+        'Regime de trabalho': emp?.escala || '-',
+      }
+
+      if (records.length === 0) {
+        rows.push({
+          ...baseRow,
+          ATRAS: '',
+          Afastamento: '',
+          'Afastamentos (dias)': '',
+          Batidas: '',
+          Dia: `${new Date(f.startDate).toLocaleDateString('pt-BR')} a ${new Date(
+            f.endDate,
+          ).toLocaleDateString('pt-BR')}`,
+          'Horas Extr': '',
+          'Horas Trabalhadas (dias)': f.daysWorked,
+          'Motivo(s)': f.reason,
+        })
+      } else {
+        records.forEach((dr) => {
+          const isAfast =
+            dr.motivos.toLowerCase().includes('atestado') ||
+            dr.motivos.toLowerCase().includes('médico')
+          rows.push({
+            ...baseRow,
+            ATRAS: '',
+            Afastamento: isAfast ? 'Sim' : '',
+            'Afastamentos (dias)': isAfast ? '1' : '',
+            Batidas: dr.batidas,
+            Dia: new Date(dr.date + 'T00:00:00').toLocaleDateString('pt-BR'),
+            'Horas Extr': dr.horasExtras,
+            'Horas Trabalhadas (dias)': dr.horasTrabalhadas,
+            'Motivo(s)': dr.motivos,
+          })
+        })
+      }
+    })
+    return rows
   }
 
-  const handleExportCSV = () => {
-    const headers = [
-      'Matrícula',
-      'Colaborador',
-      'Nº Departamento',
-      'Departamento',
-      'Período Início',
-      'Período Fim',
-      'Motivo',
-      'Dias Trabalhados',
-      'Faltas',
-      'Atestados',
-      'Abonos',
-      'Status',
-    ]
+  const handleExport = (format: 'csv' | 'excel' | 'pdf') => {
+    const rows = getExportRows()
+    if (!rows.length) {
+      return toast({
+        title: 'Aviso',
+        description: 'Nenhum dado encontrado para exportar.',
+        variant: 'destructive',
+      })
+    }
 
-    const csvData = filtered.map((f) => {
-      const emp = getEmployee(f.employeeId)
-      const matricula = f.matricula || emp?.matricula || '-'
-      const deptCode = f.departmentCode || emp?.deptCode || '-'
-      const deptName = f.departmentName || emp?.department || '-'
-      const name = emp?.name || 'Desconhecido'
+    const headers = Object.keys(rows[0])
 
-      return [
-        matricula,
-        name,
-        deptCode,
-        deptName,
-        new Date(f.startDate).toLocaleDateString('pt-BR'),
-        new Date(f.endDate).toLocaleDateString('pt-BR'),
-        f.reason,
-        f.daysWorked,
-        f.absenceDates?.length || 0,
-        f.medicalCertificateDates?.length || 0,
-        f.abonoDates?.length || 0,
-        f.status,
-      ]
-        .map((val) => `"${val}"`)
-        .join(',')
-    })
-
-    const csvContent = [headers.join(','), ...csvData].join('\n')
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.setAttribute('href', url)
-    link.setAttribute('download', `frequencias_${new Date().toISOString().split('T')[0]}.csv`)
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
+    if (format === 'csv') {
+      const csvContent = [
+        headers.join(','),
+        ...rows.map((r) =>
+          headers.map((h) => `"${(r[h] || '').toString().replace(/"/g, '""')}"`).join(','),
+        ),
+      ].join('\n')
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `frequencias_detalhadas_${new Date().toISOString().split('T')[0]}.csv`
+      link.click()
+    } else if (format === 'excel') {
+      const html = `<html xmlns:x="urn:schemas-microsoft-com:office:excel">
+        <head><meta charset="utf-8"></head>
+        <body>
+          <table border="1">
+            <thead><tr>${headers.map((h) => `<th style="background:#f0f0f0;">${h}</th>`).join('')}</tr></thead>
+            <tbody>${rows.map((r) => `<tr>${headers.map((h) => `<td>${r[h] || ''}</td>`).join('')}</tr>`).join('')}</tbody>
+          </table>
+        </body>
+      </html>`
+      const blob = new Blob([html], { type: 'application/vnd.ms-excel' })
+      const link = document.createElement('a')
+      link.href = URL.createObjectURL(blob)
+      link.download = `frequencias_detalhadas_${new Date().toISOString().split('T')[0]}.xls`
+      link.click()
+    } else if (format === 'pdf') {
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) return
+      const html = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Relatório de Frequência</title>
+            <style>
+              @page { size: landscape; margin: 1cm; }
+              body { font-family: 'Inter', system-ui, -apple-system, sans-serif; font-size: 9px; color: #1e293b; padding: 20px; }
+              h1 { font-size: 18px; margin-bottom: 4px; color: #0f172a; }
+              .header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 15px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
+              table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+              th, td { border: 1px solid #cbd5e1; padding: 6px; text-align: left; }
+              th { background-color: #f1f5f9; font-weight: 600; text-transform: uppercase; font-size: 8px; color: #334155; }
+              tr:nth-child(even) { background-color: #f8fafc; }
+              .btn-print { padding: 8px 16px; background-color: #0f172a; color: #fff; border: none; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 12px; }
+              .btn-print:hover { background-color: #334155; }
+              @media print { .no-print { display: none; } body { padding: 0; } }
+            </style>
+          </head>
+          <body>
+            <div class="header">
+              <div>
+                <h1>Relatório Analítico de Frequência</h1>
+                <p style="margin:0; color:#64748b; font-size: 10px;">Gerado em: ${new Date().toLocaleString('pt-BR')}</p>
+              </div>
+              <button class="btn-print no-print" onclick="window.print()">Imprimir / Salvar PDF</button>
+            </div>
+            <table>
+              <thead>
+                <tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr>
+              </thead>
+              <tbody>
+                ${rows.map((r) => `<tr>${headers.map((h) => `<td>${r[h] || ''}</td>`).join('')}</tr>`).join('')}
+              </tbody>
+            </table>
+          </body>
+        </html>
+      `
+      printWindow.document.write(html)
+      printWindow.document.close()
+    }
   }
 
   const currentFilteredIds = filtered.map((f) => f.id)
@@ -173,7 +255,7 @@ export default function Frequency() {
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Lançamento de Frequência</h1>
           <p className="text-muted-foreground">
-            Registre faltas, atestados, férias e importe espelhos de ponto.
+            Visualize, audite e exporte as marcações de ponto diárias dos colaboradores.
           </p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
@@ -189,7 +271,7 @@ export default function Frequency() {
                   <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
                   <AlertDialogDescription>
                     Tem certeza que deseja excluir os {selectedIds.length} registros selecionados?
-                    Esta ação não pode ser desfeita.
+                    Esta ação não pode ser desfeita e impactará o cálculo.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
@@ -204,13 +286,35 @@ export default function Frequency() {
               </AlertDialogContent>
             </AlertDialog>
           )}
-          <Button variant="outline" onClick={handleExportCSV} title="Exportar Relatório CSV">
-            <Download className="mr-2 h-4 w-4" /> Exportar
-          </Button>
+
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" title="Exportar Relatório Analítico">
+                <Download className="mr-2 h-4 w-4" /> Exportar
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-48">
+              <DropdownMenuItem onClick={() => handleExport('csv')} className="cursor-pointer">
+                Exportar como CSV
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('excel')} className="cursor-pointer">
+                Exportar como Excel
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => handleExport('pdf')} className="cursor-pointer">
+                Exportar como PDF
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadCloud className="mr-2 h-4 w-4" /> Importar Ponto
           </Button>
-          <Button onClick={handleOpenForm}>
+          <Button
+            onClick={() => {
+              setEditFreq(null)
+              setFormOpen(true)
+            }}
+          >
             <PlusCircle className="mr-2 h-4 w-4" /> Novo Lançamento
           </Button>
         </div>
@@ -239,13 +343,13 @@ export default function Frequency() {
                     aria-label="Selecionar todos"
                   />
                 </TableHead>
-                <TableHead>Colaborador</TableHead>
                 <TableHead>Matrícula</TableHead>
+                <TableHead>Colaborador</TableHead>
                 <TableHead>Nº Departamento</TableHead>
                 <TableHead>Departamento</TableHead>
                 <TableHead>Período</TableHead>
                 <TableHead>Motivo</TableHead>
-                <TableHead className="text-center">Dias Trabalhados</TableHead>
+                <TableHead className="text-center">Dias Trab.</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead className="text-right pr-6">Ações</TableHead>
               </TableRow>
@@ -267,35 +371,37 @@ export default function Frequency() {
                         aria-label={`Selecionar registro`}
                       />
                     </TableCell>
-                    <TableCell className="font-medium">{emp?.name || 'Desconhecido'}</TableCell>
-                    <TableCell className="text-muted-foreground">
+                    <TableCell className="font-semibold text-muted-foreground">
                       {freq.matricula || emp?.matricula || '-'}
                     </TableCell>
+                    <TableCell className="font-medium">{emp?.name || 'Desconhecido'}</TableCell>
                     <TableCell className="text-muted-foreground">
                       {freq.departmentCode || emp?.deptCode || '-'}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {freq.departmentName || emp?.department || '-'}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap text-xs">
                       {new Date(freq.startDate).toLocaleDateString('pt-BR')} -{' '}
                       {new Date(freq.endDate).toLocaleDateString('pt-BR')}
                     </TableCell>
                     <TableCell>
-                      <div className="max-w-[200px] truncate" title={freq.reason}>
+                      <div className="max-w-[150px] truncate text-xs" title={freq.reason}>
                         {freq.reason}
                       </div>
                     </TableCell>
-                    <TableCell className="text-center font-semibold">{freq.daysWorked}</TableCell>
+                    <TableCell className="text-center font-bold text-emerald-600">
+                      {freq.daysWorked}
+                    </TableCell>
                     <TableCell>
                       <Badge
                         variant="outline"
                         className={
                           freq.status === 'Aprovado'
-                            ? 'border-emerald-500 text-emerald-600'
+                            ? 'border-emerald-500 text-emerald-600 bg-emerald-50'
                             : freq.status === 'Rejeitado'
-                              ? 'border-destructive text-destructive'
-                              : 'border-amber-500 text-amber-600'
+                              ? 'border-destructive text-destructive bg-destructive/10'
+                              : 'border-amber-500 text-amber-600 bg-amber-50'
                         }
                       >
                         {freq.status}
@@ -306,17 +412,9 @@ export default function Frequency() {
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
-                          onClick={() => setViewDatesFreq(freq)}
-                          title="Auditoria de Frequência"
-                        >
-                          <List className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
                           onClick={() => handleEdit(freq)}
-                          title="Editar"
+                          title="Detalhar e Editar Diariamente"
+                          className="hover:bg-primary/10 hover:text-primary"
                         >
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -359,15 +457,6 @@ export default function Frequency() {
         initialData={editFreq}
       />
       <FrequencyImportModal open={importOpen} onOpenChange={setImportOpen} />
-
-      <FrequencyAuditModal
-        open={!!viewDatesFreq}
-        onOpenChange={(o) => !o && setViewDatesFreq(null)}
-        record={viewDatesFreq}
-        employeeName={
-          viewDatesFreq ? getEmployee(viewDatesFreq.employeeId)?.name || 'Colaborador' : ''
-        }
-      />
     </div>
   )
 }

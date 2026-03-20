@@ -1,15 +1,15 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
   DialogTitle,
   DialogFooter,
+  DialogDescription,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import useHrStore from '@/stores/useHrStore'
 import {
   Select,
   SelectContent,
@@ -17,8 +17,92 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import useHrStore from '@/stores/useHrStore'
 import { useToast } from '@/hooks/use-toast'
-import { FrequencyRecord } from '@/lib/types'
+import { FrequencyRecord, DailyFrequencyRecord } from '@/lib/types'
+
+const DailyRow = ({
+  dr,
+  onChange,
+}: {
+  dr: DailyFrequencyRecord
+  onChange: (id: string, field: string, val: string) => void
+}) => {
+  const [local, setLocal] = useState(dr)
+  useEffect(() => {
+    setLocal(dr)
+  }, [dr])
+
+  const handleBlur = (field: string) => {
+    if (local[field as keyof DailyFrequencyRecord] !== dr[field as keyof DailyFrequencyRecord]) {
+      onChange(dr.id, field, local[field as keyof DailyFrequencyRecord] as string)
+    }
+  }
+
+  const dObj = new Date(dr.date + 'T00:00:00')
+  const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6
+
+  return (
+    <TableRow className={isWeekend ? 'bg-muted/30' : 'hover:bg-muted/10 transition-colors'}>
+      <TableCell className="py-1.5 font-medium text-xs whitespace-nowrap border-r border-border/50">
+        {dObj.toLocaleDateString('pt-BR')}
+      </TableCell>
+      <TableCell className="py-1.5 text-xs text-muted-foreground capitalize border-r border-border/50">
+        {dObj.toLocaleDateString('pt-BR', { weekday: 'short' })}
+      </TableCell>
+      <TableCell className="p-0 border-r border-border/50">
+        <Input
+          className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2"
+          value={local.batidas}
+          onChange={(e) => setLocal({ ...local, batidas: e.target.value })}
+          onBlur={() => handleBlur('batidas')}
+          placeholder="Ex: 09:00 | 18:00"
+        />
+      </TableCell>
+      <TableCell className="p-0 border-r border-border/50">
+        <Input
+          className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 text-center"
+          value={local.horasExtras}
+          onChange={(e) => setLocal({ ...local, horasExtras: e.target.value })}
+          onBlur={() => handleBlur('horasExtras')}
+          placeholder="00:00"
+        />
+      </TableCell>
+      <TableCell className="p-0 border-r border-border/50">
+        <Input
+          className={`h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 text-center font-bold ${
+            parseFloat(local.horasTrabalhadas.replace(',', '.') || '0') > 0
+              ? 'text-emerald-600'
+              : 'text-muted-foreground'
+          }`}
+          value={local.horasTrabalhadas}
+          onChange={(e) => setLocal({ ...local, horasTrabalhadas: e.target.value })}
+          onBlur={() => handleBlur('horasTrabalhadas')}
+          type="number"
+          step="0.5"
+          min="0"
+        />
+      </TableCell>
+      <TableCell className="p-0">
+        <Input
+          className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2"
+          value={local.motivos}
+          onChange={(e) => setLocal({ ...local, motivos: e.target.value })}
+          onBlur={() => handleBlur('motivos')}
+          placeholder="Ex: Atestado, Faltas..."
+        />
+      </TableCell>
+    </TableRow>
+  )
+}
 
 export function FrequencyFormModal({
   open,
@@ -29,14 +113,64 @@ export function FrequencyFormModal({
   onOpenChange: (o: boolean) => void
   initialData?: FrequencyRecord | null
 }) {
-  const { addFrequency, updateFrequency, employees } = useHrStore()
+  const { addFrequency, updateFrequency, employees, customerRules } = useHrStore()
   const { toast } = useToast()
 
   const [employeeId, setEmployeeId] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
-  const [reason, setReason] = useState('Trabalho Regular')
-  const [daysWorked, setDaysWorked] = useState('30')
+  const [dailyRecords, setDailyRecords] = useState<DailyFrequencyRecord[]>([])
+
+  const getAutoDates = (empId: string) => {
+    const emp = employees.find((e) => e.id === empId)
+    const rule = customerRules.find(
+      (r) => r['Nº DEPARTAMENTO'] === emp?.deptCode || r['NOME'] === emp?.department,
+    )
+
+    let sDate = new Date()
+    let eDate = new Date()
+
+    if (rule?.periodoPontoInicio && rule?.periodoPontoFim) {
+      const now = new Date()
+      if (now.getDate() <= rule.periodoPontoFim) {
+        sDate = new Date(now.getFullYear(), now.getMonth() - 1, rule.periodoPontoInicio)
+        eDate = new Date(now.getFullYear(), now.getMonth(), rule.periodoPontoFim)
+      } else {
+        sDate = new Date(now.getFullYear(), now.getMonth(), rule.periodoPontoInicio)
+        eDate = new Date(now.getFullYear(), now.getMonth() + 1, rule.periodoPontoFim)
+      }
+    } else {
+      const now = new Date()
+      sDate = new Date(now.getFullYear(), now.getMonth(), 1)
+      eDate = new Date(now.getFullYear(), now.getMonth() + 1, 0)
+    }
+    return {
+      startStr: sDate.toISOString().split('T')[0],
+      endStr: eDate.toISOString().split('T')[0],
+    }
+  }
+
+  const generateDays = (sStr: string, eStr: string) => {
+    const s = new Date(sStr + 'T00:00:00')
+    const e = new Date(eStr + 'T00:00:00')
+    const newRecords: DailyFrequencyRecord[] = []
+    let curr = new Date(s)
+    let idCounter = 1
+    while (curr <= e && newRecords.length < 65) {
+      const dateStr = curr.toISOString().split('T')[0]
+      const isWeekend = curr.getDay() === 0 || curr.getDay() === 6
+      newRecords.push({
+        id: `gen-${idCounter++}`,
+        date: dateStr,
+        batidas: isWeekend ? '' : '09:00 | 18:00',
+        horasExtras: '',
+        horasTrabalhadas: isWeekend ? '0' : '1',
+        motivos: isWeekend ? 'Folga / DSR' : '',
+      })
+      curr.setDate(curr.getDate() + 1)
+    }
+    setDailyRecords(newRecords)
+  }
 
   useEffect(() => {
     if (open) {
@@ -44,125 +178,231 @@ export function FrequencyFormModal({
         setEmployeeId(initialData.employeeId)
         setStartDate(initialData.startDate)
         setEndDate(initialData.endDate)
-        setReason(initialData.reason)
-        setDaysWorked(initialData.daysWorked.toString())
+
+        if (initialData.dailyRecords?.length) {
+          setDailyRecords(initialData.dailyRecords)
+        } else {
+          // Reconstruct legacy
+          const s = new Date(initialData.startDate + 'T00:00:00')
+          const e = new Date(initialData.endDate + 'T00:00:00')
+          const newRecords: DailyFrequencyRecord[] = []
+          let curr = new Date(s)
+          let idCounter = 1
+          while (curr <= e && newRecords.length < 65) {
+            const dateStr = curr.toISOString().split('T')[0]
+            let motiv = ''
+            let trab = '0'
+
+            if (initialData.absenceDates?.includes(dateStr)) motiv = 'Falta'
+            else if (initialData.medicalCertificateDates?.includes(dateStr))
+              motiv = 'Atestado Médico'
+            else if (initialData.abonoDates?.includes(dateStr)) motiv = 'Abono'
+            else if (initialData.workedDates?.includes(dateStr)) trab = '1'
+            else motiv = 'Folga / DSR'
+
+            newRecords.push({
+              id: `leg-${idCounter++}`,
+              date: dateStr,
+              batidas: trab === '1' ? '09:00 | 18:00' : '',
+              horasExtras: '',
+              horasTrabalhadas: trab,
+              motivos: motiv,
+            })
+            curr.setDate(curr.getDate() + 1)
+          }
+          setDailyRecords(newRecords)
+        }
       } else {
         setEmployeeId('')
         setStartDate('')
         setEndDate('')
-        setReason('Trabalho Regular')
-        setDaysWorked('30') // Default assumes a full month worked
+        setDailyRecords([])
       }
     }
   }, [open, initialData])
 
+  useEffect(() => {
+    if (open && !initialData && employeeId) {
+      const { startStr, endStr } = getAutoDates(employeeId)
+      setStartDate(startStr)
+      setEndDate(endStr)
+      generateDays(startStr, endStr)
+    }
+  }, [employeeId, open, initialData, customerRules])
+
+  const handleDailyChange = (id: string, field: string, val: string) => {
+    setDailyRecords((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)))
+  }
+
+  const summary = useMemo(() => {
+    let worked = 0,
+      absences = 0,
+      medical = 0,
+      abonos = 0
+    dailyRecords.forEach((dr) => {
+      const w = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
+      if (w > 0) worked += w
+      const m = dr.motivos.toLowerCase()
+      if (m.includes('falta')) absences++
+      if (m.includes('atestado') || m.includes('médico')) medical++
+      if (m.includes('abono')) abonos++
+    })
+    return { worked, absences, medical, abonos }
+  }, [dailyRecords])
+
   const handleSave = () => {
-    if (!employeeId || !startDate || !endDate || !reason || !daysWorked) {
-      toast({
+    if (!employeeId || !startDate || !endDate) {
+      return toast({
         title: 'Erro',
         description: 'Preencha todos os campos obrigatórios.',
         variant: 'destructive',
       })
-      return
+    }
+
+    const workedDates: string[] = []
+    const absenceDates: string[] = []
+    const medicalCertificateDates: string[] = []
+    const abonoDates: string[] = []
+
+    dailyRecords.forEach((dr) => {
+      const t = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
+      if (t > 0) workedDates.push(dr.date)
+      const m = dr.motivos.toLowerCase()
+      if (m.includes('falta')) absenceDates.push(dr.date)
+      if (m.includes('atestado') || m.includes('médico')) medicalCertificateDates.push(dr.date)
+      if (m.includes('abono')) abonoDates.push(dr.date)
+    })
+
+    const emp = employees.find((e) => e.id === employeeId)
+    const payload = {
+      employeeId,
+      matricula: emp?.matricula,
+      departmentCode: emp?.deptCode,
+      departmentName: emp?.department,
+      startDate,
+      endDate,
+      reason: 'Trabalho Regular (Detalhado)',
+      daysWorked: Math.round(summary.worked),
+      dailyRecords,
+      workedDates,
+      absenceDates,
+      medicalCertificateDates,
+      abonoDates,
     }
 
     if (initialData) {
-      updateFrequency(initialData.id, {
-        employeeId,
-        startDate,
-        endDate,
-        reason,
-        daysWorked: Number(daysWorked),
-      })
-      toast({
-        title: 'Frequência atualizada',
-        description: 'As alterações foram salvas com sucesso.',
-      })
+      updateFrequency(initialData.id, payload)
+      toast({ title: 'Sucesso', description: 'Registro detalhado atualizado.' })
     } else {
-      addFrequency({
-        employeeId,
-        startDate,
-        endDate,
-        reason,
-        daysWorked: Number(daysWorked),
-      })
-      toast({
-        title: 'Frequência registrada',
-        description: 'O registro foi adicionado e integrado à memória de cálculo.',
-      })
+      addFrequency(payload)
+      toast({ title: 'Sucesso', description: 'Registro detalhado inserido.' })
     }
-
     onOpenChange(false)
   }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
+      <DialogContent className="max-w-5xl max-h-[90vh] flex flex-col p-0">
+        <DialogHeader className="p-6 pb-4 shrink-0 border-b">
           <DialogTitle>
-            {initialData ? 'Editar Frequência' : 'Lançamento de Frequência'}
+            {initialData ? 'Edição Detalhada de Frequência' : 'Novo Lançamento Detalhado'}
           </DialogTitle>
+          <DialogDescription>
+            Insira os registros diários (Batidas, Extras, Faltas) para auditoria e precisão no
+            cálculo. O período é preenchido dinamicamente via Regra do Cliente.
+          </DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 py-4">
-          <div className="space-y-2">
-            <Label>
-              Colaborador <span className="text-destructive">*</span>
-            </Label>
-            <Select value={employeeId} onValueChange={setEmployeeId} disabled={!!initialData}>
-              <SelectTrigger>
-                <SelectValue placeholder="Selecione o colaborador..." />
-              </SelectTrigger>
-              <SelectContent>
-                {employees.map((e) => (
-                  <SelectItem key={e.id} value={e.id}>
-                    {e.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Competência - Início</Label>
+
+        <div className="flex-1 overflow-hidden flex flex-col p-6 pt-4 gap-4">
+          <div className="flex gap-4 shrink-0 flex-wrap">
+            <div className="flex-1 min-w-[250px] space-y-2">
+              <Label>Colaborador</Label>
+              <Select value={employeeId} onValueChange={setEmployeeId} disabled={!!initialData}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione o colaborador..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {employees.map((e) => (
+                    <SelectItem key={e.id} value={e.id}>
+                      {e.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-40 space-y-2">
+              <Label>Início do Período</Label>
               <Input type="date" value={startDate} onChange={(e) => setStartDate(e.target.value)} />
             </div>
-            <div className="space-y-2">
-              <Label>Competência - Fim</Label>
+            <div className="w-40 space-y-2">
+              <Label>Fim do Período</Label>
               <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
             </div>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label>Motivo Lançamento</Label>
-              <Input
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Ex: Trabalho Regular, Férias..."
-              />
+            <div className="flex items-end">
+              <Button
+                variant="secondary"
+                onClick={() => generateDays(startDate, endDate)}
+                title="Recriar a tabela com base nas datas selecionadas"
+              >
+                Gerar Dias
+              </Button>
             </div>
-            <div className="space-y-2">
-              <Label>
-                Dias Trabalhados <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                type="number"
-                min="0"
-                max="31"
-                value={daysWorked}
-                onChange={(e) => setDaysWorked(e.target.value)}
-                className="font-bold text-primary"
-              />
-              <p className="text-[10px] text-muted-foreground mt-1">
-                Usado p/ cálculo de Reembolso/Devolução.
-              </p>
+          </div>
+
+          <div className="flex-1 min-h-0 border rounded-md overflow-hidden bg-background shadow-sm flex flex-col relative">
+            <div className="overflow-auto flex-1">
+              <Table className="relative">
+                <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10 shadow-sm">
+                  <TableRow>
+                    <TableHead className="w-24">Data</TableHead>
+                    <TableHead className="w-16">Dia</TableHead>
+                    <TableHead>Batidas</TableHead>
+                    <TableHead className="w-24 text-center">Horas Extr</TableHead>
+                    <TableHead className="w-28 text-center">Trab. (dias)</TableHead>
+                    <TableHead>Motivo(s)</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {dailyRecords.map((dr) => (
+                    <DailyRow key={dr.id} dr={dr} onChange={handleDailyChange} />
+                  ))}
+                  {dailyRecords.length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={6} className="text-center py-10 text-muted-foreground">
+                        Selecione um colaborador e clique em "Gerar Dias"
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 bg-muted/50 p-4 rounded-lg border shrink-0">
+            <div>
+              <p className="text-xs text-muted-foreground font-semibold">Dias Trabalhados</p>
+              <p className="text-2xl font-bold text-emerald-600">{summary.worked}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-semibold">Faltas</p>
+              <p className="text-2xl font-bold text-destructive">{summary.absences}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-semibold">Atestados / Méd.</p>
+              <p className="text-2xl font-bold text-amber-600">{summary.medical}</p>
+            </div>
+            <div>
+              <p className="text-xs text-muted-foreground font-semibold">Abonos</p>
+              <p className="text-2xl font-bold text-blue-600">{summary.abonos}</p>
             </div>
           </div>
         </div>
-        <DialogFooter>
+
+        <DialogFooter className="p-6 pt-0 shrink-0">
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={handleSave}>Salvar Lançamento</Button>
+          <Button onClick={handleSave}>Salvar Lançamento Detalhado</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>

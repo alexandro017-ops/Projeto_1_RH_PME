@@ -67,6 +67,15 @@ export type BenefitPurchaseRecord = {
   competence?: string
 }
 
+export type DailyFrequencyRecord = {
+  id: string
+  date: string
+  batidas: string
+  horasExtras: string
+  horasTrabalhadas: string
+  motivos: string
+}
+
 export type FrequencyRecord = {
   id: string
   employeeId: string
@@ -82,6 +91,7 @@ export type FrequencyRecord = {
   absenceDates?: string[]
   medicalCertificateDates?: string[]
   abonoDates?: string[]
+  dailyRecords?: DailyFrequencyRecord[]
 }
 
 export type Document = {
