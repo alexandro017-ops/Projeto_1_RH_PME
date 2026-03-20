@@ -150,7 +150,7 @@ export default function Employees() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Efetivo de Colaboradores</h1>
             <p className="text-muted-foreground">
-              Gerencie o time e visualize os períodos de ponto.
+              Gerencie o time e visualize os períodos de ponto e informações cadastrais.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">

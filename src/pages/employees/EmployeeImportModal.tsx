@@ -72,12 +72,6 @@ export function EmployeeImportModal({
       const idxDeptCode = getIdx(['cód dpto', 'cod dpto', 'departamento cod', 'codigo'])
       const idxDeptDesc = getIdx(['descrição dpto', 'departamento', 'descrição', 'setor'])
       const idxCpf = getIdx(['cpf'])
-      const idxHoras = getIdx([
-        'horas trabalhadas (dias)',
-        'horas trabalhadas',
-        'dias',
-        'trabalhadas',
-      ])
 
       const newEmployees: any[] = []
       const summary: any[] = []
@@ -95,9 +89,6 @@ export function EmployeeImportModal({
         const cpf = idxCpf >= 0 ? row[idxCpf] : ''
         const salaryStr = idxSalario >= 0 && row[idxSalario] ? row[idxSalario] : '0'
         const salary = parseFloat(salaryStr.replace(/\./g, '').replace(',', '.')) || 0
-
-        // Use the explicit value from the spreadsheet directly
-        const horas = idxHoras >= 0 && row[idxHoras] ? row[idxHoras].trim() : ''
 
         if (hireDate.includes('/')) {
           const p = hireDate.split('/')
@@ -118,7 +109,7 @@ export function EmployeeImportModal({
           avatarSeed: Math.floor(Math.random() * 100).toString(),
         })
 
-        summary.push({ matricula, name, horas: horas || '0' })
+        summary.push({ matricula, name, department })
       }
 
       setProgress(60)

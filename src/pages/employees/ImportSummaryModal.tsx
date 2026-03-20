@@ -15,12 +15,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { CheckCircle2, Clock } from 'lucide-react'
+import { CheckCircle2, Building2 } from 'lucide-react'
 
 export type ImportSummaryData = {
   matricula: string
   name: string
-  horas: string
+  department: string
 }
 
 export function ImportSummaryModal({
@@ -41,8 +41,8 @@ export function ImportSummaryModal({
             Importação Concluída
           </DialogTitle>
           <DialogDescription className="text-base mt-2 text-emerald-700/80">
-            Foram processados <strong>{data.length}</strong> colaboradores. Resumo gerencial de
-            Administração de Pessoal focado em controle de horas.
+            Foram processados <strong>{data.length}</strong> colaboradores. Resumo de Administração
+            de Pessoal importado com sucesso.
           </DialogDescription>
         </DialogHeader>
         <div className="flex-1 overflow-auto p-6 bg-muted/10">
@@ -52,7 +52,7 @@ export function ImportSummaryModal({
                 <TableRow>
                   <TableHead className="w-[120px] font-bold">Matrícula</TableHead>
                   <TableHead className="font-bold">Colaborador</TableHead>
-                  <TableHead className="text-right font-bold">Horas Trabalhadas (dias)</TableHead>
+                  <TableHead className="text-right font-bold">Departamento</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -64,8 +64,8 @@ export function ImportSummaryModal({
                     <TableCell className="font-semibold">{row.name}</TableCell>
                     <TableCell className="text-right">
                       <div className="inline-flex items-center justify-end gap-2 bg-primary/10 text-primary px-3 py-1 rounded-full text-sm font-bold shadow-sm">
-                        <Clock className="h-4 w-4" />
-                        {row.horas}
+                        <Building2 className="h-4 w-4" />
+                        {row.department}
                       </div>
                     </TableCell>
                   </TableRow>
