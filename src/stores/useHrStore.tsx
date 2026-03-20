@@ -33,6 +33,9 @@ interface HrStoreState {
   updateEmployee: (id: string, data: Partial<Employee>) => void
   deleteEmployee: (id: string) => void
   addFrequency: (freq: Omit<FrequencyRecord, 'id' | 'status'>) => void
+  updateFrequency: (id: string, data: Partial<FrequencyRecord>) => void
+  deleteFrequency: (id: string) => void
+  importFrequencies: (data: Partial<FrequencyRecord>[]) => { created: number; updated: number }
   importEmployees: (
     data: Partial<Employee>[],
     exactSync?: boolean,
@@ -142,8 +145,8 @@ const initialCustomerRules: CustomerRule[] = [
     id: 'cr1',
     'Nº DEPARTAMENTO': '429',
     NOME: 'AET BRASIL SERVICOS MARITIMOS LTDA',
-    periodoPontoInicio: 1,
-    periodoPontoFim: 30,
+    periodoPontoInicio: 10,
+    periodoPontoFim: 9,
     planoSaudeTabela: 'Tabela Padrão Amil',
     planoSaudeTipoDesconto: 'Percentual do Salário',
     vrAtivo: true,
@@ -564,6 +567,58 @@ export function HrProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const updateFrequency = (id: string, data: Partial<FrequencyRecord>) => {
+    setFrequencies((prev) => prev.map((f) => (f.id === id ? { ...f, ...data } : f)))
+    addActivity({
+      title: 'Frequência Atualizada',
+      description: `Registro de frequência modificado.`,
+      timestamp: 'Agora',
+      icon: 'calendar',
+    })
+  }
+
+  const deleteFrequency = (id: string) => {
+    setFrequencies((prev) => prev.filter((f) => f.id !== id))
+    addActivity({
+      title: 'Frequência Removida',
+      description: `Registro de frequência excluído do sistema.`,
+      timestamp: 'Agora',
+      icon: 'calendar',
+    })
+  }
+
+  const importFrequencies = (importedData: Partial<FrequencyRecord>[]) => {
+    let created = 0,
+      updated = 0
+    setFrequencies((prev) => {
+      const newFrequencies = [...prev]
+      importedData.forEach((data) => {
+        const index = newFrequencies.findIndex(
+          (f) => f.employeeId === data.employeeId && f.startDate === data.startDate,
+        )
+        if (index >= 0) {
+          newFrequencies[index] = { ...newFrequencies[index], ...data } as FrequencyRecord
+          updated++
+        } else {
+          newFrequencies.push({
+            ...data,
+            id: Math.random().toString(36).substr(2, 9),
+            status: data.status || 'Aprovado',
+          } as FrequencyRecord)
+          created++
+        }
+      })
+      return newFrequencies
+    })
+    addActivity({
+      title: 'Frequências Importadas',
+      description: `${created} novos registros, ${updated} atualizados.`,
+      timestamp: 'Agora',
+      icon: 'calendar',
+    })
+    return { created, updated }
+  }
+
   const addBenefit = (benefit: Omit<Benefit, 'id'>) =>
     setBenefits((prev) => [...prev, { ...benefit, id: Math.random().toString(36).substr(2, 9) }])
 
@@ -686,6 +741,9 @@ export function HrProvider({ children }: { children: ReactNode }) {
         updateEmployee,
         deleteEmployee,
         addFrequency,
+        updateFrequency,
+        deleteFrequency,
+        importFrequencies,
         importEmployees,
         addActivity,
         addBenefit,

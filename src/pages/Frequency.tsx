@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarOff, PlusCircle, UploadCloud, Search } from 'lucide-react'
+import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2 } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -12,15 +12,20 @@ import {
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 import { FrequencyFormModal } from './frequency/FrequencyFormModal'
 import { FrequencyImportModal } from './frequency/FrequencyImportModal'
+import { FrequencyRecord } from '@/lib/types'
 
 export default function Frequency() {
-  const { frequencies, employees } = useHrStore()
+  const { frequencies, employees, deleteFrequency } = useHrStore()
+  const { toast } = useToast()
+
   const [formOpen, setFormOpen] = useState(false)
   const [importOpen, setImportOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
+  const [editFreq, setEditFreq] = useState<FrequencyRecord | null>(null)
 
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
 
@@ -30,20 +35,40 @@ export default function Frequency() {
       f.reason.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
+  const handleEdit = (freq: FrequencyRecord) => {
+    setEditFreq(freq)
+    setFormOpen(true)
+  }
+
+  const handleDelete = (id: string) => {
+    if (window.confirm('Tem certeza que deseja excluir este registro de frequência?')) {
+      deleteFrequency(id)
+      toast({
+        title: 'Frequência excluída',
+        description: 'O registro foi removido com sucesso.',
+      })
+    }
+  }
+
+  const handleOpenForm = () => {
+    setEditFreq(null)
+    setFormOpen(true)
+  }
+
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Lançamento de Frequência</h1>
           <p className="text-muted-foreground">
-            Registre faltas, atestados, férias e os dias trabalhados.
+            Registre faltas, atestados, férias e importe espelhos de ponto.
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Button variant="outline" onClick={() => setImportOpen(true)}>
-            <UploadCloud className="mr-2 h-4 w-4" /> Importar Lançamentos
+            <UploadCloud className="mr-2 h-4 w-4" /> Importar Ponto
           </Button>
-          <Button onClick={() => setFormOpen(true)}>
+          <Button onClick={handleOpenForm}>
             <PlusCircle className="mr-2 h-4 w-4" /> Novo Lançamento
           </Button>
         </div>
@@ -70,6 +95,7 @@ export default function Frequency() {
                 <TableHead>Motivo</TableHead>
                 <TableHead className="text-center">Dias Trabalhados</TableHead>
                 <TableHead>Status</TableHead>
+                <TableHead className="text-right pr-6">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -96,12 +122,27 @@ export default function Frequency() {
                       {freq.status}
                     </Badge>
                   </TableCell>
+                  <TableCell className="text-right pr-4">
+                    <div className="flex justify-end gap-1">
+                      <Button variant="ghost" size="icon" onClick={() => handleEdit(freq)}>
+                        <Edit2 className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                        onClick={() => handleDelete(freq.id)}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </TableCell>
                 </TableRow>
               ))}
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={5}
+                    colSpan={6}
                     className="h-32 text-center text-muted-foreground flex flex-col items-center justify-center w-full absolute inset-x-0"
                   >
                     <CalendarOff className="h-8 w-8 mb-2 opacity-20" />
@@ -114,7 +155,14 @@ export default function Frequency() {
         </CardContent>
       </Card>
 
-      <FrequencyFormModal open={formOpen} onOpenChange={setFormOpen} />
+      <FrequencyFormModal
+        open={formOpen}
+        onOpenChange={(o) => {
+          setFormOpen(o)
+          if (!o) setEditFreq(null)
+        }}
+        initialData={editFreq}
+      />
       <FrequencyImportModal open={importOpen} onOpenChange={setImportOpen} />
     </div>
   )

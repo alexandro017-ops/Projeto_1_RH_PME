@@ -29,12 +29,12 @@ export function DevolucaoReembolsoReport() {
       .map((emp) => {
         // Find rules for department, or use generic fallback
         const rule = customerRules.find((r) => r['Nº DEPARTAMENTO'] === emp.deptCode)
-        const expectedDays = rule?.vrDias || 22 // Configured purchased days
+        const expectedDays = rule?.vrDias || 22 // Configured purchased days in period
         const vrValue = rule?.vrValorDiario || emp.vrDiario || 45.0 // Daily rate
 
-        // Get actual worked days from frequency
+        // Get actual worked days from frequency for the defined period
         const freq = frequencies.find((f) => f.employeeId === emp.id)
-        const actualDays = freq?.daysWorked || 0 // Source of Truth
+        const actualDays = freq?.daysWorked || 0 // Source of Truth after import
 
         const diff = actualDays - expectedDays
 
@@ -83,11 +83,12 @@ export function DevolucaoReembolsoReport() {
           <Alert className="bg-indigo-50 border-indigo-100 text-indigo-800 p-3">
             <Info className="h-4 w-4 text-indigo-600" />
             <AlertDescription className="text-xs">
-              A fórmula baseia-se em:{' '}
+              O ciclo de folha (Período de Ponto) é configurado na Particularidade do Cliente. A
+              fórmula baseia-se em:{' '}
               <strong>
-                (Dias Trabalhados na Frequência) - (Dias Padrão Comprados pela Regra do Cliente)
+                (Dias Trabalhados importados na Frequência) - (Dias Padrão Comprados para o Período)
               </strong>
-              . O valor da diferença é multiplicado pelo valor diário do benefício.
+              . O valor da diferença é multiplicado pelo valor diário do benefício (VR/VT).
             </AlertDescription>
           </Alert>
         </div>
@@ -95,7 +96,7 @@ export function DevolucaoReembolsoReport() {
           <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
             <TableRow>
               <TableHead className="pl-6">Colaborador / Depto</TableHead>
-              <TableHead className="text-center">Período de Ponto</TableHead>
+              <TableHead className="text-center">Ciclo de Ponto</TableHead>
               <TableHead className="text-center">Dias Comprados</TableHead>
               <TableHead className="text-center bg-yellow-50">Dias Trabalhados</TableHead>
               <TableHead className="text-center">Diferença</TableHead>
@@ -112,11 +113,13 @@ export function DevolucaoReembolsoReport() {
                     <div className="text-xs text-muted-foreground">{emp.department}</div>
                   </TableCell>
                   <TableCell className="text-center text-xs">
-                    {rule?.periodoPontoInicio
+                    {rule?.periodoPontoInicio && rule?.periodoPontoFim
                       ? `Dia ${rule.periodoPontoInicio} a ${rule.periodoPontoFim}`
                       : 'Mês Fechado'}
                   </TableCell>
-                  <TableCell className="text-center font-medium">{expectedDays}</TableCell>
+                  <TableCell className="text-center font-medium text-muted-foreground">
+                    {expectedDays}
+                  </TableCell>
                   <TableCell className="text-center bg-yellow-50/50">
                     {hasFreq ? (
                       <span className="font-bold text-primary">{actualDays}</span>
@@ -138,7 +141,7 @@ export function DevolucaoReembolsoReport() {
                         {diff}
                       </span>
                     ) : (
-                      '-'
+                      <span className="text-muted-foreground">-</span>
                     )}
                   </TableCell>
                   <TableCell className="text-right text-destructive font-medium">
@@ -149,6 +152,13 @@ export function DevolucaoReembolsoReport() {
                   </TableCell>
                 </TableRow>
               ),
+            )}
+            {reportData.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                  Nenhum colaborador encontrado para o relatório.
+                </TableCell>
+              </TableRow>
             )}
           </TableBody>
         </Table>

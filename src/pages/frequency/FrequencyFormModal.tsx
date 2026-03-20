@@ -18,15 +18,18 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useToast } from '@/hooks/use-toast'
+import { FrequencyRecord } from '@/lib/types'
 
 export function FrequencyFormModal({
   open,
   onOpenChange,
+  initialData,
 }: {
   open: boolean
   onOpenChange: (o: boolean) => void
+  initialData?: FrequencyRecord | null
 }) {
-  const { addFrequency, employees } = useHrStore()
+  const { addFrequency, updateFrequency, employees } = useHrStore()
   const { toast } = useToast()
 
   const [employeeId, setEmployeeId] = useState('')
@@ -37,10 +40,21 @@ export function FrequencyFormModal({
 
   useEffect(() => {
     if (open) {
-      setReason('Trabalho Regular')
-      setDaysWorked('30') // Default assumes a full month worked
+      if (initialData) {
+        setEmployeeId(initialData.employeeId)
+        setStartDate(initialData.startDate)
+        setEndDate(initialData.endDate)
+        setReason(initialData.reason)
+        setDaysWorked(initialData.daysWorked.toString())
+      } else {
+        setEmployeeId('')
+        setStartDate('')
+        setEndDate('')
+        setReason('Trabalho Regular')
+        setDaysWorked('30') // Default assumes a full month worked
+      }
     }
-  }, [open])
+  }, [open, initialData])
 
   const handleSave = () => {
     if (!employeeId || !startDate || !endDate || !reason || !daysWorked) {
@@ -51,22 +65,33 @@ export function FrequencyFormModal({
       })
       return
     }
-    addFrequency({
-      employeeId,
-      startDate,
-      endDate,
-      reason,
-      daysWorked: Number(daysWorked),
-    })
-    toast({
-      title: 'Frequência registrada',
-      description: 'O registro foi adicionado e integrado à memória de cálculo.',
-    })
-    setEmployeeId('')
-    setStartDate('')
-    setEndDate('')
-    setReason('Trabalho Regular')
-    setDaysWorked('30')
+
+    if (initialData) {
+      updateFrequency(initialData.id, {
+        employeeId,
+        startDate,
+        endDate,
+        reason,
+        daysWorked: Number(daysWorked),
+      })
+      toast({
+        title: 'Frequência atualizada',
+        description: 'As alterações foram salvas com sucesso.',
+      })
+    } else {
+      addFrequency({
+        employeeId,
+        startDate,
+        endDate,
+        reason,
+        daysWorked: Number(daysWorked),
+      })
+      toast({
+        title: 'Frequência registrada',
+        description: 'O registro foi adicionado e integrado à memória de cálculo.',
+      })
+    }
+
     onOpenChange(false)
   }
 
@@ -74,14 +99,16 @@ export function FrequencyFormModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Lançamento de Frequência</DialogTitle>
+          <DialogTitle>
+            {initialData ? 'Editar Frequência' : 'Lançamento de Frequência'}
+          </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-4">
           <div className="space-y-2">
             <Label>
               Colaborador <span className="text-destructive">*</span>
             </Label>
-            <Select value={employeeId} onValueChange={setEmployeeId}>
+            <Select value={employeeId} onValueChange={setEmployeeId} disabled={!!initialData}>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione o colaborador..." />
               </SelectTrigger>
@@ -126,7 +153,7 @@ export function FrequencyFormModal({
                 className="font-bold text-primary"
               />
               <p className="text-[10px] text-muted-foreground mt-1">
-                Alimenta a memória de rescisão automaticamente.
+                Usado p/ cálculo de Reembolso/Devolução.
               </p>
             </div>
           </div>
@@ -135,7 +162,7 @@ export function FrequencyFormModal({
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             Cancelar
           </Button>
-          <Button onClick={handleSave}>Salvar e Integrar</Button>
+          <Button onClick={handleSave}>Salvar Lançamento</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
