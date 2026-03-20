@@ -582,26 +582,28 @@ export function HrProvider({ children }: { children: ReactNode }) {
     exactSync?: boolean,
   ) => {
     setBenefitPurchases((prev) => {
-      let newPurchases = [...prev]
-      const importedKeys = new Set(records.map((r) => `${r.matricula}|${r.category}`))
+      if (exactSync) {
+        // Hard Reset: Ensure the system reflects exactly what is in the file without residual data
+        return records.map((r) => ({ ...r, id: Math.random().toString(36).substring(2, 9) }))
+      }
 
+      const newPurchases = [...prev]
       records.forEach((record) => {
         const index = newPurchases.findIndex(
-          (p) => p.matricula === record.matricula && p.category === record.category,
+          (p) =>
+            p.matricula === record.matricula &&
+            p.category === record.category &&
+            p.purchaseDate === record.purchaseDate,
         )
         if (index >= 0) {
           newPurchases[index] = { ...newPurchases[index], ...record }
         } else {
-          newPurchases.unshift({ ...record, id: Math.random().toString(36).substr(2, 9) })
+          newPurchases.unshift({ ...record, id: Math.random().toString(36).substring(2, 9) })
         }
       })
-
-      if (exactSync) {
-        newPurchases = newPurchases.filter((p) => importedKeys.has(`${p.matricula}|${p.category}`))
-      }
-
       return newPurchases
     })
+
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
       title: 'Planilha de Benefícios',
