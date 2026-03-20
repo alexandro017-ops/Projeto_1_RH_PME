@@ -34,10 +34,15 @@ export default function Reports() {
   const { toast } = useToast()
   const { employees, frequencies, benefitPurchases } = useHrStore()
 
-  const totalActive = employees.filter((e) => e.status === 'Ativo').length
-  const totalTerminated = employees.filter((e) => e.status === 'Inativo').length
-  const totalVacation = frequencies.filter(
-    (f) => f.reason === 'Férias' && f.status === 'Aprovado',
+  // Safely fallback to empty arrays and use optional chaining to prevent runtime crashes
+  const safeEmployees = employees || []
+  const safeFrequencies = frequencies || []
+  const safeBenefitPurchases = benefitPurchases || []
+
+  const totalActive = safeEmployees.filter((e) => e?.status === 'Ativo').length
+  const totalTerminated = safeEmployees.filter((e) => e?.status === 'Inativo').length
+  const totalVacation = safeFrequencies.filter(
+    (f) => f?.reason === 'Férias' && f?.status === 'Aprovado',
   ).length
 
   const handleExport = (system: string) => {
@@ -46,40 +51,40 @@ export default function Reports() {
       description: `Gerando arquivo compatível com ${system} incluindo Compra VR e cálculos proporcionais...`,
     })
 
-    const rows = employees
-      .filter((e) => e.status === 'Ativo')
+    const rows = safeEmployees
+      .filter((e) => e?.status === 'Ativo')
       .map((emp) => {
-        const baseSalary = emp.salary || 0
-        const propSalary = calculateProportionalSalary(baseSalary, emp.hireDate)
+        const baseSalary = emp?.salary || 0
+        const propSalary = calculateProportionalSalary(baseSalary, emp?.hireDate || '')
         const cap6 = propSalary * 0.06
 
-        const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
+        const empPurchases = safeBenefitPurchases.filter((p) => p?.matricula === emp?.matricula)
 
         let vtPurchase = empPurchases
-          .filter((p) => p.category.toLowerCase().includes('transporte'))
-          .reduce((a, b) => a + b.purchaseValue, 0)
+          .filter((p) => p?.category?.toLowerCase()?.includes('transporte'))
+          .reduce((a, b) => a + (b?.purchaseValue || 0), 0)
         if (empPurchases.length === 0) {
-          vtPurchase = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * 22
+          vtPurchase = emp?.vtTipo === 'Mensal' ? emp?.vtMensal || 0 : (emp?.vtDiario || 0) * 22
         }
 
         const finalDiscountVT =
-          emp.descontoVtCalculado !== undefined
+          emp?.descontoVtCalculado !== undefined
             ? emp.descontoVtCalculado
             : Math.min(vtPurchase, cap6)
 
         let vrPurchase = empPurchases
           .filter(
             (p) =>
-              p.category.toLowerCase().includes('refeição') ||
-              p.category.toLowerCase().includes('alimentação'),
+              p?.category?.toLowerCase()?.includes('refeição') ||
+              p?.category?.toLowerCase()?.includes('alimentação'),
           )
-          .reduce((a, b) => a + b.purchaseValue, 0)
+          .reduce((a, b) => a + (b?.purchaseValue || 0), 0)
         if (empPurchases.length === 0)
-          vrPurchase = emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * 22
+          vrPurchase = emp?.vrTipo === 'Mensal' ? emp?.vrMensal || 0 : (emp?.vrDiario || 0) * 22
 
-        const descVRVA = emp.descontoVrVa !== undefined ? emp.descontoVrVa : vrPurchase * 0.138
+        const descVRVA = emp?.descontoVrVa !== undefined ? emp.descontoVrVa : vrPurchase * 0.138
 
-        return `${emp.name},${emp.matricula},${emp.department},${emp.escala || '-'},${baseSalary.toFixed(2)},${vtPurchase.toFixed(2)},${vrPurchase.toFixed(2)},${cap6.toFixed(2)},${finalDiscountVT.toFixed(2)},${descVRVA.toFixed(2)}`
+        return `${emp?.name || ''},${emp?.matricula || ''},${emp?.department || ''},${emp?.escala || '-'},${baseSalary.toFixed(2)},${vtPurchase.toFixed(2)},${vrPurchase.toFixed(2)},${cap6.toFixed(2)},${finalDiscountVT.toFixed(2)},${descVRVA.toFixed(2)}`
       })
 
     const csvContent =

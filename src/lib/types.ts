@@ -7,6 +7,7 @@ export type Employee = {
   admissionDate: string
   email?: string
   phone?: string
+  [key: string]: any
 }
 
 export type DailyPunch = {
@@ -28,7 +29,8 @@ export type FrequencyRecord = {
   overtime: string
   nightShift: string
   daysData: DailyPunch[]
-  status: 'pending' | 'calculated' | 'approved'
+  status: 'pending' | 'calculated' | 'approved' | string
+  reason?: string
 }
 
 export type Audit = {
@@ -116,4 +118,12 @@ export type Document = {
   category: string
   uploadDate: string
   size: string
+}
+
+export type Report = {
+  id: string
+  name: string
+  type: string
+  createdAt: string
+  data?: any[]
 }

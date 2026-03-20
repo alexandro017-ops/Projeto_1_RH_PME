@@ -10,11 +10,13 @@ import {
   BenefitPurchaseRecord,
   CustomerRule,
   Document,
+  Report,
 } from '@/lib/types'
 
 interface HrState {
   employees: Employee[]
   frequencyRecords: FrequencyRecord[]
+  frequencies: FrequencyRecord[] // Kept in sync for backward compatibility
   audits: Audit[]
   processingLogs: ProcessingLog[]
   eSocialEvents: ESocialEvent[]
@@ -23,7 +25,10 @@ interface HrState {
   benefitPurchases: BenefitPurchaseRecord[]
   customerRules: CustomerRule[]
   documents: Document[]
+  reports: Report[]
+  isTestMode?: boolean
 
+  toggleTestMode?: () => void
   setEmployees: (employees: Employee[]) => void
   setFrequencyRecords: (records: FrequencyRecord[]) => void
   addFrequencyRecords: (records: FrequencyRecord[]) => void
@@ -42,11 +47,13 @@ interface HrState {
 
   updateCustomerRule: (id: string, data: Partial<CustomerRule>) => void
   importCustomerRules: (rules: Partial<CustomerRule>[]) => { created: number; updated: number }
+  importAuditData?: (data: any[]) => number
 }
 
 export const useHrStore = create<HrState>((set) => ({
   employees: [],
   frequencyRecords: [],
+  frequencies: [],
   audits: [],
   processingLogs: [],
   eSocialEvents: [],
@@ -55,20 +62,26 @@ export const useHrStore = create<HrState>((set) => ({
   benefitPurchases: [],
   customerRules: [],
   documents: [],
+  reports: [],
+  isTestMode: false,
+
+  toggleTestMode: () => set((state) => ({ isTestMode: !state.isTestMode })),
 
   setEmployees: (employees) => set({ employees }),
 
-  setFrequencyRecords: (records) => set({ frequencyRecords: records }),
+  setFrequencyRecords: (records) => set({ frequencyRecords: records, frequencies: records }),
 
   addFrequencyRecords: (records) =>
     set((state) => ({
       frequencyRecords: [...state.frequencyRecords, ...records],
+      frequencies: [...state.frequencies, ...records],
     })),
 
   updateFrequencyRecord: (id, data) =>
-    set((state) => ({
-      frequencyRecords: state.frequencyRecords.map((r) => (r.id === id ? { ...r, ...data } : r)),
-    })),
+    set((state) => {
+      const updated = state.frequencyRecords.map((r) => (r.id === id ? { ...r, ...data } : r))
+      return { frequencyRecords: updated, frequencies: updated }
+    }),
 
   calculateAllDays: () =>
     set((state) => {
@@ -95,7 +108,7 @@ export const useHrStore = create<HrState>((set) => ({
         }
       })
 
-      return { frequencyRecords: updatedRecords }
+      return { frequencyRecords: updatedRecords, frequencies: updatedRecords }
     }),
 
   addProcessingLog: (log) =>
@@ -170,6 +183,22 @@ export const useHrStore = create<HrState>((set) => ({
     })
 
     return { created, updated }
+  },
+
+  importAuditData: (data) => {
+    let updatedCount = 0
+    set((state) => {
+      const newEmployees = [...state.employees]
+      data.forEach((auditRow) => {
+        const idx = newEmployees.findIndex((e) => e.matricula === auditRow.matricula)
+        if (idx >= 0) {
+          newEmployees[idx] = { ...newEmployees[idx], ...auditRow }
+          updatedCount++
+        }
+      })
+      return { employees: newEmployees }
+    })
+    return updatedCount
   },
 }))
 
