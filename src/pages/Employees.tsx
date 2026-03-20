@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { Search, PlusCircle, MoreHorizontal, Edit, Copy, Trash, Download } from 'lucide-react'
+import {
+  Search,
+  PlusCircle,
+  MoreHorizontal,
+  Edit,
+  Copy,
+  Trash,
+  FileDown,
+  Printer,
+} from 'lucide-react'
 import { Input } from '@/components/ui/input'
 import {
   Table,
@@ -34,10 +43,11 @@ import { Employee } from '@/lib/types'
 import { EmployeeForm } from './employees/EmployeeForm'
 import { EmployeeProfile } from './employees/EmployeeProfile'
 import { EmployeeImportModal } from './employees/EmployeeImportModal'
+import { ImportSummaryModal, type ImportSummaryData } from './employees/ImportSummaryModal'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Employees() {
-  const { employees, deleteEmployee } = useHrStore()
+  const { employees, deleteEmployee, customerRules } = useHrStore()
   const { toast } = useToast()
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -48,11 +58,14 @@ export default function Employees() {
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [empToDelete, setEmpToDelete] = useState<Employee | null>(null)
 
+  const [summaryOpen, setSummaryOpen] = useState(false)
+  const [summaryData, setSummaryData] = useState<ImportSummaryData[]>([])
+
   const filtered = employees.filter(
     (e) =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.department.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.matricula.toLowerCase().includes(searchTerm.toLowerCase()),
+      e.department?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.matricula?.toLowerCase().includes(searchTerm.toLowerCase()),
   )
 
   const handleEdit = (emp: Employee) => {
@@ -78,186 +91,307 @@ export default function Employees() {
     }
   }
 
-  const handleExport = () => {
-    const headers = [
-      'Matricula',
-      'Nome',
-      'Admissão',
-      'Salário',
-      'Cód Dpto',
-      'Descrição Dpto',
-      'CPF',
-      'Escala',
-    ]
-    const rows = employees.map((emp) =>
+  const getPeriodoPonto = (deptCode?: string) => {
+    if (!deptCode) return 'Padrão (1 a 31)'
+    const rule = customerRules.find((r) => r['Nº DEPARTAMENTO'] === deptCode)
+    if (rule && rule.periodoPontoInicio && rule.periodoPontoFim) {
+      return `${rule.periodoPontoInicio} a ${rule.periodoPontoFim}`
+    }
+    return 'Padrão (1 a 31)'
+  }
+
+  const handleExportExcel = () => {
+    const headers = ['Matrícula', 'Nome', 'Nº Dpto', 'Nome Dpto', 'Admissão', 'Período Ponto']
+    const rows = filtered.map((emp) =>
       [
-        emp.matricula,
-        emp.name,
-        emp.hireDate ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR') : '',
-        emp.salary || '',
+        emp.matricula || '',
+        emp.name || '',
         emp.deptCode || '',
         emp.department || '',
-        emp.cpf || '',
-        emp.escala || '',
+        emp.hireDate ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR') : '',
+        getPeriodoPonto(emp.deptCode),
       ].join(';'),
     )
-    const csvContent = headers.join(';') + '\n' + rows.join('\n')
+    const csvContent = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n')
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.setAttribute('download', 'colaboradores_export.csv')
+    link.setAttribute('download', 'relatorio_efetivo_dp.csv')
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
-    toast({ title: 'Exportação Concluída', description: 'Lista atual de colaboradores exportada.' })
+    toast({ title: 'Exportação Concluída', description: 'Arquivo baixado para manipulação.' })
+  }
+
+  const handleExportPDF = () => {
+    window.print()
   }
 
   return (
-    <div className="space-y-6 animate-fade-in-up">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Colaboradores</h1>
-          <p className="text-muted-foreground">Gerencie o time e os dados da sua equipe.</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" className="gap-2" onClick={handleExport}>
-            <Download className="h-4 w-4" /> Exportar
-          </Button>
-          <EmployeeImportModal />
-          <Button
-            onClick={() => {
-              setFormMode('create')
-              setActionEmp(null)
-              setFormOpen(true)
-            }}
-          >
-            <PlusCircle className="mr-2 h-4 w-4" /> Adicionar
-          </Button>
-        </div>
-      </div>
+    <>
+      <style>{`
+        @media print {
+          body * { visibility: hidden; }
+          #print-container, #print-container * { visibility: visible; }
+          #print-container {
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 100%;
+          }
+          @page { margin: 1cm; size: A4 portrait; }
+        }
+      `}</style>
 
-      <Card className="shadow-sm">
-        <CardContent className="p-0">
-          <div className="p-4 border-b">
-            <div className="relative max-w-sm">
-              <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Buscar por nome, matrícula ou departamento..."
-                className="pl-9"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-              />
-            </div>
+      {/* Main App View (Hidden during print) */}
+      <div className="space-y-6 animate-fade-in-up print:hidden">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">Efetivo de Colaboradores</h1>
+            <p className="text-muted-foreground">
+              Gerencie o time e visualize os períodos de ponto.
+            </p>
           </div>
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/50">
-                <TableHead>Colaborador</TableHead>
-                <TableHead>Matrícula</TableHead>
-                <TableHead>Departamento</TableHead>
-                <TableHead>Cargo</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead className="w-[50px]"></TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filtered.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
-                    Nenhum colaborador encontrado.
-                  </TableCell>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              className="gap-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 hover:text-emerald-800 border-emerald-200"
+              onClick={handleExportExcel}
+            >
+              <FileDown className="h-4 w-4" /> Exportar Excel
+            </Button>
+            <Button
+              variant="outline"
+              className="gap-2 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 hover:text-indigo-800 border-indigo-200"
+              onClick={handleExportPDF}
+            >
+              <Printer className="h-4 w-4" /> Exportar PDF
+            </Button>
+            <EmployeeImportModal
+              onImportComplete={(data) => {
+                setSummaryData(data)
+                setSummaryOpen(true)
+              }}
+            />
+            <Button
+              onClick={() => {
+                setFormMode('create')
+                setActionEmp(null)
+                setFormOpen(true)
+              }}
+            >
+              <PlusCircle className="mr-2 h-4 w-4" /> Adicionar
+            </Button>
+          </div>
+        </div>
+
+        <Card className="shadow-sm">
+          <CardContent className="p-0">
+            <div className="p-4 border-b">
+              <div className="relative max-w-sm">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Buscar por nome, matrícula ou dpto..."
+                  className="pl-9"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                />
+              </div>
+            </div>
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-muted/50">
+                  <TableHead className="w-[120px]">Matrícula</TableHead>
+                  <TableHead>Nome</TableHead>
+                  <TableHead>Nº e Nome do Departamento</TableHead>
+                  <TableHead>Admissão</TableHead>
+                  <TableHead>Período de Ponto</TableHead>
+                  <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
-              ) : (
-                filtered.map((emp) => (
-                  <TableRow
-                    key={emp.id}
-                    className="cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => setSelectedEmp(emp)}
-                  >
-                    <TableCell className="flex items-center gap-3">
-                      <Avatar className="h-8 w-8">
-                        <AvatarImage
-                          src={`https://img.usecurling.com/ppl/thumbnail?gender=${emp.gender}&seed=${emp.avatarSeed}`}
-                        />
-                        <AvatarFallback>{emp.name.charAt(0)}</AvatarFallback>
-                      </Avatar>
-                      <span className="font-medium">{emp.name}</span>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{emp.matricula}</TableCell>
-                    <TableCell>{emp.department}</TableCell>
-                    <TableCell>{emp.role}</TableCell>
-                    <TableCell>
-                      <Badge
-                        variant={emp.status === 'Ativo' ? 'default' : 'destructive'}
-                        className={
-                          emp.status === 'Ativo' ? 'bg-emerald-500 hover:bg-emerald-600' : ''
-                        }
-                      >
-                        {emp.status}
-                      </Badge>
-                    </TableCell>
-                    <TableCell onClick={(e) => e.stopPropagation()}>
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuItem onClick={() => handleEdit(emp)}>
-                            <Edit className="mr-2 h-4 w-4" /> Editar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem onClick={() => handleDuplicate(emp)}>
-                            <Copy className="mr-2 h-4 w-4" /> Duplicar
-                          </DropdownMenuItem>
-                          <DropdownMenuItem
-                            onClick={() => handleDelete(emp)}
-                            className="text-destructive"
-                          >
-                            <Trash className="mr-2 h-4 w-4" /> Excluir
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
+              </TableHeader>
+              <TableBody>
+                {filtered.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                      Nenhum colaborador encontrado.
                     </TableCell>
                   </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                ) : (
+                  filtered.map((emp) => (
+                    <TableRow
+                      key={emp.id}
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => setSelectedEmp(emp)}
+                    >
+                      <TableCell className="font-medium text-muted-foreground">
+                        {emp.matricula}
+                      </TableCell>
+                      <TableCell className="flex items-center gap-3">
+                        <Avatar className="h-8 w-8">
+                          <AvatarImage
+                            src={`https://img.usecurling.com/ppl/thumbnail?gender=${emp.gender}&seed=${emp.avatarSeed}`}
+                          />
+                          <AvatarFallback>{emp.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="font-semibold">{emp.name}</span>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex flex-col">
+                          {emp.deptCode && (
+                            <span className="font-medium text-sm text-foreground">
+                              {emp.deptCode}
+                            </span>
+                          )}
+                          <span className="text-xs text-muted-foreground">{emp.department}</span>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        {emp.hireDate
+                          ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
+                          : '-'}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant="outline" className="bg-muted/30 font-normal">
+                          {getPeriodoPonto(emp.deptCode)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-primary hover:bg-primary/10"
+                            onClick={() => handleEdit(emp)}
+                            title="Editar"
+                          >
+                            <Edit className="h-4 w-4" />
+                          </Button>
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button variant="ghost" size="icon" className="h-8 w-8">
+                                <MoreHorizontal className="h-4 w-4" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end">
+                              <DropdownMenuItem onClick={() => handleDuplicate(emp)}>
+                                <Copy className="mr-2 h-4 w-4" /> Duplicar
+                              </DropdownMenuItem>
+                              <DropdownMenuItem
+                                onClick={() => handleDelete(emp)}
+                                className="text-destructive"
+                              >
+                                <Trash className="mr-2 h-4 w-4" /> Excluir
+                              </DropdownMenuItem>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
 
-      <EmployeeProfile
-        employee={selectedEmp}
-        open={!!selectedEmp}
-        onOpenChange={(o) => !o && setSelectedEmp(null)}
-      />
-      <EmployeeForm
-        open={formOpen}
-        onOpenChange={setFormOpen}
-        employee={actionEmp}
-        mode={formMode}
-      />
-      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir colaborador?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Tem certeza que deseja remover {empToDelete?.name}? Esta ação não poderá ser desfeita.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
-              onClick={confirmDelete}
-            >
-              Excluir
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <EmployeeProfile
+          employee={selectedEmp}
+          open={!!selectedEmp}
+          onOpenChange={(o) => !o && setSelectedEmp(null)}
+        />
+        <EmployeeForm
+          open={formOpen}
+          onOpenChange={setFormOpen}
+          employee={actionEmp}
+          mode={formMode}
+        />
+        <ImportSummaryModal open={summaryOpen} onOpenChange={setSummaryOpen} data={summaryData} />
+
+        <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir colaborador?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja remover {empToDelete?.name}? Esta ação não poderá ser
+                desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                className="bg-destructive hover:bg-destructive/90"
+                onClick={confirmDelete}
+              >
+                Excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+
+      {/* Hidden Print Container for High-Quality PDF Export */}
+      <div id="print-container" className="hidden text-black bg-white min-h-screen">
+        <div className="flex flex-col h-full w-full">
+          <div className="border-b-4 border-slate-900 pb-4 mb-6 flex justify-between items-end">
+            <div>
+              <h1 className="text-3xl font-extrabold text-slate-900 mb-1 tracking-tight">
+                Relatório de Efetivo
+              </h1>
+              <h2 className="text-lg text-slate-600 font-medium">Administração de Pessoal</h2>
+            </div>
+            <div className="text-right">
+              <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-1">
+                Data de Emissão
+              </p>
+              <p className="text-base font-semibold text-slate-800">
+                {new Date().toLocaleDateString('pt-BR')}
+              </p>
+            </div>
+          </div>
+
+          <table className="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr className="bg-slate-100 border-b-2 border-slate-300">
+                <th className="py-3 px-3 font-bold text-slate-800">Matrícula</th>
+                <th className="py-3 px-3 font-bold text-slate-800">Nome</th>
+                <th className="py-3 px-3 font-bold text-slate-800">Departamento</th>
+                <th className="py-3 px-3 font-bold text-slate-800">Admissão</th>
+                <th className="py-3 px-3 font-bold text-slate-800">Período de Ponto</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((emp, i) => (
+                <tr key={emp.id} className={i % 2 === 0 ? 'bg-white' : 'bg-slate-50'}>
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600 font-medium">
+                    {emp.matricula}
+                  </td>
+                  <td className="py-2 px-3 border-b border-slate-200 font-bold text-slate-800">
+                    {emp.name}
+                  </td>
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600">
+                    {emp.deptCode && <span className="font-semibold mr-1">{emp.deptCode}</span>}
+                    {emp.department}
+                  </td>
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600">
+                    {emp.hireDate
+                      ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
+                      : '-'}
+                  </td>
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600 font-medium">
+                    {getPeriodoPonto(emp.deptCode)}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <div className="mt-8 pt-4 border-t border-slate-200 text-center text-slate-500 text-xs font-medium">
+            Documento gerado automaticamente pelo Portal RH PME • {filtered.length} registros
+            listados.
+          </div>
+        </div>
+      </div>
+    </>
   )
 }

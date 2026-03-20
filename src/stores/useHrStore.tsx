@@ -30,6 +30,11 @@ interface HrState {
 
   toggleTestMode?: () => void
   setEmployees: (employees: Employee[]) => void
+  addEmployee: (employee: Omit<Employee, 'id'>) => void
+  addEmployees: (employees: Omit<Employee, 'id'>[]) => void
+  updateEmployee: (id: string, data: Partial<Employee>) => void
+  deleteEmployee: (id: string) => void
+
   setFrequencyRecords: (records: FrequencyRecord[]) => void
   addFrequencyRecords: (records: FrequencyRecord[]) => void
   updateFrequencyRecord: (id: string, data: Partial<FrequencyRecord>) => void
@@ -70,6 +75,32 @@ export const useHrStore = create<HrState>((set) => ({
   toggleTestMode: () => set((state) => ({ isTestMode: !state.isTestMode })),
 
   setEmployees: (employees) => set({ employees }),
+
+  addEmployee: (emp) =>
+    set((state) => ({
+      employees: [
+        { ...emp, id: Math.random().toString(36).substring(7) } as Employee,
+        ...state.employees,
+      ],
+    })),
+
+  addEmployees: (emps) =>
+    set((state) => ({
+      employees: [
+        ...emps.map((e) => ({ ...e, id: Math.random().toString(36).substring(7) }) as Employee),
+        ...state.employees,
+      ],
+    })),
+
+  updateEmployee: (id, data) =>
+    set((state) => ({
+      employees: state.employees.map((e) => (e.id === id ? { ...e, ...data } : e)),
+    })),
+
+  deleteEmployee: (id) =>
+    set((state) => ({
+      employees: state.employees.filter((e) => e.id !== id),
+    })),
 
   setFrequencyRecords: (records) => set({ frequencyRecords: records, frequencies: records }),
 
