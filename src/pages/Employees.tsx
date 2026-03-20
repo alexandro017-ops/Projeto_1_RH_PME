@@ -19,7 +19,6 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
-import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
@@ -48,7 +47,7 @@ import { ImportSummaryModal, type ImportSummaryData } from './employees/ImportSu
 import { useToast } from '@/hooks/use-toast'
 
 export default function Employees() {
-  const { employees, deleteEmployee, deleteEmployees, customerRules } = useHrStore()
+  const { employees, deleteEmployee, deleteEmployees } = useHrStore()
   const { toast } = useToast()
 
   const [searchTerm, setSearchTerm] = useState('')
@@ -69,7 +68,8 @@ export default function Employees() {
     (e) =>
       e.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       e.department?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      e.matricula?.toLowerCase().includes(searchTerm.toLowerCase()),
+      e.matricula?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      e.cpf?.includes(searchTerm),
   )
 
   const handleEdit = (emp: Employee) => {
@@ -119,25 +119,17 @@ export default function Employees() {
     setBulkDeleteOpen(false)
   }
 
-  const getPeriodoPonto = (deptCode?: string) => {
-    if (!deptCode) return 'Padrão (1 a 31)'
-    const rule = customerRules.find((r) => r['Nº DEPARTAMENTO'] === deptCode)
-    if (rule && rule.periodoPontoInicio && rule.periodoPontoFim) {
-      return `${rule.periodoPontoInicio} a ${rule.periodoPontoFim}`
-    }
-    return 'Padrão (1 a 31)'
-  }
-
   const handleExportExcel = () => {
-    const headers = ['Matrícula', 'Nome', 'Nº Dpto', 'Nome Dpto', 'Admissão', 'Período Ponto']
+    const headers = ['Matrícula', 'Nome', 'CPF', 'Nº Dpto', 'Nome Dpto', 'Admissão', 'Salário']
     const rows = filtered.map((emp) =>
       [
         emp.matricula || '',
         emp.name || '',
+        emp.cpf || '',
         emp.deptCode || '',
         emp.department || '',
         emp.hireDate ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR') : '',
-        getPeriodoPonto(emp.deptCode),
+        emp.salary || '0',
       ].join(';'),
     )
     const csvContent = '\uFEFF' + headers.join(';') + '\n' + rows.join('\n')
@@ -154,6 +146,10 @@ export default function Employees() {
 
   const handleExportPDF = () => {
     window.print()
+  }
+
+  const formatCurrency = (value: number) => {
+    return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value || 0)
   }
 
   return (
@@ -178,17 +174,17 @@ export default function Employees() {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Efetivo de Colaboradores</h1>
             <p className="text-muted-foreground">
-              Gerencie o time e visualize os períodos de ponto e informações cadastrais.
+              Gerencie o time e visualize informações cadastrais e financeiras.
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {selectedEmpIds.length > 0 && (
               <Button
                 variant="destructive"
-                className="gap-2 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors"
+                className="gap-2 bg-destructive/10 text-destructive hover:bg-destructive hover:text-destructive-foreground transition-colors animate-fade-in"
                 onClick={() => setBulkDeleteOpen(true)}
               >
-                <Trash className="h-4 w-4" /> Excluir ({selectedEmpIds.length})
+                <Trash className="h-4 w-4" /> Excluir Selecionados ({selectedEmpIds.length})
               </Button>
             )}
             <Button
@@ -229,7 +225,7 @@ export default function Employees() {
               <div className="relative max-w-sm">
                 <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Buscar por nome, matrícula ou dpto..."
+                  placeholder="Buscar por nome, matrícula, CPF ou dpto..."
                   className="pl-9"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -248,16 +244,17 @@ export default function Employees() {
                   </TableHead>
                   <TableHead className="w-[120px]">Matrícula</TableHead>
                   <TableHead>Nome</TableHead>
+                  <TableHead>CPF</TableHead>
                   <TableHead>Nº e Nome do Departamento</TableHead>
                   <TableHead>Admissão</TableHead>
-                  <TableHead>Período de Ponto</TableHead>
+                  <TableHead className="text-right">Salário</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filtered.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                    <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                       Nenhum colaborador encontrado.
                     </TableCell>
                   </TableRow>
@@ -291,6 +288,7 @@ export default function Employees() {
                         </Avatar>
                         <span className="font-semibold">{emp.name}</span>
                       </TableCell>
+                      <TableCell className="text-muted-foreground">{emp.cpf || '-'}</TableCell>
                       <TableCell>
                         <div className="flex flex-col">
                           {emp.deptCode && (
@@ -306,10 +304,8 @@ export default function Employees() {
                           ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
                           : '-'}
                       </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="bg-muted/30 font-normal">
-                          {getPeriodoPonto(emp.deptCode)}
-                        </Badge>
+                      <TableCell className="text-right font-medium">
+                        {formatCurrency(emp.salary || 0)}
                       </TableCell>
                       <TableCell className="text-right" onClick={(e) => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
@@ -390,7 +386,7 @@ export default function Employees() {
               <AlertDialogTitle>Excluir {selectedEmpIds.length} colaboradores?</AlertDialogTitle>
               <AlertDialogDescription>
                 Tem certeza que deseja remover os colaboradores selecionados? Esta ação não poderá
-                ser desfeita.
+                ser desfeita e os registros serão permanentemente apagados do sistema.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
@@ -399,7 +395,7 @@ export default function Employees() {
                 className="bg-destructive hover:bg-destructive/90"
                 onClick={confirmBulkDelete}
               >
-                Excluir
+                Excluir Selecionados
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -431,9 +427,10 @@ export default function Employees() {
               <tr className="bg-slate-100 border-b-2 border-slate-300">
                 <th className="py-3 px-3 font-bold text-slate-800">Matrícula</th>
                 <th className="py-3 px-3 font-bold text-slate-800">Nome</th>
+                <th className="py-3 px-3 font-bold text-slate-800">CPF</th>
                 <th className="py-3 px-3 font-bold text-slate-800">Departamento</th>
                 <th className="py-3 px-3 font-bold text-slate-800">Admissão</th>
-                <th className="py-3 px-3 font-bold text-slate-800">Período de Ponto</th>
+                <th className="py-3 px-3 font-bold text-slate-800 text-right">Salário</th>
               </tr>
             </thead>
             <tbody>
@@ -446,6 +443,9 @@ export default function Employees() {
                     {emp.name}
                   </td>
                   <td className="py-2 px-3 border-b border-slate-200 text-slate-600">
+                    {emp.cpf || '-'}
+                  </td>
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600">
                     {emp.deptCode && <span className="font-semibold mr-1">{emp.deptCode}</span>}
                     {emp.department}
                   </td>
@@ -454,8 +454,8 @@ export default function Employees() {
                       ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
                       : '-'}
                   </td>
-                  <td className="py-2 px-3 border-b border-slate-200 text-slate-600 font-medium">
-                    {getPeriodoPonto(emp.deptCode)}
+                  <td className="py-2 px-3 border-b border-slate-200 text-slate-800 font-medium text-right">
+                    {formatCurrency(emp.salary || 0)}
                   </td>
                 </tr>
               ))}
