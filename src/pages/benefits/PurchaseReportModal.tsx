@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Dialog,
@@ -27,6 +27,97 @@ import useHrStore from '@/stores/useHrStore'
 import { BenefitPurchaseRecord } from '@/lib/types'
 import { cn, parseCSVLine } from '@/lib/utils'
 
+type PreviewData = Omit<BenefitPurchaseRecord, 'id'> & { _edited?: boolean }
+
+const EditableCell = ({
+  value = '',
+  onChange,
+  type = 'text',
+  align = 'left',
+  className,
+}: {
+  value: string | number
+  onChange: (val: string | number) => void
+  type?: 'text' | 'number'
+  align?: 'left' | 'right'
+  className?: string
+}) => {
+  const [localValue, setLocalValue] = useState(value ?? '')
+  const [isFocused, setIsFocused] = useState(false)
+
+  useEffect(() => {
+    if (!isFocused) {
+      setLocalValue(value ?? '')
+    }
+  }, [value, isFocused])
+
+  const handleBlur = () => {
+    setIsFocused(false)
+    if (localValue !== value) {
+      if (type === 'number') {
+        let s = String(localValue)
+          .replace(/R\$|\s/g, '')
+          .trim()
+        const isNegative = s.startsWith('-')
+        if (isNegative) s = s.substring(1)
+
+        const lastC = s.lastIndexOf(',')
+        const lastD = s.lastIndexOf('.')
+        if (lastC > -1 && lastD > -1) {
+          s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+        } else if (lastC > -1) {
+          s = s.replace(',', '.')
+        }
+
+        let parsed = parseFloat(s)
+        if (isNaN(parsed)) parsed = 0
+        if (isNegative) parsed = -parsed
+
+        onChange(parsed)
+        setLocalValue(parsed)
+      } else {
+        onChange(localValue)
+      }
+    }
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') {
+      e.currentTarget.blur()
+    }
+  }
+
+  let displayValue: string | number = localValue
+  if (!isFocused && type === 'number' && typeof value === 'number') {
+    displayValue = `R$ ${value.toFixed(2)}`
+  }
+
+  return (
+    <Input
+      value={displayValue}
+      onChange={(e) => setLocalValue(e.target.value)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        'h-12 text-sm border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-4 rounded-none bg-transparent focus:relative focus:z-10',
+        align === 'right' && 'text-right',
+        !isFocused &&
+          type === 'number' &&
+          typeof value === 'number' &&
+          value < 0 &&
+          'text-destructive',
+        !isFocused &&
+          type === 'number' &&
+          typeof value === 'number' &&
+          value >= 0 &&
+          'text-primary',
+        className,
+      )}
+    />
+  )
+}
+
 export function PurchaseReportModal({
   open,
   onOpenChange,
@@ -50,7 +141,7 @@ export function PurchaseReportModal({
   const { toast } = useToast()
 
   const [parsedPreview, setParsedPreview] = useState<{
-    data: Omit<BenefitPurchaseRecord, 'id'>[]
+    data: PreviewData[]
     errors: string[]
   } | null>(null)
 
@@ -114,7 +205,7 @@ export function PurchaseReportModal({
         return
       }
 
-      const data: Omit<BenefitPurchaseRecord, 'id'>[] = []
+      const data: PreviewData[] = []
       const errors: string[] = []
       setProcessingStats({ total: validLines.length, processed: 0 })
 
@@ -214,15 +305,17 @@ export function PurchaseReportModal({
 
     setTimeout(() => {
       if (parsedPreview.data.length > 0) {
+        const cleanedData = parsedPreview.data.map(({ _edited, ...rest }) => rest)
+
         importBenefitPurchases(
-          parsedPreview.data,
+          cleanedData,
           {
             date: new Date().toLocaleString('pt-BR'),
             type: 'Importação de Compras em Massa',
             status: 'Sucesso',
-            totalRecords: parsedPreview.data.length,
+            totalRecords: cleanedData.length,
             fileName: 'compras_beneficios_importadas.csv',
-            records: parsedPreview.data.map((d) => ({
+            records: cleanedData.map((d) => ({
               employeeName: d.employeeName,
               matricula: d.matricula,
               benefitType: d.category,
@@ -290,6 +383,15 @@ export function PurchaseReportModal({
     }
   }
 
+  const handleCellChange = (index: number, field: keyof PreviewData, value: any) => {
+    setParsedPreview((prev) => {
+      if (!prev) return prev
+      const newData = [...prev.data]
+      newData[index] = { ...newData[index], [field]: value, _edited: true }
+      return { ...prev, data: newData }
+    })
+  }
+
   return (
     <Dialog
       open={open}
@@ -305,7 +407,7 @@ export function PurchaseReportModal({
         }
       }}
     >
-      <DialogContent className="max-w-4xl max-h-[90vh] flex flex-col p-0">
+      <DialogContent className="max-w-6xl max-h-[90vh] flex flex-col p-0">
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Compras de Benefícios</DialogTitle>
           <DialogDescription>
@@ -464,7 +566,7 @@ export function PurchaseReportModal({
                   </ul>
                 </div>
               )}
-              <div className="border rounded-md max-h-[300px] overflow-y-auto relative">
+              <div className="border rounded-md max-h-[400px] overflow-y-auto relative bg-background shadow-sm">
                 <Table>
                   <TableHeader className="bg-muted/50 sticky top-0 z-10 shadow-sm">
                     <TableRow>
@@ -478,21 +580,54 @@ export function PurchaseReportModal({
                   </TableHeader>
                   <TableBody>
                     {parsedPreview.data.slice(0, 100).map((p, i) => (
-                      <TableRow key={i}>
-                        <TableCell className="font-medium">{p.matricula}</TableCell>
-                        <TableCell>{p.employeeName}</TableCell>
-                        <TableCell>{p.category}</TableCell>
-                        <TableCell>{p.purchaseDate}</TableCell>
-                        <TableCell className="text-muted-foreground text-xs">
-                          {p.competence}
+                      <TableRow
+                        key={i}
+                        className={
+                          p._edited
+                            ? 'bg-amber-50/50 hover:bg-amber-50/80 dark:bg-amber-950/30'
+                            : ''
+                        }
+                      >
+                        <TableCell className="p-0 border-r border-border/50">
+                          <EditableCell
+                            value={p.matricula}
+                            onChange={(v) => handleCellChange(i, 'matricula', v)}
+                            className="font-medium"
+                          />
                         </TableCell>
-                        <TableCell
-                          className={cn(
-                            'text-right font-semibold',
-                            p.purchaseValue < 0 ? 'text-destructive' : 'text-primary',
-                          )}
-                        >
-                          R$ {p.purchaseValue.toFixed(2)}
+                        <TableCell className="p-0 border-r border-border/50">
+                          <EditableCell
+                            value={p.employeeName || ''}
+                            onChange={(v) => handleCellChange(i, 'employeeName', v)}
+                          />
+                        </TableCell>
+                        <TableCell className="p-0 border-r border-border/50">
+                          <EditableCell
+                            value={p.category}
+                            onChange={(v) => handleCellChange(i, 'category', v)}
+                          />
+                        </TableCell>
+                        <TableCell className="p-0 border-r border-border/50">
+                          <EditableCell
+                            value={p.purchaseDate}
+                            onChange={(v) => handleCellChange(i, 'purchaseDate', v)}
+                          />
+                        </TableCell>
+                        <TableCell className="p-0 border-r border-border/50">
+                          <EditableCell
+                            value={p.competence || ''}
+                            onChange={(v) => handleCellChange(i, 'competence', v)}
+                            className="text-muted-foreground"
+                          />
+                        </TableCell>
+                        <TableCell className="p-0">
+                          <EditableCell
+                            value={p.purchaseValue}
+                            onChange={(v) => handleCellChange(i, 'purchaseValue', v)}
+                            type="number"
+                            align="right"
+                            className="font-semibold"
+                          />
                         </TableCell>
                       </TableRow>
                     ))}
