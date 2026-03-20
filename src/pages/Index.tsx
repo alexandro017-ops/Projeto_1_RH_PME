@@ -12,10 +12,17 @@ import { Calendar } from '@/components/ui/calendar'
 import useHrStore from '@/stores/useHrStore'
 
 export default function Index() {
-  const { employees, frequencies, benefits, activities } = useHrStore()
+  const store = useHrStore() as any
 
-  const activeEmployees = employees.filter((e) => e.status === 'Ativo').length
-  const pendingAbsences = frequencies.filter((a) => a.status === 'Pendente').length
+  const employees = store.employees
+  const frequencies = store.frequencies ?? store.frequencyRecords
+  const benefits = store.benefits
+  const activities = store.activities
+
+  const activeEmployees = (employees || []).filter((e: any) => e?.status === 'Ativo').length
+  const pendingAbsences = (frequencies || []).filter(
+    (a: any) => a?.status === 'Pendente' || a?.status === 'pending',
+  ).length
 
   const stats = [
     {
@@ -34,7 +41,7 @@ export default function Index() {
     },
     {
       title: 'Benefícios Ativos',
-      value: benefits.length,
+      value: (benefits || []).length,
       icon: HeartPulse,
       desc: 'Gerenciados',
       color: 'text-emerald-500',
@@ -84,26 +91,34 @@ export default function Index() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {activities.map((activity) => (
-                <div key={activity.id} className="flex items-start gap-4">
-                  <div className="rounded-full bg-primary/10 p-2 shrink-0">
-                    {activity.icon === 'user' && <UserPlus className="h-4 w-4 text-primary" />}
-                    {activity.icon === 'file' && <FileText className="h-4 w-4 text-primary" />}
-                    {activity.icon === 'calendar' && (
-                      <CalendarOff className="h-4 w-4 text-primary" />
-                    )}
-                    {activity.icon === 'heart' && <HeartPulse className="h-4 w-4 text-primary" />}
-                    {activity.icon === 'alert' && (
-                      <AlertCircle className="h-4 w-4 text-destructive" />
-                    )}
+              {(activities || []).length > 0 ? (
+                (activities || []).map((activity: any) => (
+                  <div key={activity.id} className="flex items-start gap-4">
+                    <div className="rounded-full bg-primary/10 p-2 shrink-0">
+                      {activity.icon === 'user' && <UserPlus className="h-4 w-4 text-primary" />}
+                      {activity.icon === 'file' && <FileText className="h-4 w-4 text-primary" />}
+                      {activity.icon === 'calendar' && (
+                        <CalendarOff className="h-4 w-4 text-primary" />
+                      )}
+                      {activity.icon === 'heart' && <HeartPulse className="h-4 w-4 text-primary" />}
+                      {activity.icon === 'alert' && (
+                        <AlertCircle className="h-4 w-4 text-destructive" />
+                      )}
+                    </div>
+                    <div className="flex-1 space-y-1">
+                      <p className="text-sm font-medium leading-none">{activity.title}</p>
+                      <p className="text-sm text-muted-foreground">{activity.description}</p>
+                    </div>
+                    <div className="text-xs text-muted-foreground shrink-0">
+                      {activity.timestamp}
+                    </div>
                   </div>
-                  <div className="flex-1 space-y-1">
-                    <p className="text-sm font-medium leading-none">{activity.title}</p>
-                    <p className="text-sm text-muted-foreground">{activity.description}</p>
-                  </div>
-                  <div className="text-xs text-muted-foreground shrink-0">{activity.timestamp}</div>
+                ))
+              ) : (
+                <div className="text-sm text-muted-foreground text-center py-4">
+                  Nenhuma atividade recente.
                 </div>
-              ))}
+              )}
             </div>
           </CardContent>
         </Card>
