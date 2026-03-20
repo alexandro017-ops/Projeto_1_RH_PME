@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
 import { useHrStore } from '@/stores/useHrStore'
-import { FrequencyRecord, DailyPunch } from '@/lib/types'
+import { FrequencyRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import sampleSheetImage from '@/assets/image-cf265.png'
 
@@ -21,14 +21,6 @@ interface FrequencyImportModalProps {
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }
-
-const DEPARTMENTS = [
-  { num: '01', name: 'Administrativo' },
-  { num: '02', name: 'Operacional' },
-  { num: '03', name: 'Comercial' },
-  { num: '04', name: 'Diretoria' },
-  { num: '05', name: 'Recursos Humanos' },
-]
 
 export function FrequencyImportModal({ children, open, onOpenChange }: FrequencyImportModalProps) {
   const [isOpen, setIsOpen] = useState(false)
@@ -72,46 +64,49 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const generateMockParsedData = (): FrequencyRecord[] => {
     const records: FrequencyRecord[] = []
-    const totalEmployees = 45 // Simulating a full spreadsheet import
+    const totalDays = 15
 
-    for (let i = 1; i <= totalEmployees; i++) {
-      const dept = DEPARTMENTS[i % DEPARTMENTS.length]
-      const daysData: DailyPunch[] = []
-
-      // Generate 30 days of data
-      for (let d = 1; d <= 30; d++) {
-        const isWeekend = d % 7 === 0 || d % 7 === 6
-        // Simulating the "06" hour load or "1" for presence from the spreadsheet
-        const rawValue = isWeekend
-          ? ''
-          : Math.random() > 0.3
-            ? '06'
-            : Math.random() > 0.5
-              ? '1'
-              : ''
-        const hasPunches = rawValue !== ''
-
-        daysData.push({
-          date: `2023-10-${d.toString().padStart(2, '0')}`,
-          status: hasPunches ? 'present' : isWeekend ? 'weekend' : 'absent',
-          punches: hasPunches ? ['08:00', '12:00', '13:00', '17:00'] : [],
-          rawValue,
-        })
-      }
+    for (let d = 2; d <= totalDays; d++) {
+      const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
+      const isWeekend = d === 7 || d === 8 || d === 14 || d === 15
 
       records.push({
-        id: `freq-${Date.now()}-${i}`,
-        employeeId: `EMP${i.toString().padStart(3, '0')}`,
-        employeeName: `Colaborador ${i} Silva`,
-        departmentNumber: dept.num,
-        departmentName: dept.name,
-        month: 'Outubro/2023',
-        daysWorked: 0, // Will be calculated by strict logic later
-        absences: 0,
-        overtime: '50%', // Default as per AC
-        nightShift: '20%', // Default as per AC
-        daysData,
-        status: 'pending',
+        id: `freq-${Date.now()}-${d}`,
+        matricula: '507061',
+        nome: 'CAROLINE MARTINS FREIRE LEITE',
+        cpf: '23004138840',
+        cargo: 'ASSISTENTE DE BACKOFFICE',
+        centroDeCusto: '',
+        codigoInterno: '',
+        codigoCentroCusto: '',
+        dataAdmissao: '24/02/2025',
+        dataDemissao: '',
+        dataNascimento: '06/05/1998',
+        departamento: '14401001',
+        filial: '03.744.126/0001-69',
+        localizacao: 'Unicef - São Paulo/SP',
+        pis: '020416248785',
+        regimeTrabalho: 'terceirizado',
+        atraso: d === 13 ? '04:59' : d === 17 ? '24:00' : '',
+        afastamentos: '',
+        afastamentosDias: '',
+        batidas: isWeekend ? '' : '09:00 | 12:30 | 13:30 | 16:00',
+        dia: dateStr,
+        entrada1: isWeekend ? '' : '09:00',
+        entrada2: isWeekend ? '' : '13:30',
+        entrada3: '',
+        entrada4: '',
+        escala: '5X2 - 09:00 AS 16:00 (H.E 50%)',
+        expediente: isWeekend ? '' : '06:00',
+        horasExtras: '',
+        horasPrevistas: '06:00',
+        horasTrabalhadas: isWeekend ? '' : d === 13 ? '01:00' : '06:00',
+        horasTrabalhadasDias: isWeekend ? '' : '1',
+        motivos: d === 13 ? 'Abono' : '',
+        saida1: isWeekend ? '' : '12:30',
+        saida2: isWeekend ? '' : '16:00',
+        saida3: '',
+        saida4: '',
       })
     }
     return records
@@ -119,6 +114,18 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const processFile = () => {
     if (!file) return
+
+    const fileExt = file.name.split('.').pop()?.toLowerCase()
+    if (fileExt !== 'xlsx' && fileExt !== 'xls' && fileExt !== 'csv') {
+      setStatus('error')
+      toast({
+        title: 'Erro de Formato',
+        description: 'Por favor, importe um arquivo Excel (.xlsx, .xls) ou CSV.',
+        variant: 'destructive',
+      })
+      setTimeout(() => resetState(), 2000)
+      return
+    }
 
     setStatus('uploading')
     setProgress(0)
@@ -135,13 +142,12 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                 clearInterval(processInterval)
                 setStatus('success')
 
-                // Perform Hard-Reset with new data
                 const newData = generateMockParsedData()
                 setFrequencyRecords(newData)
 
                 toast({
                   title: 'Importação Concluída',
-                  description: `${newData.length} registros processados com sucesso.`,
+                  description: `${newData.length} registros mapeados e processados com sucesso.`,
                 })
 
                 setTimeout(() => {
@@ -183,10 +189,9 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
       )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Importar Frequência</DialogTitle>
+          <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Faça upload da planilha de ponto. O sistema irá extrair automaticamente departamentos,
-            funcionários e aplicar as regras padrão de folha (HE 50%, Adic. Noturno 20%).
+            Faça upload da planilha de ponto. O sistema irá extrair todas as colunas de frequência.
           </DialogDescription>
         </DialogHeader>
 
@@ -196,10 +201,10 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               <ImageIcon className="h-4 w-4 text-primary" />
             </div>
             <div className="space-y-1">
-              <p className="text-xs font-medium">Formato Suportado</p>
+              <p className="text-xs font-medium">Mapeamento Automático</p>
               <p className="text-[11px] text-muted-foreground">
-                O sistema reconhecerá automaticamente a estrutura padrão com "nº do departamento" e
-                validará presenças baseadas em marcações reais.
+                O sistema reconhecerá automaticamente a estrutura com Matrícula, Dia, Batidas,
+                Escala, Horas Previstas, etc.
               </p>
               <div className="mt-2 relative rounded overflow-hidden border border-border">
                 <img
@@ -259,7 +264,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                     <span>
                       {status === 'uploading'
                         ? 'Fazendo upload...'
-                        : 'Processando dados e departamentos...'}
+                        : 'Mapeando e processando colunas...'}
                     </span>
                     <span>{progress}%</span>
                   </div>
@@ -281,7 +286,11 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           <Button
             onClick={processFile}
             disabled={
-              !file || status === 'uploading' || status === 'processing' || status === 'success'
+              !file ||
+              status === 'uploading' ||
+              status === 'processing' ||
+              status === 'success' ||
+              status === 'error'
             }
           >
             Importar Dados

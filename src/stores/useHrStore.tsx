@@ -33,6 +33,8 @@ interface HrState {
   setFrequencyRecords: (records: FrequencyRecord[]) => void
   addFrequencyRecords: (records: FrequencyRecord[]) => void
   updateFrequencyRecord: (id: string, data: Partial<FrequencyRecord>) => void
+  deleteFrequencyRecords: (ids: string[]) => void
+  updateFrequencyRecords: (ids: string[], data: Partial<FrequencyRecord>) => void
   calculateAllDays: () => void
 
   addProcessingLog: (log: Omit<ProcessingLog, 'id'>) => void
@@ -83,27 +85,43 @@ export const useHrStore = create<HrState>((set) => ({
       return { frequencyRecords: updated, frequencies: updated }
     }),
 
+  deleteFrequencyRecords: (ids) =>
+    set((state) => {
+      const remaining = state.frequencyRecords.filter((r) => !ids.includes(r.id))
+      return { frequencyRecords: remaining, frequencies: remaining }
+    }),
+
+  updateFrequencyRecords: (ids, data) =>
+    set((state) => {
+      const updated = state.frequencyRecords.map((r) =>
+        ids.includes(r.id) ? { ...r, ...data } : r,
+      )
+      return { frequencyRecords: updated, frequencies: updated }
+    }),
+
   calculateAllDays: () =>
     set((state) => {
       const updatedRecords = state.frequencyRecords.map((record) => {
         let validDaysCount = 0
         let absencesCount = 0
 
-        record.daysData.forEach((day) => {
-          const hasPunches = day.punches && day.punches.length > 0
-          const validValue = day.rawValue === '1' || day.rawValue === '06'
+        if (record.daysData) {
+          record.daysData.forEach((day) => {
+            const hasPunches = day.punches && day.punches.length > 0
+            const validValue = day.rawValue === '1' || day.rawValue === '06'
 
-          if (validValue && hasPunches) {
-            validDaysCount++
-          } else if (day.status !== 'weekend' && day.status !== 'holiday') {
-            absencesCount++
-          }
-        })
+            if (validValue && hasPunches) {
+              validDaysCount++
+            } else if (day.status !== 'weekend' && day.status !== 'holiday') {
+              absencesCount++
+            }
+          })
+        }
 
         return {
           ...record,
-          daysWorked: validDaysCount,
-          absences: absencesCount,
+          daysWorked: validDaysCount || record.daysWorked,
+          absences: absencesCount || record.absences,
           status: 'calculated' as const,
         }
       })

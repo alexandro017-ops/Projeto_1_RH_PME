@@ -19,17 +19,54 @@ export type DailyPunch = {
 
 export type FrequencyRecord = {
   id: string
-  employeeId: string
-  employeeName: string
-  departmentNumber: string
-  departmentName: string
-  month: string
-  daysWorked: number
-  absences: number
-  overtime: string
-  nightShift: string
-  daysData: DailyPunch[]
-  status: 'pending' | 'calculated' | 'approved' | string
+  matricula?: string
+  nome?: string
+  cpf?: string
+  cargo?: string
+  centroDeCusto?: string
+  codigoInterno?: string
+  codigoCentroCusto?: string
+  dataAdmissao?: string
+  dataDemissao?: string
+  dataNascimento?: string
+  departamento?: string
+  filial?: string
+  localizacao?: string
+  pis?: string
+  regimeTrabalho?: string
+  atraso?: string
+  afastamentos?: string
+  afastamentosDias?: string
+  batidas?: string
+  dia?: string
+  entrada1?: string
+  entrada2?: string
+  entrada3?: string
+  entrada4?: string
+  escala?: string
+  expediente?: string
+  horasExtras?: string
+  horasPrevistas?: string
+  horasTrabalhadas?: string
+  horasTrabalhadasDias?: string
+  motivos?: string
+  saida1?: string
+  saida2?: string
+  saida3?: string
+  saida4?: string
+
+  // Legacy fields to maintain backwards compatibility
+  employeeId?: string
+  employeeName?: string
+  departmentNumber?: string
+  departmentName?: string
+  month?: string
+  daysWorked?: number
+  absences?: number
+  overtime?: string
+  nightShift?: string
+  daysData?: DailyPunch[]
+  status?: 'pending' | 'calculated' | 'approved' | string
   reason?: string
 }
 
