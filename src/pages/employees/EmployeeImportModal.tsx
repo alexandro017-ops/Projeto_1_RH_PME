@@ -67,10 +67,17 @@ export function EmployeeImportModal({
 
       const idxMat = getIdx(['matrícula', 'matricula', 'mat'])
       const idxName = getIdx(['nome', 'colaborador'])
+      const idxAdmissao = getIdx(['admissão', 'admissao', 'data admiss'])
+      const idxSalario = getIdx(['salário', 'salario', 'valor', 'remuneração'])
       const idxDeptCode = getIdx(['cód dpto', 'cod dpto', 'departamento cod', 'codigo'])
-      const idxDept = getIdx(['departamento', 'descrição dpto', 'setor'])
-      const idxAdmissao = getIdx(['admissão', 'admissao', 'data admiss', 'admissao data'])
-      const idxHoras = getIdx(['horas', 'horas trabalhadas', 'dias', 'trabalhadas'])
+      const idxDeptDesc = getIdx(['descrição dpto', 'departamento', 'descrição', 'setor'])
+      const idxCpf = getIdx(['cpf'])
+      const idxHoras = getIdx([
+        'horas trabalhadas (dias)',
+        'horas trabalhadas',
+        'dias',
+        'trabalhadas',
+      ])
 
       const newEmployees: any[] = []
       const summary: any[] = []
@@ -83,12 +90,14 @@ export function EmployeeImportModal({
           idxMat >= 0 && row[idxMat] ? row[idxMat] : `M${Math.floor(Math.random() * 90000) + 10000}`
         const name = idxName >= 0 && row[idxName] ? row[idxName] : 'Sem Nome'
         const deptCode = idxDeptCode >= 0 ? row[idxDeptCode] : ''
-        const department = idxDept >= 0 && row[idxDept] ? row[idxDept] : 'Geral'
+        const department = idxDeptDesc >= 0 && row[idxDeptDesc] ? row[idxDeptDesc] : 'Geral'
         let hireDate = idxAdmissao >= 0 ? row[idxAdmissao] : ''
-        const horas =
-          idxHoras >= 0 && row[idxHoras]
-            ? row[idxHoras]
-            : (Math.floor(Math.random() * 10) + 20).toString()
+        const cpf = idxCpf >= 0 ? row[idxCpf] : ''
+        const salaryStr = idxSalario >= 0 && row[idxSalario] ? row[idxSalario] : '0'
+        const salary = parseFloat(salaryStr.replace(/\./g, '').replace(',', '.')) || 0
+
+        // Use the explicit value from the spreadsheet directly
+        const horas = idxHoras >= 0 && row[idxHoras] ? row[idxHoras].trim() : ''
 
         if (hireDate.includes('/')) {
           const p = hireDate.split('/')
@@ -98,6 +107,8 @@ export function EmployeeImportModal({
         newEmployees.push({
           name,
           matricula,
+          cpf,
+          salary,
           deptCode,
           department,
           hireDate,
@@ -107,7 +118,7 @@ export function EmployeeImportModal({
           avatarSeed: Math.floor(Math.random() * 100).toString(),
         })
 
-        summary.push({ matricula, name, horas })
+        summary.push({ matricula, name, horas: horas || '0' })
       }
 
       setProgress(60)
