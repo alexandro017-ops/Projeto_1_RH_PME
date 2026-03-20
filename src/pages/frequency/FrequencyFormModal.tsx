@@ -52,6 +52,40 @@ const DailyRow = ({
   const dObj = new Date(Number(dParts[0]), Number(dParts[1]) - 1, Number(dParts[2]))
   const isWeekend = dObj.getDay() === 0 || dObj.getDay() === 6
 
+  const handleMotivoBlur = () => {
+    let newTrab = local.horasTrabalhadas
+    let newBat = local.batidas
+    let changed = false
+
+    const lower = local.motivos.toLowerCase()
+    const isAbsence =
+      lower.includes('falta') ||
+      lower.includes('atestado') ||
+      lower.includes('médico') ||
+      lower.includes('abono')
+    const w = parseFloat(local.horasTrabalhadas.replace(',', '.') || '0')
+
+    if (isAbsence && w > 0) {
+      newTrab = '0'
+      newBat = ''
+      changed = true
+    } else if (!isAbsence && !isWeekend && w === 0 && local.motivos.trim() === '') {
+      newTrab = '1'
+      newBat = '09:00 | 18:00'
+      changed = true
+    }
+
+    if (local.motivos !== dr.motivos) {
+      onChange(dr.id, 'motivos', local.motivos)
+    }
+
+    if (changed) {
+      if (newTrab !== dr.horasTrabalhadas) onChange(dr.id, 'horasTrabalhadas', newTrab)
+      if (newBat !== dr.batidas) onChange(dr.id, 'batidas', newBat)
+      setLocal((prev) => ({ ...prev, horasTrabalhadas: newTrab, batidas: newBat }))
+    }
+  }
+
   return (
     <TableRow className={isWeekend ? 'bg-muted/30' : 'hover:bg-muted/10 transition-colors'}>
       <TableCell className="py-1.5 font-medium text-xs whitespace-nowrap border-r border-border/50">
@@ -99,7 +133,7 @@ const DailyRow = ({
           className="h-8 text-xs rounded-none border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2"
           value={local.motivos}
           onChange={(e) => setLocal({ ...local, motivos: e.target.value })}
-          onBlur={() => handleBlur('motivos')}
+          onBlur={handleMotivoBlur}
           placeholder="Ex: Atestado, Faltas..."
         />
       </TableCell>
@@ -199,7 +233,6 @@ export function FrequencyFormModal({
         if (initialData.dailyRecords?.length) {
           setDailyRecords(initialData.dailyRecords)
         } else {
-          // Reconstruct legacy
           const sParts = initialData.startDate.split('-')
           const eParts = initialData.endDate.split('-')
           const s = new Date(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]))
@@ -262,7 +295,7 @@ export function FrequencyFormModal({
     dailyRecords.forEach((dr) => {
       const w = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
       if (w > 0) worked += w
-      const m = dr.motivos.toLowerCase()
+      const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absences++
       if (m.includes('atestado') || m.includes('médico')) medical++
       if (m.includes('abono')) abonos++
@@ -287,7 +320,7 @@ export function FrequencyFormModal({
     dailyRecords.forEach((dr) => {
       const t = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
       if (t > 0) workedDates.push(dr.date)
-      const m = dr.motivos.toLowerCase()
+      const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absenceDates.push(dr.date)
       if (m.includes('atestado') || m.includes('médico')) medicalCertificateDates.push(dr.date)
       if (m.includes('abono')) abonoDates.push(dr.date)
@@ -369,7 +402,7 @@ export function FrequencyFormModal({
 
           <div className="flex-1 min-h-0 border rounded-md overflow-hidden bg-background shadow-sm flex flex-col relative">
             <div className="overflow-auto flex-1">
-              <Table className="relative">
+              <Table className="relative min-w-full">
                 <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10 shadow-sm">
                   <TableRow>
                     <TableHead className="w-24">Data</TableHead>

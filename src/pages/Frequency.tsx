@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2, Download } from 'lucide-react'
+import {
+  CalendarOff,
+  PlusCircle,
+  UploadCloud,
+  Search,
+  Edit2,
+  Trash2,
+  Download,
+  AlertCircle,
+} from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -26,6 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -85,9 +95,20 @@ export default function Frequency() {
     setSelectedIds([])
   }
 
-  const getExportRows = () => {
+  const isDivergent = (freq: FrequencyRecord) => {
+    if (!freq.dailyRecords) return false
+    return freq.dailyRecords.some((dr) => {
+      const w = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
+      const m = (dr.motivos || '').toLowerCase()
+      const isAbsence =
+        m.includes('falta') || m.includes('atestado') || m.includes('médico') || m.includes('abono')
+      return isAbsence && w > 0
+    })
+  }
+
+  const getExportRows = (list: FrequencyRecord[]) => {
     const rows: Record<string, any>[] = []
-    filtered.forEach((f) => {
+    list.forEach((f) => {
       const emp = getEmployee(f.employeeId)
       const records = f.dailyRecords || []
 
@@ -147,9 +168,14 @@ export default function Frequency() {
     return rows
   }
 
-  const handleExport = (format: 'csv' | 'excel' | 'pdf') => {
-    const rows = getExportRows()
-    if (!rows.length) {
+  const handleExport = (format: 'csv' | 'excel' | 'pdf', idsToExport?: string[]) => {
+    const list = idsToExport
+      ? filtered.filter((f) => idsToExport.includes(f.id))
+      : selectedIds.length > 0
+        ? filtered.filter((f) => selectedIds.includes(f.id))
+        : filtered
+
+    if (!list.length) {
       return toast({
         title: 'Aviso',
         description: 'Nenhum dado encontrado para exportar.',
@@ -157,6 +183,173 @@ export default function Frequency() {
       })
     }
 
+    if (format === 'pdf') {
+      const printWindow = window.open('', '_blank')
+      if (!printWindow) return
+
+      const html = `
+        <!DOCTYPE html>
+        <html>
+          <head>
+            <title>Espelho de Ponto Individual</title>
+            <style>
+              @page { size: A4 portrait; margin: 15mm; }
+              body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 11px; color: #1e293b; margin: 0; padding: 20px; background: white; }
+              .btn-print { position: fixed; top: 20px; right: 20px; padding: 8px 16px; background-color: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+              .btn-print:hover { background-color: #1d4ed8; }
+              .page-break { page-break-after: always; padding-bottom: 20px; margin-bottom: 20px; }
+              .page-break:last-child { page-break-after: auto; }
+              .header-container { border-bottom: 2px solid #e2e8f0; padding-bottom: 12px; margin-bottom: 16px; }
+              .brand { font-size: 14px; font-weight: 800; color: #2563eb; letter-spacing: -0.5px; margin-bottom: 4px; }
+              h1 { font-size: 20px; margin: 0 0 4px 0; color: #0f172a; font-weight: 700; }
+              .subtitle { font-size: 11px; color: #64748b; }
+              .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; background: #f8fafc; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+              .info-item { font-size: 11px; }
+              .info-label { font-weight: 600; color: #475569; display: inline-block; width: 90px; }
+              .info-value { font-weight: 500; color: #0f172a; }
+              table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+              th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
+              th { background-color: #f1f5f9; font-weight: 600; font-size: 9px; color: #334155; text-transform: uppercase; }
+              tbody tr:nth-child(even) td { background-color: #f8fafc; }
+              .text-center { text-align: center; }
+              .badge-sim { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; padding: 2px 6px; border-radius: 4px; font-size: 9px; font-weight: 700; display: inline-block; }
+              .summary { display: flex; gap: 12px; margin-top: 20px; }
+              .summary-box { background: #f1f5f9; padding: 12px; border-radius: 6px; border: 1px solid #e2e8f0; flex: 1; text-align: center; }
+              .summary-title { font-size: 9px; color: #64748b; text-transform: uppercase; font-weight: 700; margin-bottom: 4px; }
+              .summary-value { font-size: 18px; font-weight: 800; color: #0f172a; }
+              .val-red { color: #dc2626; }
+              .val-green { color: #16a34a; }
+              .val-orange { color: #d97706; }
+              .val-blue { color: #2563eb; }
+              .signature-section { margin-top: 60px; display: flex; justify-content: space-around; padding-bottom: 20px; }
+              .signature-box { text-align: center; width: 220px; }
+              .signature-line { border-top: 1px solid #94a3b8; margin-bottom: 8px; }
+              .signature-text { font-size: 10px; color: #64748b; }
+              @media print { 
+                .no-print { display: none !important; } 
+                body { padding: 0; }
+                .page-break { page-break-after: always; padding: 0; margin: 0; }
+                .info-grid { border: 1px solid #000; background: transparent; }
+                .summary-box { border: 1px solid #000; background: transparent; }
+              }
+            </style>
+          </head>
+          <body>
+            <button class="btn-print no-print" onclick="window.print()">Imprimir PDF</button>
+            ${list
+              .map((f) => {
+                const emp = getEmployee(f.employeeId)
+                const drs = f.dailyRecords || []
+                let w = 0,
+                  a = 0,
+                  m = 0,
+                  ab = 0
+                drs.forEach((dr) => {
+                  const wt = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
+                  if (wt > 0) w += wt
+                  const mot = (dr.motivos || '').toLowerCase()
+                  if (mot.includes('falta')) a++
+                  if (mot.includes('atestado') || mot.includes('médico')) m++
+                  if (mot.includes('abono')) ab++
+                })
+
+                return `
+              <div class="page-break">
+                <div class="header-container">
+                  <div class="brand">PORTAL RH PME</div>
+                  <h1>Espelho de Ponto Individual</h1>
+                  <div class="subtitle">Fechamento Mensal de Frequência - Gerado em ${new Date().toLocaleString('pt-BR')}</div>
+                </div>
+                
+                <div class="info-grid">
+                  <div class="info-item"><span class="info-label">Colaborador:</span> <span class="info-value">${emp?.name || '-'}</span></div>
+                  <div class="info-item"><span class="info-label">Matrícula:</span> <span class="info-value">${f.matricula || emp?.matricula || '-'}</span></div>
+                  <div class="info-item"><span class="info-label">Departamento:</span> <span class="info-value">${f.departmentCode || emp?.deptCode || '-'} - ${f.departmentName || emp?.department || '-'}</span></div>
+                  <div class="info-item"><span class="info-label">Período:</span> <span class="info-value">${new Date(f.startDate).toLocaleDateString('pt-BR')} a ${new Date(f.endDate).toLocaleDateString('pt-BR')}</span></div>
+                  <div class="info-item"><span class="info-label">CPF:</span> <span class="info-value">${emp?.cpf || '-'}</span></div>
+                  <div class="info-item"><span class="info-label">Admissão:</span> <span class="info-value">${emp?.hireDate ? new Date(emp.hireDate).toLocaleDateString('pt-BR') : '-'}</span></div>
+                </div>
+
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width: 70px">Data</th>
+                      <th style="width: 50px">Dia</th>
+                      <th>Batidas</th>
+                      <th class="text-center" style="width: 80px">Horas Extras</th>
+                      <th class="text-center" style="width: 100px">Dias Trabalhados</th>
+                      <th>Motivo / Ocorrência</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    ${
+                      drs.length === 0
+                        ? `<tr><td colspan="6" class="text-center">Sem registros diários detalhados.</td></tr>`
+                        : drs
+                            .map((dr) => {
+                              const dp = dr.date.split('-')
+                              const dObj = new Date(Number(dp[0]), Number(dp[1]) - 1, Number(dp[2]))
+                              const isWknd = dObj.getDay() === 0 || dObj.getDay() === 6
+                              const hasMotiv = dr.motivos && dr.motivos.trim().length > 0
+                              const tr = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
+                              return `
+                        <tr style="${isWknd ? 'background-color: #f8fafc;' : ''}">
+                          <td>${dObj.toLocaleDateString('pt-BR')}</td>
+                          <td>${dObj.toLocaleDateString('pt-BR', { weekday: 'short' })}</td>
+                          <td>${dr.batidas || '-'}</td>
+                          <td class="text-center">${dr.horasExtras || '-'}</td>
+                          <td class="text-center ${tr > 0 ? 'val-green' : ''}" style="font-weight: ${tr > 0 ? '700' : 'normal'}">${dr.horasTrabalhadas}</td>
+                          <td style="${hasMotiv ? 'font-weight: 600;' : ''}">${dr.motivos || '-'}</td>
+                        </tr>
+                        `
+                            })
+                            .join('')
+                    }
+                  </tbody>
+                </table>
+
+                <div class="summary">
+                  <div class="summary-box">
+                    <div class="summary-title">Dias Trabalhados</div>
+                    <div class="summary-value val-green">${w}</div>
+                  </div>
+                  <div class="summary-box">
+                    <div class="summary-title">Faltas (Dias)</div>
+                    <div class="summary-value val-red">${a}</div>
+                  </div>
+                  <div class="summary-box">
+                    <div class="summary-title">Atestados/Médico</div>
+                    <div class="summary-value val-orange">${m}</div>
+                  </div>
+                  <div class="summary-box">
+                    <div class="summary-title">Abonos</div>
+                    <div class="summary-value val-blue">${ab}</div>
+                  </div>
+                </div>
+
+                <div class="signature-section">
+                  <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-text">Assinatura do Colaborador</div>
+                  </div>
+                  <div class="signature-box">
+                    <div class="signature-line"></div>
+                    <div class="signature-text">Responsável DP / RH</div>
+                  </div>
+                </div>
+              </div>
+              `
+              })
+              .join('')}
+          </body>
+        </html>
+      `
+      printWindow.document.write(html)
+      printWindow.document.close()
+      return
+    }
+
+    const rows = getExportRows(list)
     const headers = Object.keys(rows[0])
 
     if (format === 'csv') {
@@ -187,83 +380,6 @@ export default function Frequency() {
       link.href = URL.createObjectURL(blob)
       link.download = `frequencias_detalhadas_${new Date().toISOString().split('T')[0]}.xls`
       link.click()
-    } else if (format === 'pdf') {
-      const printWindow = window.open('', '_blank')
-      if (!printWindow) return
-
-      const html = `
-        <!DOCTYPE html>
-        <html>
-          <head>
-            <title>Relatório de Frequência</title>
-            <style>
-              @page { size: landscape; margin: 12mm; }
-              body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 10px; color: #1f2937; margin: 0; padding: 20px; background: white; }
-              .header-container { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #e5e7eb; }
-              .brand { font-size: 18px; font-weight: 800; color: #2563eb; letter-spacing: -0.5px; margin-bottom: 4px; }
-              h1 { font-size: 20px; margin: 0 0 4px 0; color: #111827; font-weight: 700; }
-              .subtitle { font-size: 11px; color: #6b7280; }
-              .meta-info { text-align: right; }
-              .meta-info p { margin: 0 0 8px 0; color: #6b7280; font-size: 10px; }
-              .btn-print { padding: 8px 16px; background-color: #2563eb; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 11px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
-              .btn-print:hover { background-color: #1d4ed8; }
-              table { width: 100%; border-collapse: separate; border-spacing: 0; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; }
-              th, td { border-bottom: 1px solid #e5e7eb; border-right: 1px solid #e5e7eb; padding: 8px 12px; text-align: left; }
-              th:last-child, td:last-child { border-right: none; }
-              tbody tr:last-child td { border-bottom: none; }
-              th { background-color: #f9fafb; font-weight: 600; font-size: 9px; color: #4b5563; text-transform: uppercase; letter-spacing: 0.5px; }
-              tbody tr:nth-child(even) { background-color: #fcfcfd; }
-              .badge { display: inline-flex; align-items: center; justify-content: center; padding: 2px 8px; border-radius: 9999px; font-size: 8px; font-weight: 700; text-transform: uppercase; }
-              .badge-sim { background-color: #d1fae5; color: #065f46; border: 1px solid #a7f3d0; }
-              .badge-nao { background-color: #f3f4f6; color: #374151; border: 1px solid #e5e7eb; }
-              .footer { margin-top: 32px; text-align: center; font-size: 9px; color: #9ca3af; }
-              @media print { 
-                .no-print { display: none !important; } 
-                body { padding: 0; }
-                table { border-radius: 0; border: 1px solid #e5e7eb; }
-              }
-            </style>
-          </head>
-          <body>
-            <div class="header-container">
-              <div>
-                <div class="brand">PORTAL RH PME</div>
-                <h1>Relatório Analítico de Frequência</h1>
-                <div class="subtitle">Visão consolidada de batidas, horas extras e motivos de ocorrência.</div>
-              </div>
-              <div class="meta-info">
-                <p>Gerado em: <strong>${new Date().toLocaleString('pt-BR')}</strong></p>
-                <button class="btn-print no-print" onclick="window.print()">Imprimir PDF</button>
-              </div>
-            </div>
-            <table>
-              <thead>
-                <tr>${headers.map((h) => `<th>${h}</th>`).join('')}</tr>
-              </thead>
-              <tbody>
-                ${rows
-                  .map(
-                    (r) =>
-                      `<tr>${headers
-                        .map((h) => {
-                          let val = r[h] || ''
-                          if (h === 'Afastamento' && val === 'Sim')
-                            val = '<span class="badge badge-sim">SIM</span>'
-                          return `<td>${val}</td>`
-                        })
-                        .join('')}</tr>`,
-                  )
-                  .join('')}
-              </tbody>
-            </table>
-            <div class="footer">
-              Este é um documento oficial gerado automaticamente pelo sistema Portal RH PME.
-            </div>
-          </body>
-        </html>
-      `
-      printWindow.document.write(html)
-      printWindow.document.close()
     }
   }
 
@@ -327,19 +443,20 @@ export default function Frequency() {
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="outline" title="Exportar Relatório Analítico">
-                <Download className="mr-2 h-4 w-4" /> Exportar
+              <Button variant="outline" title="Exportar Seleção Analítica">
+                <Download className="mr-2 h-4 w-4" /> Exportar{' '}
+                {selectedIds.length > 0 && `(${selectedIds.length})`}
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => handleExport('csv')} className="cursor-pointer">
-                Exportar como CSV
+              <DropdownMenuItem onClick={() => handleExport('pdf')} className="cursor-pointer">
+                Exportar como PDF
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => handleExport('excel')} className="cursor-pointer">
                 Exportar como Excel
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => handleExport('pdf')} className="cursor-pointer">
-                Exportar como PDF
+              <DropdownMenuItem onClick={() => handleExport('csv')} className="cursor-pointer">
+                Exportar como CSV
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -359,7 +476,7 @@ export default function Frequency() {
       </div>
 
       <Card className="shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden border-border/60">
-        <div className="p-4 border-b shrink-0 flex gap-4 items-center bg-muted/20">
+        <div className="p-4 border-b shrink-0 flex gap-4 items-center bg-muted/20 sticky top-0 z-20">
           <div className="relative max-w-md w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
@@ -372,7 +489,7 @@ export default function Frequency() {
         </div>
         <CardContent className="p-0 flex-1 overflow-auto">
           <Table className="relative min-w-full">
-            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10 shadow-sm">
+            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-30 shadow-sm">
               <TableRow>
                 <TableHead className="w-12 text-center pl-4">
                   <Checkbox
@@ -389,16 +506,19 @@ export default function Frequency() {
                 <TableHead>Motivo</TableHead>
                 <TableHead className="text-center">Dias Trab.</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead className="text-right pr-6">Ações</TableHead>
+                <TableHead className="text-right pr-6 sticky right-0 bg-muted/90 backdrop-blur-sm shadow-[-4px_0_12px_-6px_rgba(0,0,0,0.1)] z-30">
+                  Ações
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {filtered.map((freq) => {
                 const emp = getEmployee(freq.employeeId)
+                const divergent = isDivergent(freq)
                 return (
                   <TableRow
                     key={freq.id}
-                    className={`hover:bg-muted/30 transition-colors ${
+                    className={`hover:bg-muted/50 transition-colors group ${
                       selectedIds.includes(freq.id) ? 'bg-primary/5' : ''
                     }`}
                   >
@@ -412,7 +532,26 @@ export default function Frequency() {
                     <TableCell className="font-semibold text-muted-foreground">
                       {freq.matricula || emp?.matricula || '-'}
                     </TableCell>
-                    <TableCell className="font-medium">{emp?.name || 'Desconhecido'}</TableCell>
+                    <TableCell className="font-medium">
+                      <div className="flex items-center gap-2">
+                        {emp?.name || 'Desconhecido'}
+                        {divergent && (
+                          <TooltipProvider delayDuration={300}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <AlertCircle className="h-4 w-4 text-destructive cursor-help" />
+                              </TooltipTrigger>
+                              <TooltipContent className="bg-destructive text-destructive-foreground font-semibold border-destructive/20 shadow-md">
+                                <p>Divergência detectada</p>
+                                <p className="text-xs font-normal opacity-90 mt-1">
+                                  Horas lançadas em dia de ausência (Falta/Atestado/Abono).
+                                </p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-muted-foreground">
                       {freq.departmentCode || emp?.deptCode || '-'}
                     </TableCell>
@@ -445,8 +584,41 @@ export default function Frequency() {
                         {freq.status}
                       </Badge>
                     </TableCell>
-                    <TableCell className="text-right pr-4">
+                    <TableCell className="text-right pr-4 sticky right-0 bg-card group-hover:bg-muted/50 transition-colors shadow-[-4px_0_12px_-6px_rgba(0,0,0,0.1)] z-20">
                       <div className="flex justify-end gap-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              title="Exportar este registro"
+                              className="hover:bg-primary/10 hover:text-primary"
+                            >
+                              <Download className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuItem
+                              onClick={() => handleExport('pdf', [freq.id])}
+                              className="cursor-pointer"
+                            >
+                              Exportar PDF
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleExport('excel', [freq.id])}
+                              className="cursor-pointer"
+                            >
+                              Exportar Excel
+                            </DropdownMenuItem>
+                            <DropdownMenuItem
+                              onClick={() => handleExport('csv', [freq.id])}
+                              className="cursor-pointer"
+                            >
+                              Exportar CSV
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+
                         <Button
                           variant="ghost"
                           size="icon"
