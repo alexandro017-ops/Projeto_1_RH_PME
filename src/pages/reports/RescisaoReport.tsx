@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -11,19 +12,43 @@ import { Button } from '@/components/ui/button'
 import { FileText, Info } from 'lucide-react'
 import { useToast } from '@/hooks/use-toast'
 import { Alert, AlertDescription } from '@/components/ui/alert'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import useHrStore from '@/stores/useHrStore'
 
 export function RescisaoReport() {
   const { toast } = useToast()
-  const { frequencies, employees } = useHrStore()
+  const { frequencies, employees, benefitPurchases } = useHrStore()
 
-  // Integrate frequency data dynamically (get latest frequency record as example)
-  const latestFreq = frequencies.length > 0 ? frequencies[frequencies.length - 1] : null
-  const empInfo = employees.find((e) => e.id === latestFreq?.employeeId)
+  const [selectedEmpId, setSelectedEmpId] = useState<string>(employees[0]?.id || '')
 
-  const empName = empInfo ? empInfo.name.toUpperCase() : 'NENHUM REGISTRO DE FREQUÊNCIA'
+  const empInfo = employees.find((e) => e.id === selectedEmpId) || employees[0]
+
+  const empFreqs = frequencies.filter((f) => f.employeeId === empInfo?.id)
+  const latestFreq = empFreqs.length > 0 ? empFreqs[empFreqs.length - 1] : null
+
+  const empName = empInfo ? empInfo.name.toUpperCase() : 'NENHUM REGISTRO DE COLABORADOR'
   const matricula = empInfo?.matricula || '---'
   const integratedDaysWorked = latestFreq?.daysWorked || 0
+
+  const empPurchases = benefitPurchases.filter((p) => p.matricula === empInfo?.matricula)
+
+  const totalVR = empPurchases
+    .filter(
+      (p) =>
+        p.category.toLowerCase().includes('refeição') ||
+        p.category.toLowerCase().includes('alimentação'),
+    )
+    .reduce((sum, p) => sum + p.purchaseValue, 0)
+
+  const totalVT = empPurchases
+    .filter((p) => p.category.toLowerCase().includes('transporte'))
+    .reduce((sum, p) => sum + p.purchaseValue, 0)
 
   // Calculate based on integrated days
   const diasVrVt = integratedDaysWorked
@@ -39,17 +64,34 @@ export function RescisaoReport() {
 
   return (
     <Card className="shadow-sm overflow-hidden h-full flex flex-col print:border-none print:shadow-none bg-white">
-      <div className="p-4 border-b flex justify-between items-center bg-muted/20 print:hidden shrink-0">
-        <div>
-          <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
-          <p className="text-xs text-muted-foreground">
-            Relatório de cálculo rescisório. Alimentado automaticamente pelos Dias Trabalhados.
-          </p>
+      <div className="p-4 border-b flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-muted/20 print:hidden shrink-0">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4 w-full lg:w-auto">
+          <div>
+            <h2 className="font-semibold text-lg">Memória de Rescisão</h2>
+            <p className="text-xs text-muted-foreground">
+              Alimentado automaticamente pelos Dias Trabalhados e Histórico de Compras.
+            </p>
+          </div>
+          <div className="sm:ml-4 flex items-center gap-2 w-full sm:w-auto">
+            <span className="text-sm font-medium shrink-0">Colaborador:</span>
+            <Select value={selectedEmpId} onValueChange={setSelectedEmpId}>
+              <SelectTrigger className="w-[280px] bg-background">
+                <SelectValue placeholder="Selecione o colaborador" />
+              </SelectTrigger>
+              <SelectContent>
+                {employees.map((e) => (
+                  <SelectItem key={e.id} value={e.id}>
+                    {e.name} ({e.matricula})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
         <Button
           onClick={handleExportPDF}
           size="sm"
-          className="gap-2 bg-slate-800 text-white hover:bg-slate-700"
+          className="gap-2 bg-slate-800 text-white hover:bg-slate-700 shrink-0"
         >
           <FileText className="h-4 w-4" /> Imprimir Relatório Oficial
         </Button>
@@ -60,8 +102,9 @@ export function RescisaoReport() {
           <Alert className="mb-4 bg-amber-50 text-amber-800 border-amber-200 print:hidden">
             <Info className="h-4 w-4 text-amber-600" />
             <AlertDescription>
-              Nenhum lançamento de frequência encontrado para alimentar a memória de rescisão. Vá em{' '}
-              <b>Lançamento de Frequência</b> e insira os Dias Trabalhados.
+              Nenhum lançamento de frequência encontrado para {empInfo?.name}. Vá em{' '}
+              <b>Lançamento de Frequência</b> e insira os Dias Trabalhados para este colaborador
+              para alimentar a memória.
             </AlertDescription>
           </Alert>
         )}
@@ -163,8 +206,12 @@ export function RescisaoReport() {
                       ? `${new Date(latestFreq.startDate).toLocaleDateString('pt-BR')} - ${new Date(latestFreq.endDate).toLocaleDateString('pt-BR')}`
                       : '-'}
                   </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-1.5">27</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 font-bold text-primary">
+                    R$ {totalVR.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-1.5 font-bold text-primary">
+                    R$ {totalVT.toFixed(2)}
+                  </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-1.5 text-blue-600 font-bold bg-yellow-50">
                     {diasVrVt}
                   </TableCell>
@@ -197,8 +244,12 @@ export function RescisaoReport() {
                   <TableCell colSpan={2} className="text-center border-r border-gray-300 py-2">
                     TOTAIS
                   </TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">0</TableCell>
-                  <TableCell className="text-center border-r border-gray-300 py-2">27</TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    R$ {totalVR.toFixed(2)}
+                  </TableCell>
+                  <TableCell className="text-center border-r border-gray-300 py-2">
+                    R$ {totalVT.toFixed(2)}
+                  </TableCell>
                   <TableCell className="text-center border-r border-gray-300 py-2 text-blue-600">
                     {diasVrVt}
                   </TableCell>
@@ -278,6 +329,11 @@ export function RescisaoReport() {
                   </p>
                 ) : (
                   <p className="text-destructive">LANCAMENTO DE FREQUENCIA PENDENTE</p>
+                )}
+                {empPurchases.length > 0 ? (
+                  <p className="text-emerald-600">HISTÓRICO DE COMPRAS INTEGRADO</p>
+                ) : (
+                  <p className="text-amber-600">HISTÓRICO DE COMPRAS NÃO ENCONTRADO</p>
                 )}
                 <p>REGISTRO GERADO PELO SISTEMA DE CÁLCULO</p>
               </div>

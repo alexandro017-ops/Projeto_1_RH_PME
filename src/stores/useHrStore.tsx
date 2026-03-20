@@ -584,9 +584,14 @@ export function HrProvider({ children }: { children: ReactNode }) {
     setBenefitPurchases((prev) => {
       if (exactSync) {
         // Hard Reset: Treat the uploaded file as the single source of truth for purchases
-        return records.map((r) => ({ ...r, id: Math.random().toString(36).substring(2, 9) }))
+        return records.map((r) => ({
+          ...r,
+          id: Math.random().toString(36).substring(2, 9),
+          status: r.status || 'Processado',
+        }))
       }
 
+      // Historical Persistence: Append or update model to keep history safe
       const newPurchases = [...prev]
       records.forEach((record) => {
         const index = newPurchases.findIndex(
@@ -596,9 +601,17 @@ export function HrProvider({ children }: { children: ReactNode }) {
             p.purchaseDate === record.purchaseDate,
         )
         if (index >= 0) {
-          newPurchases[index] = { ...newPurchases[index], ...record }
+          newPurchases[index] = {
+            ...newPurchases[index],
+            ...record,
+            status: record.status || 'Processado',
+          }
         } else {
-          newPurchases.unshift({ ...record, id: Math.random().toString(36).substring(2, 9) })
+          newPurchases.unshift({
+            ...record,
+            id: Math.random().toString(36).substring(2, 9),
+            status: record.status || 'Processado',
+          })
         }
       })
       return newPurchases
@@ -620,7 +633,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
       title: 'Planilha de Benefícios',
-      description: `${records.length} registros processados.`,
+      description: `${records.length} registros processados e históricos preservados.`,
       timestamp: 'Agora',
       icon: 'file',
     })
