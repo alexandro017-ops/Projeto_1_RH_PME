@@ -19,6 +19,13 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion'
+import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import {
   UploadCloud,
@@ -213,6 +220,7 @@ export function FrequencyImportModal({
           atestados: 0,
           minDate: row.dia,
           maxDate: row.dia,
+          workedDates: [] as string[],
         })
       }
       const s = map.get(row.matricula)
@@ -221,7 +229,14 @@ export function FrequencyImportModal({
       const f = parseTimeOrNumber(row.faltas)
       const a = parseTimeOrNumber(row.atestados)
 
-      if ((hr > 0 || row.batidas.length > 3) && f === 0 && a === 0) s.worked++
+      const isWorked = (hr > 0 || row.batidas.length > 3) && f === 0 && a === 0
+
+      if (isWorked) {
+        s.worked++
+        if (row.dia && !s.workedDates.includes(row.dia)) {
+          s.workedDates.push(row.dia)
+        }
+      }
       if (f > 0) s.faltas++
       if (a > 0) s.atestados++
 
@@ -243,6 +258,22 @@ export function FrequencyImportModal({
       const vtValue = emp?.vtDiario || rule?.vtValorDiario || 18.5
 
       const diff = s.worked - expectedDays
+
+      // Sort dates logically
+      s.workedDates.sort((a: string, b: string) => {
+        const parseDateStr = (str: string) => {
+          if (!str) return 0
+          const cleanStr = str.split(' ')[0]
+          if (cleanStr.includes('/')) {
+            const parts = cleanStr.split('/')
+            if (parts.length >= 3)
+              return new Date(`${parts[2]}-${parts[1]}-${parts[0]}T00:00:00`).getTime()
+          }
+          const parsed = new Date(cleanStr).getTime()
+          return isNaN(parsed) ? 0 : parsed
+        }
+        return parseDateStr(a) - parseDateStr(b)
+      })
 
       return {
         ...s,
@@ -286,6 +317,7 @@ export function FrequencyImportModal({
             startDate: formatDt(s.minDate),
             endDate: formatDt(s.maxDate),
             daysWorked: s.worked,
+            workedDates: s.workedDates,
             reason,
             status: 'Aprovado',
           }
@@ -508,9 +540,10 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
               )}
 
               <Tabs defaultValue="detalhes" className="flex-1 flex flex-col min-h-0">
-                <TabsList className="grid w-full grid-cols-2 shrink-0">
+                <TabsList className="grid w-full grid-cols-3 shrink-0">
                   <TabsTrigger value="detalhes">Detalhes (Registros Diários)</TabsTrigger>
                   <TabsTrigger value="resumo">Resumo & Reembolsos</TabsTrigger>
+                  <TabsTrigger value="dias">Detalhamento de Dias</TabsTrigger>
                 </TabsList>
                 <TabsContent
                   value="detalhes"
@@ -701,6 +734,59 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                       )}
                     </TableBody>
                   </Table>
+                </TabsContent>
+                <TabsContent
+                  value="dias"
+                  className="flex-1 min-h-0 overflow-auto border mt-2 rounded-md bg-background shadow-sm p-4"
+                >
+                  {summaryData.length > 0 ? (
+                    <Accordion type="multiple" className="w-full">
+                      {summaryData.map((s, i) => (
+                        <AccordionItem value={s.matricula || String(i)} key={s.matricula || i}>
+                          <AccordionTrigger className="hover:no-underline hover:bg-muted/50 px-2 rounded-md transition-colors">
+                            <div className="flex justify-between w-full pr-4 items-center">
+                              <span className="font-semibold text-left">
+                                {s.nome}{' '}
+                                <span className="text-muted-foreground text-xs font-normal">
+                                  ({s.matricula})
+                                </span>
+                              </span>
+                              <Badge
+                                variant={
+                                  s.workedDates.length === s.expectedDays ? 'default' : 'secondary'
+                                }
+                              >
+                                {s.workedDates.length} dias
+                              </Badge>
+                            </div>
+                          </AccordionTrigger>
+                          <AccordionContent className="px-2 pt-4 pb-2 border-t mt-2">
+                            {s.workedDates.length > 0 ? (
+                              <div className="flex flex-wrap gap-2">
+                                {s.workedDates.map((d: string, idx: number) => (
+                                  <Badge
+                                    variant="outline"
+                                    key={idx}
+                                    className="bg-background font-mono font-medium"
+                                  >
+                                    {d}
+                                  </Badge>
+                                ))}
+                              </div>
+                            ) : (
+                              <div className="text-muted-foreground text-sm py-2">
+                                Nenhum dia de trabalho registrado para este período.
+                              </div>
+                            )}
+                          </AccordionContent>
+                        </AccordionItem>
+                      ))}
+                    </Accordion>
+                  ) : (
+                    <div className="text-center py-6 text-muted-foreground">
+                      Nenhum dado processado.
+                    </div>
+                  )}
                 </TabsContent>
               </Tabs>
             </div>

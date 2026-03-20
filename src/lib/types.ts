@@ -75,6 +75,7 @@ export type FrequencyRecord = {
   reason: string
   status: 'Pendente' | 'Aprovado' | 'Rejeitado'
   daysWorked: number
+  workedDates?: string[]
 }
 
 export type Document = {

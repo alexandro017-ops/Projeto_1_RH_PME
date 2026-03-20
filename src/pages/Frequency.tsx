@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2 } from 'lucide-react'
+import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2, List } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -9,6 +9,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -26,6 +33,7 @@ export default function Frequency() {
   const [importOpen, setImportOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
   const [editFreq, setEditFreq] = useState<FrequencyRecord | null>(null)
+  const [viewDatesFreq, setViewDatesFreq] = useState<FrequencyRecord | null>(null)
 
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
 
@@ -124,6 +132,17 @@ export default function Frequency() {
                   </TableCell>
                   <TableCell className="text-right pr-4">
                     <div className="flex justify-end gap-1">
+                      {freq.workedDates && freq.workedDates.length > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                          onClick={() => setViewDatesFreq(freq)}
+                          title="Detalhamento de Dias"
+                        >
+                          <List className="h-4 w-4" />
+                        </Button>
+                      )}
                       <Button variant="ghost" size="icon" onClick={() => handleEdit(freq)}>
                         <Edit2 className="h-4 w-4" />
                       </Button>
@@ -164,6 +183,31 @@ export default function Frequency() {
         initialData={editFreq}
       />
       <FrequencyImportModal open={importOpen} onOpenChange={setImportOpen} />
+
+      <Dialog open={!!viewDatesFreq} onOpenChange={(o) => !o && setViewDatesFreq(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>Dias Trabalhados Mapeados</DialogTitle>
+            <DialogDescription>
+              {viewDatesFreq && getEmployeeName(viewDatesFreq.employeeId)}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="max-h-64 overflow-y-auto mt-2">
+            <div className="flex flex-wrap gap-2 p-1">
+              {viewDatesFreq?.workedDates?.map((d, i) => (
+                <Badge variant="secondary" key={i} className="font-mono text-sm">
+                  {d}
+                </Badge>
+              ))}
+            </div>
+            {viewDatesFreq?.workedDates?.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-4">
+                Nenhum dia detalhado encontrado neste registro.
+              </p>
+            )}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
