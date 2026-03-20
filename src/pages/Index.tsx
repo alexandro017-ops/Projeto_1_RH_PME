@@ -12,16 +12,17 @@ import { Calendar } from '@/components/ui/calendar'
 import useHrStore from '@/stores/useHrStore'
 
 export default function Index() {
-  const store = useHrStore() as any
+  const store = useHrStore()
 
-  const employees = store.employees
-  const frequencies = store.frequencies ?? store.frequencyRecords
-  const benefits = store.benefits
-  const activities = store.activities
+  // Defensive array fallback via optional chaining / nullish coalescing
+  const employees = store.employees ?? []
+  const frequencies = store.frequencyRecords ?? []
+  const benefits = store.benefits ?? []
+  const activities = store.activities ?? []
 
-  const activeEmployees = (employees || []).filter((e: any) => e?.status === 'Ativo').length
-  const pendingAbsences = (frequencies || []).filter(
-    (a: any) => a?.status === 'Pendente' || a?.status === 'pending',
+  const activeEmployees = employees.filter((e) => e?.status === 'Ativo').length
+  const pendingAbsences = frequencies.filter(
+    (a) => a?.status === 'pending' || (a as any)?.status === 'Pendente',
   ).length
 
   const stats = [
@@ -41,7 +42,7 @@ export default function Index() {
     },
     {
       title: 'Benefícios Ativos',
-      value: (benefits || []).length,
+      value: benefits.length,
       icon: HeartPulse,
       desc: 'Gerenciados',
       color: 'text-emerald-500',
@@ -91,8 +92,8 @@ export default function Index() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {(activities || []).length > 0 ? (
-                (activities || []).map((activity: any) => (
+              {activities.length > 0 ? (
+                activities.map((activity) => (
                   <div key={activity.id} className="flex items-start gap-4">
                     <div className="rounded-full bg-primary/10 p-2 shrink-0">
                       {activity.icon === 'user' && <UserPlus className="h-4 w-4 text-primary" />}

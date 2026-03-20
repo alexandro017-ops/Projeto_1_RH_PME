@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   AlertCircle,
   CheckCircle2,
@@ -32,13 +32,16 @@ import { FechamentoModal } from './conferencias/FechamentoModal'
 import { useToast } from '@/hooks/use-toast'
 
 export default function Conferencias() {
-  const { audits, employees, processingLogs, eSocialEvents } = useHrStore()
+  const { audits = [], employees = [], processingLogs = [], eSocialEvents = [] } = useHrStore()
   const { toast } = useToast()
   const [filterStatus, setFilterStatus] = useState<string>('all')
   const [fechamentoOpen, setFechamentoOpen] = useState(false)
 
-  const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
-  const divergencias = audits.filter((a) => a.status === 'Divergente')
+  const getEmployeeName = (id: string) =>
+    (employees || []).find((e) => e?.id === id)?.name || 'Desconhecido'
+
+  // Defensive filtering: Ensure audits is treated as an array
+  const divergencias = (audits ?? []).filter((a) => a?.status === 'Divergente')
 
   const handleDownloadFile = (fileName: string) => {
     toast({
@@ -66,8 +69,9 @@ export default function Conferencias() {
   }
 
   const renderTableForType = (type: string) => {
-    const data = audits.filter(
-      (a) => a.type === type && (filterStatus === 'all' || a.status === filterStatus),
+    // Defensive filtering: Ensure audits is treated as an array
+    const data = (audits ?? []).filter(
+      (a) => a?.type === type && (filterStatus === 'all' || a?.status === filterStatus),
     )
 
     return (
@@ -107,7 +111,7 @@ export default function Conferencias() {
             </TableHeader>
             <TableBody>
               {data.map((audit) => {
-                const diff = audit.actualValue - audit.expectedValue
+                const diff = (audit.actualValue || 0) - (audit.expectedValue || 0)
                 return (
                   <TableRow key={audit.id} className="group">
                     <TableCell className="font-medium">
@@ -115,10 +119,10 @@ export default function Conferencias() {
                     </TableCell>
                     <TableCell>{audit.competence}</TableCell>
                     <TableCell className="text-right">
-                      R$ {audit.expectedValue.toFixed(2)}
+                      R$ {(audit.expectedValue || 0).toFixed(2)}
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      R$ {audit.actualValue.toFixed(2)}
+                      R$ {(audit.actualValue || 0).toFixed(2)}
                     </TableCell>
                     <TableCell
                       className={`text-right font-semibold ${diff !== 0 ? 'text-destructive' : 'text-emerald-600'}`}
@@ -234,7 +238,7 @@ export default function Conferencias() {
                 </TableHeader>
                 <TableBody>
                   {divergencias.map((audit) => {
-                    const diff = audit.actualValue - audit.expectedValue
+                    const diff = (audit.actualValue || 0) - (audit.expectedValue || 0)
                     return (
                       <TableRow key={audit.id}>
                         <TableCell className="font-medium">
@@ -301,7 +305,7 @@ export default function Conferencias() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {processingLogs.map((log) => (
+                  {(processingLogs ?? []).map((log) => (
                     <TableRow key={log.id} className="group hover:bg-muted/30">
                       <TableCell className="font-medium whitespace-nowrap text-muted-foreground align-top pt-4">
                         {log.date}
@@ -314,7 +318,7 @@ export default function Conferencias() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-col gap-1.5 py-2">
-                          {log.files.map((f, i) => (
+                          {(log.files ?? []).map((f, i) => (
                             <Button
                               key={i}
                               variant="outline"
@@ -336,7 +340,7 @@ export default function Conferencias() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {processingLogs.length === 0 && (
+                  {(processingLogs ?? []).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={3} className="h-32 text-center text-muted-foreground">
                         Nenhum processamento registrado.
@@ -371,7 +375,7 @@ export default function Conferencias() {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {eSocialEvents.map((evt) => (
+                  {(eSocialEvents ?? []).map((evt) => (
                     <TableRow key={evt.id}>
                       <TableCell>
                         <Badge className="bg-indigo-100 text-indigo-700 hover:bg-indigo-200 shadow-none border-indigo-200">
@@ -388,7 +392,7 @@ export default function Conferencias() {
                       </TableCell>
                     </TableRow>
                   ))}
-                  {eSocialEvents.length === 0 && (
+                  {(eSocialEvents ?? []).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
                         Nenhum evento eSocial registrado.

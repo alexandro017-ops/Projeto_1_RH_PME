@@ -1,19 +1,42 @@
 import { create } from 'zustand'
-import { Employee, FrequencyRecord } from '@/lib/types'
+import {
+  Employee,
+  FrequencyRecord,
+  Audit,
+  ProcessingLog,
+  ESocialEvent,
+  Activity,
+  Benefit,
+} from '@/lib/types'
 
 interface HrState {
   employees: Employee[]
   frequencyRecords: FrequencyRecord[]
+  audits: Audit[]
+  processingLogs: ProcessingLog[]
+  eSocialEvents: ESocialEvent[]
+  activities: Activity[]
+  benefits: Benefit[]
+
   setEmployees: (employees: Employee[]) => void
   setFrequencyRecords: (records: FrequencyRecord[]) => void
   addFrequencyRecords: (records: FrequencyRecord[]) => void
   updateFrequencyRecord: (id: string, data: Partial<FrequencyRecord>) => void
   calculateAllDays: () => void
+
+  addProcessingLog: (log: Omit<ProcessingLog, 'id'>) => void
+  addESocialEvent: (event: Omit<ESocialEvent, 'id'>) => void
 }
 
 export const useHrStore = create<HrState>((set) => ({
   employees: [],
   frequencyRecords: [],
+  audits: [],
+  processingLogs: [],
+  eSocialEvents: [],
+  activities: [],
+  benefits: [],
+
   setEmployees: (employees) => set({ employees }),
 
   // Hard-reset data on new imports as per Acceptance Criteria
@@ -58,6 +81,22 @@ export const useHrStore = create<HrState>((set) => ({
 
       return { frequencyRecords: updatedRecords }
     }),
+
+  addProcessingLog: (log) =>
+    set((state) => ({
+      processingLogs: [
+        { ...log, id: Math.random().toString(36).substring(7) },
+        ...state.processingLogs,
+      ],
+    })),
+
+  addESocialEvent: (event) =>
+    set((state) => ({
+      eSocialEvents: [
+        { ...event, id: Math.random().toString(36).substring(7) },
+        ...state.eSocialEvents,
+      ],
+    })),
 }))
 
 export default useHrStore

@@ -30,3 +30,44 @@ export type FrequencyRecord = {
   daysData: DailyPunch[]
   status: 'pending' | 'calculated' | 'approved'
 }
+
+export type Audit = {
+  id: string
+  employeeId: string
+  competence: string
+  type: string
+  expectedValue: number
+  actualValue: number
+  status: 'Divergente' | 'OK'
+}
+
+export type ProcessingLog = {
+  id: string
+  date: string
+  action: string
+  details: string
+  files: { name: string; type: string }[]
+}
+
+export type ESocialEvent = {
+  id: string
+  event: string
+  description: string
+  source: string
+  timestamp: string
+  status: string
+}
+
+export type Activity = {
+  id: string
+  title: string
+  description: string
+  timestamp: string
+  icon: 'user' | 'file' | 'calendar' | 'heart' | 'alert'
+}
+
+export type Benefit = {
+  id: string
+  name: string
+  status: string
+}
