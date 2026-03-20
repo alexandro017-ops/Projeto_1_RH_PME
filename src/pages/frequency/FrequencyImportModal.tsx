@@ -74,91 +74,86 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
     return new Promise((resolve) => {
       setTimeout(() => {
         const records: FrequencyRecord[] = []
-        const totalDays = 28
-        const numEmployees = 1050
 
         const baseEmployees = [
           {
+            matricula: '506748',
+            nome: 'JONATHAN DE OLIVEIRA SANTOS',
+            dep: '22701001',
+            adm: '02/01/2025',
+            horas: '18',
+          },
+          {
+            matricula: '507060',
+            nome: 'FELIPE DE OLIVEIRA TORRES MACHADO',
+            dep: '14401001',
+            adm: '24/02/2025',
+            horas: '21',
+          },
+          {
+            matricula: '507061',
             nome: 'CAROLINE MARTINS FREIRE LEITE',
             dep: '14401001',
-            dName: 'Adm de Pessoal',
             adm: '24/02/2025',
-            cargo: 'ASSISTENTE DE BACKOFFICE',
+            horas: '19',
           },
           {
-            nome: 'JOÃO SILVA SANTOS',
-            dep: '14401002',
-            dName: 'Vendas',
-            adm: '10/01/2024',
-            cargo: 'VENDEDOR SR',
-          },
-          {
-            nome: 'MARIA SOUZA OLIVEIRA',
+            matricula: '507129',
+            nome: 'MARIA DANIELE QUEIROZ DE MELO',
             dep: '14401001',
-            dName: 'Adm de Pessoal',
-            adm: '05/03/2023',
-            cargo: 'ANALISTA DE RH',
+            adm: '13/03/2025',
+            horas: '19',
           },
           {
-            nome: 'CARLOS EDUARDO LIMA',
-            dep: '14401003',
-            dName: 'TI',
-            adm: '12/08/2022',
-            cargo: 'DESENVOLVEDOR',
+            matricula: '507628',
+            nome: 'EDUARDO DA CONCEICAO BRITO',
+            dep: '14401001',
+            adm: '26/06/2025',
+            horas: '21',
+          },
+          {
+            matricula: '508383',
+            nome: 'EMILLY PEREIRA PENA',
+            dep: '14401001',
+            adm: '04/11/2025',
+            horas: '',
+          },
+          {
+            matricula: '509079',
+            nome: 'LAURA CRISTINA PEREIRA TRINDADE VRIJDAGS',
+            dep: '14401001',
+            adm: '05/02/2026',
+            horas: '20',
+          },
+          {
+            matricula: '509080',
+            nome: 'RENATA OLIVEIRA SANTOS',
+            dep: '14401001',
+            adm: '05/02/2026',
+            horas: '18',
+          },
+          {
+            matricula: '509144',
+            nome: 'CLAYTON RODRIGUES DA SILVA',
+            dep: '14401001',
+            adm: '12/02/2026',
+            horas: '12',
           },
         ]
 
-        for (let i = 0; i < numEmployees; i++) {
-          const template = baseEmployees[i % baseEmployees.length]
-          const matricula = String(507061 + i)
-
-          for (let d = 1; d <= totalDays; d++) {
-            const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
-            const isWeekend = d % 7 === 0 || d % 7 === 1
-
-            let entrada1 = '-',
-              saida1 = '-',
-              entrada2 = '-',
-              saida2 = '-'
-            let batidas = '-',
-              horasTrab = '-',
-              horasTrabDias = '0',
-              motivos = ''
-
-            if (isWeekend) {
-              horasTrab = '-'
-            } else {
-              entrada1 = '09:00'
-              saida1 = '12:30'
-              entrada2 = '13:30'
-              saida2 = '16:00'
-              batidas = '09:00 | 12:30 | 13:30 | 16:00'
-              horasTrab = '06:00'
-              horasTrabDias = '1'
-            }
-
-            records.push({
-              id: `freq-${matricula}-${d}-${Date.now()}`,
-              matricula,
-              nome: `${template.nome}${i > 3 ? ` (${i})` : ''}`,
-              cargo: template.cargo,
-              dataAdmissao: template.adm,
-              departamento: template.dep,
-              departmentName: template.dName,
-              periodoPonto: '01/02/2026 a 28/02/2026',
-              localizacao: 'São Paulo/SP',
-              dia: dateStr,
-              entrada1,
-              saida1,
-              entrada2,
-              saida2,
-              batidas,
-              horasTrabalhadas: horasTrab,
-              horasTrabalhadasDias: horasTrabDias,
-              motivos,
-              escala: '5X2 - 09:00 AS 16:00',
-            })
-          }
+        for (let i = 0; i < baseEmployees.length; i++) {
+          const template = baseEmployees[i]
+          records.push({
+            id: `freq-${template.matricula}-${Date.now()}`,
+            matricula: template.matricula,
+            nome: template.nome,
+            dataAdmissao: template.adm,
+            departamento: template.dep,
+            departmentName: template.dep,
+            localizacao: 'Unicef - São Paulo/SP',
+            horasTrabalhadasDias: template.horas,
+            periodoPonto: '01/02/2026 a 28/02/2026',
+          })
         }
         resolve(records)
       }, 800)
@@ -222,7 +217,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
           toast({
             title: 'Importação Concluída',
-            description: `Importação finalizada com sucesso! Processados ${analysisStats.employees} colaboradores e ${analysisStats.records} registros de ponto.`,
+            description: `Importação finalizada com sucesso! Processados ${analysisStats.employees} colaboradores.`,
           })
 
           setTimeout(() => {
@@ -293,9 +288,10 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
       )}
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Importar Espelho de Ponto</DialogTitle>
+          <DialogTitle>Importar Planilha Simplificada</DialogTitle>
           <DialogDescription>
-            Faça upload da planilha. O sistema suporta grandes volumes (1000+ colaboradores).
+            Faça upload da planilha contendo a matrícula, nome, departamento, localização e as horas
+            trabalhadas (dias) já calculadas.
           </DialogDescription>
         </DialogHeader>
 
@@ -323,7 +319,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               </div>
               <h3 className="mt-4 text-sm font-semibold">Clique ou arraste a planilha aqui</h3>
               <p className="mt-2 text-xs text-muted-foreground">
-                Suporta arquivos .xlsx, .xls extraídos do sistema de ponto.
+                Suporta arquivos .xlsx, .xls, e .csv no layout simplificado.
               </p>
             </div>
           ) : (
@@ -370,7 +366,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                       <CheckCircle2 className="h-5 w-5" />
                       <span>Pré-análise Concluída</span>
                       <span className="ml-auto text-xs font-normal text-muted-foreground bg-primary/10 px-2 py-1 rounded-md">
-                        Colunas obrigatórias validadas
+                        Colunas simplificadas validadas
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-3 text-sm">
@@ -384,17 +380,11 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                       </div>
                       <div className="bg-background p-4 rounded border border-border/50 shadow-sm">
                         <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                          Registros Processados
+                          Linhas Processadas
                         </span>
                         <span className="font-bold text-foreground text-xl">
                           {analysisStats.records}
                         </span>
-                      </div>
-                      <div className="bg-background p-3 rounded border border-border/50 col-span-2">
-                        <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                          Período Identificado
-                        </span>
-                        <span className="font-bold text-foreground">{analysisStats.period}</span>
                       </div>
                     </div>
                   </div>

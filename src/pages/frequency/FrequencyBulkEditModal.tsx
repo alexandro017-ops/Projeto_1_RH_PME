@@ -26,18 +26,16 @@ export function FrequencyBulkEditModal({
   selectedIds,
   onClearSelection,
 }: FrequencyBulkEditModalProps) {
+  const [horasTrabalhadasDias, setHorasTrabalhadasDias] = useState('')
   const [motivos, setMotivos] = useState('')
-  const [escala, setEscala] = useState('')
-  const [horasPrevistas, setHorasPrevistas] = useState('')
 
   const updateFrequencyRecords = useHrStore((state) => state.updateFrequencyRecords)
   const { toast } = useToast()
 
   const handleSave = () => {
     const dataToUpdate: any = {}
+    if (horasTrabalhadasDias) dataToUpdate.horasTrabalhadasDias = horasTrabalhadasDias
     if (motivos) dataToUpdate.motivos = motivos
-    if (escala) dataToUpdate.escala = escala
-    if (horasPrevistas) dataToUpdate.horasPrevistas = horasPrevistas
 
     if (Object.keys(dataToUpdate).length > 0) {
       updateFrequencyRecords(selectedIds, dataToUpdate)
@@ -52,17 +50,15 @@ export function FrequencyBulkEditModal({
       })
     }
 
+    setHorasTrabalhadasDias('')
     setMotivos('')
-    setEscala('')
-    setHorasPrevistas('')
     onOpenChange(false)
     onClearSelection()
   }
 
   const handleCancel = () => {
+    setHorasTrabalhadasDias('')
     setMotivos('')
-    setEscala('')
-    setHorasPrevistas('')
     onOpenChange(false)
   }
 
@@ -78,30 +74,21 @@ export function FrequencyBulkEditModal({
         </DialogHeader>
         <div className="grid gap-4 py-4">
           <div className="space-y-2">
-            <Label htmlFor="motivos">Motivo(s)</Label>
+            <Label htmlFor="horasTrabalhadasDias">Horas Trabalhadas (dias)</Label>
+            <Input
+              id="horasTrabalhadasDias"
+              placeholder="Ex: 18"
+              value={horasTrabalhadasDias}
+              onChange={(e) => setHorasTrabalhadasDias(e.target.value)}
+            />
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="motivos">Motivo(s) / Observações</Label>
             <Input
               id="motivos"
-              placeholder="Ex: Abono, Férias, Folga"
+              placeholder="Ex: Ajuste manual"
               value={motivos}
               onChange={(e) => setMotivos(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="escala">Escala</Label>
-            <Input
-              id="escala"
-              placeholder="Ex: 5X2 - 09:00 AS 16:00 (H.E 50%)"
-              value={escala}
-              onChange={(e) => setEscala(e.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="horasPrevistas">Horas Previstas</Label>
-            <Input
-              id="horasPrevistas"
-              placeholder="Ex: 06:00"
-              value={horasPrevistas}
-              onChange={(e) => setHorasPrevistas(e.target.value)}
             />
           </div>
         </div>

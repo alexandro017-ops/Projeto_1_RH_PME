@@ -36,6 +36,7 @@ import { FrequencyImportModal } from './frequency/FrequencyImportModal'
 import { FrequencyBulkEditModal } from './frequency/FrequencyBulkEditModal'
 import { FrequencyEditEmployeeModal } from './frequency/FrequencyEditEmployeeModal'
 import { useToast } from '@/hooks/use-toast'
+import { cn } from '@/lib/utils'
 
 export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -44,7 +45,6 @@ export default function Frequency() {
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false)
   const [viewingEmployee, setViewingEmployee] = useState<any | null>(null)
 
-  // Now tracks selected employee 'matricula's instead of individual record IDs
   const [selectedMatriculas, setSelectedMatriculas] = useState<Set<string>>(new Set())
 
   const itemsPerPage = 20
@@ -66,8 +66,10 @@ export default function Frequency() {
         map.set(matricula, {
           matricula,
           nome: r.nome || 'Sem Nome',
-          localizacao: r.localizacao || '-',
+          dataAdmissao: r.dataAdmissao || '-',
           departmentName: r.departmentName || r.departamento || '-',
+          localizacao: r.localizacao || '-',
+          horasTrabalhadasDias: r.horasTrabalhadasDias || '',
           periodoPonto: r.periodoPonto || '-',
           recordIds: [],
         })
@@ -135,10 +137,8 @@ export default function Frequency() {
   const handleExportPDF = () => {
     const recordsToExport =
       selectedMatriculas.size > 0
-        ? records.filter((r) => selectedMatriculas.has(r.matricula || 'N/A'))
-        : records.filter((r) =>
-            filteredEmployees.some((e) => e.matricula === (r.matricula || 'N/A')),
-          )
+        ? groupedEmployees.filter((e) => selectedMatriculas.has(e.matricula))
+        : filteredEmployees
 
     if (recordsToExport.length === 0) return
 
@@ -155,99 +155,38 @@ export default function Frequency() {
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
 
-    const grouped = new Map<string, typeof recordsToExport>()
-    recordsToExport.forEach((r) => {
-      const mat = r.matricula || 'N/A'
-      if (!grouped.has(mat)) grouped.set(mat, [])
-      grouped.get(mat)!.push(r)
-    })
+    let contentHtml = `
+      <table>
+        <thead>
+          <tr>
+            <th>Matrícula</th>
+            <th>Nome</th>
+            <th>Data de Admissão</th>
+            <th>Departamento</th>
+            <th>Localização</th>
+            <th>Horas Trabalhadas (dias)</th>
+          </tr>
+        </thead>
+        <tbody>
+    `
 
-    let contentHtml = ''
-
-    grouped.forEach((empRecords, matricula) => {
-      empRecords.sort((a, b) => {
-        const [d1, m1, y1] = (a.dia || '').split('/')
-        const [d2, m2, y2] = (b.dia || '').split('/')
-        if (!y1 || !y2) return 0
-        return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
-      })
-
-      const first = empRecords[0]
-      let diasTrab = 0
-      let faltas = 0
-      let abonos = 0
-
-      const rowsHtml = empRecords
-        .map((r) => {
-          // New strict 3-condition logic applied to exports
-          const hasDia = Boolean(r.dia && r.dia !== '-')
-          const hasBatidas = Boolean(
-            (r.batidas && r.batidas !== '-') || (r.entrada1 && r.entrada1 !== '-'),
-          )
-          const hasHoras = Boolean(r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-')
-
-          const isWorked = hasDia && hasBatidas && hasHoras
-
-          if (isWorked) {
-            const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
-            diasTrab += valDias > 0 ? valDias : 1.0
-          }
-
-          const motivo = (r.motivos || '').toLowerCase()
-          if (!isWorked && motivo.includes('falta')) faltas++
-          if (motivo.includes('abono')) abonos++
-
-          return `
-            <tr>
-              <td>${r.dia || '-'}</td>
-              <td>${r.entrada1 || '-'}</td>
-              <td>${r.saida1 || '-'}</td>
-              <td>${r.entrada2 || '-'}</td>
-              <td>${r.saida2 || '-'}</td>
-              <td><strong>${r.horasTrabalhadas || '-'}</strong></td>
-              <td>${r.motivos || '-'}</td>
-            </tr>
-          `
-        })
-        .join('')
-
+    recordsToExport.forEach((emp) => {
       contentHtml += `
-        <div class="employee-section">
-          <div class="emp-header">
-            <h2>${first.nome}</h2>
-            <p><strong>Matrícula:</strong> ${matricula} | <strong>Departamento:</strong> ${first.departmentName} | <strong>Período:</strong> ${first.periodoPonto}</p>
-          </div>
-          <table>
-            <thead>
-              <tr>
-                <th>Data</th>
-                <th>Entrada 1</th>
-                <th>Saída 1</th>
-                <th>Entrada 2</th>
-                <th>Saída 2</th>
-                <th>Total Horas</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>${rowsHtml}</tbody>
-          </table>
-          <div class="summary">
-            <div class="summary-box">
-              <span>Horas Trabalhadas (dias)</span>
-              <strong>${diasTrab.toFixed(2)}</strong>
-            </div>
-            <div class="summary-box">
-              <span>Faltas</span>
-              <strong>${faltas}</strong>
-            </div>
-            <div class="summary-box">
-              <span>Abonos</span>
-              <strong>${abonos}</strong>
-            </div>
-          </div>
-        </div>
+        <tr>
+          <td>${emp.matricula}</td>
+          <td>${emp.nome}</td>
+          <td>${emp.dataAdmissao}</td>
+          <td>${emp.departmentName}</td>
+          <td>${emp.localizacao}</td>
+          <td><strong>${emp.horasTrabalhadasDias}</strong></td>
+        </tr>
       `
     })
+
+    contentHtml += `
+        </tbody>
+      </table>
+    `
 
     const html = `
       <html>
@@ -258,28 +197,18 @@ export default function Frequency() {
             .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 15px; }
             h1 { color: #1e3a8a; margin: 0; font-size: 26px; font-weight: 700; }
             .header p { color: #64748b; margin-top: 8px; font-size: 14px; }
-            .employee-section { margin-bottom: 50px; page-break-inside: avoid; }
-            .emp-header { margin-bottom: 20px; background: #f8fafc; border-left: 4px solid #3b82f6; padding: 15px 20px; border-radius: 0 8px 8px 0; }
-            .emp-header h2 { margin: 0 0 8px 0; font-size: 18px; color: #0f172a; }
-            .emp-header p { margin: 0; font-size: 13px; color: #475569; }
             table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
             th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
             th { background-color: #f1f5f9; font-weight: 700; color: #475569; text-transform: uppercase; font-size: 11px; border-bottom: 2px solid #cbd5e1; }
             td { color: #334155; }
-            .summary { display: flex; gap: 20px; margin-top: 25px; }
-            .summary-box { flex: 1; background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-            .summary-box span { font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
-            .summary-box strong { font-size: 20px; color: #1d4ed8; }
             @media print {
               body { padding: 0; }
-              .employee-section { page-break-after: always; }
-              .employee-section:last-child { page-break-after: auto; }
             }
           </style>
         </head>
         <body>
           <div class="header">
-            <h1>Relatório Executivo - Espelho de Ponto</h1>
+            <h1>Relatório de Frequência Consolidado</h1>
             <p>Gerado em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}</p>
           </div>
           ${contentHtml}
@@ -296,38 +225,24 @@ export default function Frequency() {
   const handleExportExcel = () => {
     const recordsToExport =
       selectedMatriculas.size > 0
-        ? records.filter((r) => selectedMatriculas.has(r.matricula || 'N/A'))
-        : records.filter((r) =>
-            filteredEmployees.some((e) => e.matricula === (r.matricula || 'N/A')),
-          )
-
-    const sortedRecords = [...recordsToExport].sort((a, b) => {
-      if (a.matricula !== b.matricula) return (a.matricula || '').localeCompare(b.matricula || '')
-      const [d1, m1, y1] = (a.dia || '').split('/')
-      const [d2, m2, y2] = (b.dia || '').split('/')
-      if (!y1 || !y2) return 0
-      return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
-    })
+        ? groupedEmployees.filter((e) => selectedMatriculas.has(e.matricula))
+        : filteredEmployees
 
     const ALL_KEYS = [
       'matricula',
       'nome',
+      'dataAdmissao',
       'departmentName',
       'localizacao',
-      'dia',
-      'batidas',
       'horasTrabalhadasDias',
-      'motivos',
     ]
     const HEADERS = [
       'Matrícula',
       'Nome',
+      'Data de Admissão',
       'Departamento',
       'Localização',
-      'Dia',
-      'Batidas',
-      'Horas Trab. (dias)',
-      'Status/Abono',
+      'Horas Trabalhadas (dias)',
     ]
 
     let xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n`
@@ -341,7 +256,7 @@ export default function Frequency() {
     })
     xml += `      </Row>\n`
 
-    sortedRecords.forEach((r) => {
+    recordsToExport.forEach((r) => {
       xml += `      <Row>\n`
       ALL_KEYS.forEach((k) => {
         const val = (r as any)[k] || ''
@@ -363,7 +278,7 @@ export default function Frequency() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `espelho_ponto_${new Date().getTime()}.xls`
+    link.download = `frequencia_consolidada_${new Date().getTime()}.xls`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -382,15 +297,11 @@ export default function Frequency() {
     const uniqueEmployees = new Set()
 
     adminRecords.forEach((r) => {
-      const hasDia = Boolean(r.dia && r.dia !== '-')
-      const hasBatidas = Boolean(
-        (r.batidas && r.batidas !== '-') || (r.entrada1 && r.entrada1 !== '-'),
-      )
-      const hasHoras = Boolean(r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-')
-
-      if (hasDia && hasBatidas && hasHoras) {
-        const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
-        totalHorasDias += valDias > 0 ? valDias : 1.0
+      if (r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-') {
+        const valDias = parseFloat(r.horasTrabalhadasDias.replace(',', '.'))
+        if (!isNaN(valDias)) {
+          totalHorasDias += valDias
+        }
       }
       if (r.matricula) uniqueEmployees.add(r.matricula)
     })
@@ -399,19 +310,19 @@ export default function Frequency() {
   }, [records])
 
   return (
-    <div className="container mx-auto py-8 space-y-6 animate-fade-in-up">
+    <div className={cn('container mx-auto py-8 space-y-6 animate-fade-in-up')}>
       <Tabs defaultValue="registros" className="w-full">
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Espelho de Ponto</h1>
             <p className="text-muted-foreground mt-1">
-              Gerencie a frequência de forma escalável. Mais de 1000 colaboradores suportados.
+              Gerencie a frequência de forma escalável importando a planilha simplificada.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
             <TabsList className="w-full sm:w-auto">
               <TabsTrigger value="registros" className="flex-1 sm:flex-none">
-                Registros Diários
+                Registros Consolidados
               </TabsTrigger>
               <TabsTrigger value="resumo" className="flex-1 sm:flex-none">
                 Resumo por Depto
@@ -528,7 +439,7 @@ export default function Frequency() {
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                   <h3 className="text-lg font-medium">Nenhum dado importado</h3>
                   <p className="text-muted-foreground mt-2 max-w-sm mx-auto">
-                    Faça o upload do espelho de ponto para visualizar a frequência consolidada.
+                    Faça o upload da planilha simplificada para visualizar a frequência consolidada.
                   </p>
                   <Button
                     onClick={() => setIsImportModalOpen(true)}
@@ -565,13 +476,19 @@ export default function Frequency() {
                             <TableHead className="w-auto text-xs font-semibold tracking-wider uppercase">
                               Nome
                             </TableHead>
-                            <TableHead className="w-[20%] hidden md:table-cell text-xs font-semibold tracking-wider uppercase">
+                            <TableHead className="w-[15%] hidden sm:table-cell text-xs font-semibold tracking-wider uppercase">
+                              Data de Admissão
+                            </TableHead>
+                            <TableHead className="w-[15%] hidden md:table-cell text-xs font-semibold tracking-wider uppercase">
                               Departamento
                             </TableHead>
                             <TableHead className="w-[15%] hidden lg:table-cell text-xs font-semibold tracking-wider uppercase">
                               Localização
                             </TableHead>
-                            <TableHead className="w-[110px] text-center text-xs font-semibold tracking-wider uppercase">
+                            <TableHead className="w-[15%] text-xs font-semibold tracking-wider uppercase">
+                              Horas Trabalhadas (dias)
+                            </TableHead>
+                            <TableHead className="w-[140px] text-center text-xs font-semibold tracking-wider uppercase">
                               Ações
                             </TableHead>
                           </TableRow>
@@ -600,23 +517,29 @@ export default function Frequency() {
                               <TableCell className="truncate font-medium pr-4" title={e.nome}>
                                 {e.nome}
                               </TableCell>
+                              <TableCell className="hidden sm:table-cell text-sm text-slate-500">
+                                {e.dataAdmissao}
+                              </TableCell>
                               <TableCell
-                                className="truncate text-sm text-slate-500 hidden md:table-cell pr-4"
+                                className="hidden md:table-cell truncate text-sm text-slate-500 pr-4"
                                 title={e.departmentName}
                               >
                                 {e.departmentName}
                               </TableCell>
                               <TableCell
-                                className="truncate text-sm text-slate-500 hidden lg:table-cell pr-4"
+                                className="hidden lg:table-cell truncate text-sm text-slate-500 pr-4"
                                 title={e.localizacao}
                               >
                                 {e.localizacao}
+                              </TableCell>
+                              <TableCell className="text-slate-700 font-semibold">
+                                {e.horasTrabalhadasDias}
                               </TableCell>
                               <TableCell className="text-center px-2">
                                 <div className="flex items-center justify-center gap-1">
                                   <Button
                                     variant="ghost"
-                                    size="icon"
+                                    size="sm"
                                     onClick={() =>
                                       setViewingEmployee({
                                         matricula: e.matricula,
@@ -625,22 +548,11 @@ export default function Frequency() {
                                         periodoPonto: e.periodoPonto,
                                       })
                                     }
-                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
-                                    title="Ver Espelho de Ponto"
+                                    className="h-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                    title="Visualizar / Editar"
                                   >
-                                    <Eye className="h-4 w-4" />
-                                  </Button>
-                                  <Button
-                                    variant="ghost"
-                                    size="icon"
-                                    onClick={() => {
-                                      setSelectedMatriculas(new Set([e.matricula]))
-                                      setIsBulkEditModalOpen(true)
-                                    }}
-                                    className="h-8 w-8 text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                    title="Editar Registros"
-                                  >
-                                    <Edit className="h-4 w-4" />
+                                    <Eye className="h-4 w-4 mr-1.5" />
+                                    Visualizar / Editar
                                   </Button>
                                 </div>
                               </TableCell>
@@ -649,7 +561,7 @@ export default function Frequency() {
                           {paginatedEmployees.length === 0 && (
                             <TableRow>
                               <TableCell
-                                colSpan={6}
+                                colSpan={8}
                                 className="h-24 text-center text-muted-foreground"
                               >
                                 Nenhum colaborador encontrado para esta busca.
@@ -725,7 +637,7 @@ export default function Frequency() {
                       {adminSummary.totalHorasDias.toFixed(2)}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Dias de trabalho acumulados no período usando regras estritas.
+                      Soma das horas trabalhadas informadas na planilha.
                     </p>
                   </CardContent>
                 </Card>
