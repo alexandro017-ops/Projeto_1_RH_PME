@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Upload, Search, Edit, Trash2, FileText, Download, Eye, Clock, Users } from 'lucide-react'
 import { useHrStore } from '@/stores/useHrStore'
 import { Button } from '@/components/ui/button'
@@ -25,71 +25,68 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
+import {
+  Pagination,
+  PaginationContent,
+  PaginationItem,
+  PaginationNext,
+  PaginationPrevious,
+} from '@/components/ui/pagination'
 import { FrequencyImportModal } from './frequency/FrequencyImportModal'
 import { FrequencyBulkEditModal } from './frequency/FrequencyBulkEditModal'
 import { FrequencyEditEmployeeModal } from './frequency/FrequencyEditEmployeeModal'
 import { useToast } from '@/hooks/use-toast'
 
-const COLUMNS = [
-  { key: 'matricula', label: 'Matrícula' },
-  { key: 'nome', label: 'Nome' },
-  { key: 'departamento', label: 'Nº do Departamento' },
-  { key: 'departmentName', label: 'Nome do Departamento' },
-]
-
 export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
+  const [currentPage, setCurrentPage] = useState(1)
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false)
   const [viewingEmployee, setViewingEmployee] = useState<any | null>(null)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
-  const { toast } = useToast()
+  const itemsPerPage = 50
 
+  const { toast } = useToast()
   const records = useHrStore((state) => state.frequencyRecords)
   const deleteFrequencyRecords = useHrStore((state) => state.deleteFrequencyRecords)
 
-  const groupedRecords = useMemo(() => {
-    const groups = new Map<string, any>()
-    records.forEach((r) => {
-      const matricula = r.matricula || `sem-matricula-${r.id}`
-      if (!groups.has(matricula)) {
-        groups.set(matricula, {
-          id: matricula,
-          matricula: r.matricula,
-          nome: r.nome || r.employeeName,
-          departamento: r.departamento || r.departmentNumber,
-          departmentName: r.departmentName || '',
-          dataAdmissao: r.dataAdmissao,
-          periodoPonto: r.periodoPonto || '',
-          _rawIds: [r.id],
-        })
-      } else {
-        groups.get(matricula)._rawIds.push(r.id)
-      }
-    })
-    return Array.from(groups.values())
-  }, [records])
+  // Reset pagination when search changes
+  useEffect(() => {
+    setCurrentPage(1)
+  }, [searchTerm])
 
-  const filteredGroups = useMemo(() => {
-    return groupedRecords.filter(
-      (g) =>
-        (g.nome || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (g.matricula || '').includes(searchTerm) ||
-        (g.departmentName || '').toLowerCase().includes(searchTerm.toLowerCase()),
+  const filteredRecords = useMemo(() => {
+    return records.filter(
+      (r) =>
+        (r.nome || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (r.matricula || '').includes(searchTerm) ||
+        (r.departmentName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (r.dia || '').includes(searchTerm) ||
+        (r.localizacao || '').toLowerCase().includes(searchTerm.toLowerCase()),
     )
-  }, [groupedRecords, searchTerm])
+  }, [records, searchTerm])
 
-  const selectedRawIds = useMemo(() => {
-    return filteredGroups.filter((g) => selectedIds.has(g.id)).flatMap((g) => g._rawIds)
-  }, [filteredGroups, selectedIds])
+  const totalPages = Math.ceil(filteredRecords.length / itemsPerPage)
 
-  const allSelected = filteredGroups.length > 0 && selectedIds.size === filteredGroups.length
-  const isIndeterminate = selectedIds.size > 0 && selectedIds.size < filteredGroups.length
+  const paginatedRecords = useMemo(() => {
+    return filteredRecords.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+  }, [filteredRecords, currentPage])
+
+  const allSelectedOnPage =
+    paginatedRecords.length > 0 && paginatedRecords.every((r) => selectedIds.has(r.id))
+  const someSelectedOnPage =
+    paginatedRecords.some((r) => selectedIds.has(r.id)) && !allSelectedOnPage
 
   const handleSelectAll = (checked: boolean) => {
-    if (checked) setSelectedIds(new Set(filteredGroups.map((g) => g.id)))
-    else setSelectedIds(new Set())
+    const next = new Set(selectedIds)
+    if (checked) {
+      paginatedRecords.forEach((r) => next.add(r.id))
+    } else {
+      paginatedRecords.forEach((r) => next.delete(r.id))
+    }
+    setSelectedIds(next)
   }
 
   const handleSelectRow = (id: string, checked: boolean) => {
@@ -100,34 +97,49 @@ export default function Frequency() {
   }
 
   const handleDeleteSelected = () => {
-    deleteFrequencyRecords(selectedRawIds)
+    deleteFrequencyRecords(Array.from(selectedIds))
     toast({
       title: 'Registros excluídos',
-      description: `Os registros dos colaboradores selecionados foram removidos.`,
+      description: `${selectedIds.size} registros foram removidos.`,
     })
     setSelectedIds(new Set())
   }
 
   const handleExportPDF = () => {
-    const groupsToExport =
-      selectedIds.size > 0 ? filteredGroups.filter((g) => selectedIds.has(g.id)) : filteredGroups
+    const recordsToExport =
+      selectedIds.size > 0 ? filteredRecords.filter((r) => selectedIds.has(r.id)) : filteredRecords
 
-    if (groupsToExport.length === 0) return
+    if (recordsToExport.length === 0) return
+
+    if (recordsToExport.length > 3000) {
+      toast({
+        title: 'Exportação muito grande',
+        description:
+          'Por favor, selecione ou filtre uma quantidade menor de registros para exportar em PDF.',
+        variant: 'destructive',
+      })
+      return
+    }
 
     const printWindow = window.open('', '_blank')
     if (!printWindow) return
 
+    const grouped = new Map<string, typeof recordsToExport>()
+    recordsToExport.forEach((r) => {
+      if (!grouped.has(r.matricula!)) grouped.set(r.matricula!, [])
+      grouped.get(r.matricula!)!.push(r)
+    })
+
     let contentHtml = ''
 
-    groupsToExport.forEach((g) => {
-      const empRecords = records
-        .filter((r) => g._rawIds.includes(r.id))
-        .sort((a, b) => {
-          const [d1, m1, y1] = (a.dia || '').split('/')
-          const [d2, m2, y2] = (b.dia || '').split('/')
-          return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
-        })
+    grouped.forEach((empRecords, matricula) => {
+      empRecords.sort((a, b) => {
+        const [d1, m1, y1] = (a.dia || '').split('/')
+        const [d2, m2, y2] = (b.dia || '').split('/')
+        return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
+      })
 
+      const first = empRecords[0]
       let diasTrab = 0
       let faltas = 0
       let abonos = 0
@@ -156,8 +168,8 @@ export default function Frequency() {
       contentHtml += `
         <div class="employee-section">
           <div class="emp-header">
-            <h2>${g.nome}</h2>
-            <p>Matrícula: ${g.matricula} | Departamento: ${g.departmentName}</p>
+            <h2>${first.nome}</h2>
+            <p>Matrícula: ${matricula} | Departamento: ${first.departmentName} | Localização: ${first.localizacao}</p>
           </div>
           <table>
             <thead>
@@ -223,11 +235,21 @@ export default function Frequency() {
   }
 
   const handleExportExcel = () => {
+    const recordsToExport =
+      selectedIds.size > 0 ? filteredRecords.filter((r) => selectedIds.has(r.id)) : filteredRecords
+
+    const sortedRecords = [...recordsToExport].sort((a, b) => {
+      if (a.matricula !== b.matricula) return (a.matricula || '').localeCompare(b.matricula || '')
+      const [d1, m1, y1] = (a.dia || '').split('/')
+      const [d2, m2, y2] = (b.dia || '').split('/')
+      return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
+    })
+
     const ALL_KEYS = [
       'matricula',
       'nome',
-      'departamento',
       'departmentName',
+      'localizacao',
       'dia',
       'entrada1',
       'saida1',
@@ -236,27 +258,34 @@ export default function Frequency() {
       'horasTrabalhadas',
       'horasTrabalhadasDias',
       'motivos',
-      'escala',
+    ]
+    const HEADERS = [
+      'Matrícula',
+      'Nome',
+      'Departamento',
+      'Localização',
+      'Dia',
+      'Entrada 1',
+      'Saída 1',
+      'Entrada 2',
+      'Saída 2',
+      'Total Horas',
+      'Horas Trab. (dias)',
+      'Motivos/Status',
     ]
 
-    const recordsToExport = filteredGroups.flatMap((g) =>
-      records.filter((r) => g._rawIds.includes(r.id)),
-    )
-
     let xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n`
-    xml += `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet" xmlns:html="http://www.w3.org/TR/REC-html40">\n`
+    xml += `<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">\n`
     xml += `  <Worksheet ss:Name="Frequencia">\n`
     xml += `    <Table>\n`
 
-    // Header
     xml += `      <Row>\n`
-    ALL_KEYS.forEach((k) => {
-      xml += `        <Cell><Data ss:Type="String">${k.toUpperCase()}</Data></Cell>\n`
+    HEADERS.forEach((k) => {
+      xml += `        <Cell><Data ss:Type="String">${k}</Data></Cell>\n`
     })
     xml += `      </Row>\n`
 
-    // Rows
-    recordsToExport.forEach((r) => {
+    sortedRecords.forEach((r) => {
       xml += `      <Row>\n`
       ALL_KEYS.forEach((k) => {
         const val = (r as any)[k] || ''
@@ -289,7 +318,6 @@ export default function Frequency() {
     })
   }
 
-  // Resumo Adm. Pessoal Logic
   const adminSummary = useMemo(() => {
     const adminRecords = records.filter(
       (r) => r.departmentName === 'Administração de Pessoal' || r.departamento === '14401001',
@@ -341,9 +369,9 @@ export default function Frequency() {
             <CardHeader className="pb-3">
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div>
-                  <CardTitle>Dados de Frequência</CardTitle>
+                  <CardTitle>Dados de Frequência Diária</CardTitle>
                   <CardDescription>
-                    {groupedRecords.length} colaboradores processados.{' '}
+                    {filteredRecords.length} registros encontrados.{' '}
                     {selectedIds.size > 0 && (
                       <span className="font-semibold text-primary">
                         {selectedIds.size} selecionado(s).
@@ -386,8 +414,8 @@ export default function Frequency() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação removerá permanentemente os registros de {selectedIds.size}{' '}
-                            colaborador(es). Essa operação não pode ser desfeita.
+                            Esta ação removerá permanentemente os {selectedIds.size} registros
+                            selecionados. Essa operação não pode ser desfeita.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -406,7 +434,7 @@ export default function Frequency() {
                   <div className="relative w-full lg:w-64 mt-2 lg:mt-0">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar colaborador..."
+                      placeholder="Buscar colaborador, local ou data..."
                       className="pl-8 h-9"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
@@ -416,12 +444,13 @@ export default function Frequency() {
               </div>
             </CardHeader>
             <CardContent>
-              {groupedRecords.length === 0 ? (
+              {records.length === 0 ? (
                 <div className="text-center py-16 px-4 border-2 border-dashed rounded-lg bg-muted/20">
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                   <h3 className="text-lg font-medium">Nenhum dado importado</h3>
                   <p className="text-muted-foreground mt-2 max-w-sm mx-auto">
-                    Faça o upload do espelho de ponto para visualizar os registros de frequência.
+                    Faça o upload do espelho de ponto para visualizar os registros diários de
+                    frequência.
                   </p>
                   <Button
                     onClick={() => setIsImportModalOpen(true)}
@@ -433,98 +462,161 @@ export default function Frequency() {
                   </Button>
                 </div>
               ) : (
-                <div className="rounded-md border overflow-hidden">
-                  <div className="overflow-x-auto overflow-y-auto max-h-[600px] relative">
-                    <Table className="min-w-max border-collapse">
-                      <TableHeader className="bg-muted/50 sticky top-0 z-20">
-                        <TableRow>
-                          <TableHead className="w-[50px] sticky left-0 z-30 bg-muted/50 shadow-[1px_0_0_0_theme(colors.border)]">
-                            <Checkbox
-                              checked={
-                                allSelected ? true : isIndeterminate ? 'indeterminate' : false
-                              }
-                              onCheckedChange={handleSelectAll}
-                              aria-label="Selecionar todos"
-                            />
-                          </TableHead>
-                          {COLUMNS.map((col) => (
-                            <TableHead
-                              key={col.key}
-                              className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider"
-                            >
-                              {col.label}
-                            </TableHead>
-                          ))}
-                          <TableHead className="w-[120px] sticky right-0 z-30 bg-muted/50 shadow-[-1px_0_0_0_theme(colors.border)] text-center">
-                            Ações
-                          </TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {filteredGroups.map((g) => (
-                          <TableRow
-                            key={g.id}
-                            className="group hover:bg-muted/50"
-                            data-state={selectedIds.has(g.id) ? 'selected' : undefined}
-                          >
-                            <TableCell className="sticky left-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[1px_0_0_0_theme(colors.border)] transition-colors">
-                              <Checkbox
-                                checked={selectedIds.has(g.id)}
-                                onCheckedChange={(checked) => handleSelectRow(g.id, !!checked)}
-                                aria-label={`Selecionar colaborador ${g.nome}`}
-                              />
-                            </TableCell>
-                            {COLUMNS.map((col) => {
-                              const val = g[col.key]
-                              return (
-                                <TableCell
-                                  key={col.key}
-                                  className="whitespace-nowrap px-4 py-3 text-sm"
-                                >
-                                  {val ? String(val) : '-'}
-                                </TableCell>
-                              )
-                            })}
-                            <TableCell className="px-4 py-3 text-center sticky right-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[-1px_0_0_0_theme(colors.border)] transition-colors">
-                              <div className="flex items-center justify-center gap-1">
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => setViewingEmployee(g)}
-                                  className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
-                                  title="Visualizar Espelho de Ponto"
-                                >
-                                  <Eye className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => {
-                                    setSelectedIds(new Set([g.id]))
-                                    setIsBulkEditModalOpen(true)
-                                  }}
-                                  className="h-8 w-8 text-muted-foreground hover:text-secondary-foreground hover:bg-secondary"
-                                  title="Editar Registro"
-                                >
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                        {filteredGroups.length === 0 && (
+                <div className="space-y-4">
+                  <div className="rounded-md border overflow-hidden">
+                    <div className="overflow-x-auto overflow-y-auto max-h-[600px] relative">
+                      <Table className="min-w-max border-collapse">
+                        <TableHeader className="bg-muted/50 sticky top-0 z-20">
                           <TableRow>
-                            <TableCell
-                              colSpan={COLUMNS.length + 2}
-                              className="h-24 text-center text-muted-foreground"
-                            >
-                              Nenhum colaborador encontrado para esta busca.
-                            </TableCell>
+                            <TableHead className="w-[50px] sticky left-0 z-30 bg-muted/50 shadow-[1px_0_0_0_theme(colors.border)]">
+                              <Checkbox
+                                checked={
+                                  allSelectedOnPage
+                                    ? true
+                                    : someSelectedOnPage
+                                      ? 'indeterminate'
+                                      : false
+                                }
+                                onCheckedChange={handleSelectAll}
+                                aria-label="Selecionar todos na página"
+                              />
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                              Matrícula
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                              Nome
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                              Localização
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                              Dia
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                              Batidas
+                            </TableHead>
+                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider text-center">
+                              Horas Trab. (dias)
+                            </TableHead>
+                            <TableHead className="w-[120px] sticky right-0 z-30 bg-muted/50 shadow-[-1px_0_0_0_theme(colors.border)] text-center">
+                              Ações
+                            </TableHead>
                           </TableRow>
-                        )}
-                      </TableBody>
-                    </Table>
+                        </TableHeader>
+                        <TableBody>
+                          {paginatedRecords.map((r) => (
+                            <TableRow
+                              key={r.id}
+                              className="group hover:bg-muted/50"
+                              data-state={selectedIds.has(r.id) ? 'selected' : undefined}
+                            >
+                              <TableCell className="sticky left-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[1px_0_0_0_theme(colors.border)] transition-colors">
+                                <Checkbox
+                                  checked={selectedIds.has(r.id)}
+                                  onCheckedChange={(checked) => handleSelectRow(r.id, !!checked)}
+                                  aria-label={`Selecionar registro ${r.id}`}
+                                />
+                              </TableCell>
+                              <TableCell className="font-medium">{r.matricula}</TableCell>
+                              <TableCell className="max-w-[200px] truncate text-sm" title={r.nome}>
+                                {r.nome}
+                              </TableCell>
+                              <TableCell className="text-sm">{r.localizacao}</TableCell>
+                              <TableCell className="whitespace-nowrap text-sm">{r.dia}</TableCell>
+                              <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
+                                {r.batidas}
+                              </TableCell>
+                              <TableCell className="text-center">
+                                <Badge
+                                  variant={r.horasTrabalhadasDias === '1' ? 'default' : 'secondary'}
+                                  className="font-mono text-xs"
+                                >
+                                  {r.horasTrabalhadasDias}
+                                </Badge>
+                              </TableCell>
+                              <TableCell className="px-4 py-3 text-center sticky right-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[-1px_0_0_0_theme(colors.border)] transition-colors">
+                                <div className="flex items-center justify-center gap-1">
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() =>
+                                      setViewingEmployee({
+                                        matricula: r.matricula,
+                                        nome: r.nome,
+                                        departmentName: r.departmentName,
+                                        periodoPonto: r.periodoPonto,
+                                      })
+                                    }
+                                    className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                                    title="Visualizar Espelho de Ponto do Colaborador"
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    onClick={() => {
+                                      setSelectedIds(new Set([r.id]))
+                                      setIsBulkEditModalOpen(true)
+                                    }}
+                                    className="h-8 w-8 text-muted-foreground hover:text-secondary-foreground hover:bg-secondary"
+                                    title="Editar Registro Diário"
+                                  >
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                          {paginatedRecords.length === 0 && (
+                            <TableRow>
+                              <TableCell
+                                colSpan={8}
+                                className="h-24 text-center text-muted-foreground"
+                              >
+                                Nenhum registro encontrado para esta busca.
+                              </TableCell>
+                            </TableRow>
+                          )}
+                        </TableBody>
+                      </Table>
+                    </div>
                   </div>
+
+                  {totalPages > 1 && (
+                    <div className="flex justify-center pt-2">
+                      <Pagination>
+                        <PaginationContent>
+                          <PaginationItem>
+                            <PaginationPrevious
+                              onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                              className={
+                                currentPage === 1
+                                  ? 'pointer-events-none opacity-50'
+                                  : 'cursor-pointer'
+                              }
+                            />
+                          </PaginationItem>
+                          <PaginationItem>
+                            <span className="text-sm text-muted-foreground px-4">
+                              Página {currentPage} de {totalPages}
+                            </span>
+                          </PaginationItem>
+                          <PaginationItem>
+                            <PaginationNext
+                              onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                              className={
+                                currentPage === totalPages
+                                  ? 'pointer-events-none opacity-50'
+                                  : 'cursor-pointer'
+                              }
+                            />
+                          </PaginationItem>
+                        </PaginationContent>
+                      </Pagination>
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
@@ -592,7 +684,7 @@ export default function Frequency() {
       <FrequencyBulkEditModal
         open={isBulkEditModalOpen}
         onOpenChange={setIsBulkEditModalOpen}
-        selectedIds={selectedRawIds}
+        selectedIds={Array.from(selectedIds)}
         onClearSelection={() => setSelectedIds(new Set())}
       />
     </div>

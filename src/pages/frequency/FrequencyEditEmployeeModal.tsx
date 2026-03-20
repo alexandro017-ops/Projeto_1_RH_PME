@@ -22,7 +22,12 @@ import { Clock, CalendarX, CheckCircle2 } from 'lucide-react'
 interface FrequencyEditEmployeeModalProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  employeeData: any | null
+  employeeData: {
+    matricula?: string
+    nome?: string
+    departmentName?: string
+    periodoPonto?: string
+  } | null
 }
 
 export function FrequencyEditEmployeeModal({
@@ -33,9 +38,9 @@ export function FrequencyEditEmployeeModal({
   const allRecords = useHrStore((state) => state.frequencyRecords)
 
   const employeeRecords = useMemo(() => {
-    if (!employeeData) return []
+    if (!employeeData?.matricula) return []
     return allRecords
-      .filter((r) => employeeData._rawIds.includes(r.id))
+      .filter((r) => r.matricula === employeeData.matricula)
       .sort((a, b) => {
         const [d1, m1, y1] = (a.dia || '').split('/')
         const [d2, m2, y2] = (b.dia || '').split('/')
@@ -63,7 +68,7 @@ export function FrequencyEditEmployeeModal({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] flex flex-col p-0 gap-0">
+      <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col p-0 gap-0">
         <DialogHeader className="p-6 pb-4 border-b">
           <DialogTitle className="text-xl">Espelho de Ponto - {employeeData?.nome}</DialogTitle>
           <DialogDescription className="flex flex-wrap gap-x-4 gap-y-2 mt-2">
@@ -80,16 +85,16 @@ export function FrequencyEditEmployeeModal({
         </DialogHeader>
 
         <div className="flex-1 overflow-auto p-6 bg-muted/10">
-          <div className="rounded-md border bg-background overflow-hidden">
+          <div className="rounded-md border bg-background overflow-hidden mb-6 shadow-sm">
             <Table>
               <TableHeader className="bg-muted/50 sticky top-0 z-10">
                 <TableRow>
-                  <TableHead>Data</TableHead>
+                  <TableHead className="w-[120px]">Data</TableHead>
                   <TableHead>Entrada 1</TableHead>
                   <TableHead>Saída 1</TableHead>
                   <TableHead>Entrada 2</TableHead>
                   <TableHead>Saída 2</TableHead>
-                  <TableHead>Total Horas</TableHead>
+                  <TableHead className="font-bold">Total Horas</TableHead>
                   <TableHead>Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -97,24 +102,24 @@ export function FrequencyEditEmployeeModal({
                 {employeeRecords.map((r, i) => (
                   <TableRow key={r.id || i} className="hover:bg-muted/50">
                     <TableCell className="font-medium whitespace-nowrap">{r.dia || '-'}</TableCell>
-                    <TableCell>{r.entrada1 || '-'}</TableCell>
-                    <TableCell>{r.saida1 || '-'}</TableCell>
-                    <TableCell>{r.entrada2 || '-'}</TableCell>
-                    <TableCell>{r.saida2 || '-'}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.entrada1 || '-'}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.saida1 || '-'}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.entrada2 || '-'}</TableCell>
+                    <TableCell className="text-muted-foreground">{r.saida2 || '-'}</TableCell>
                     <TableCell>
-                      {r.horasTrabalhadas ? (
-                        <span className="font-medium">{r.horasTrabalhadas}</span>
+                      {r.horasTrabalhadas && r.horasTrabalhadas !== '-' ? (
+                        <span className="font-bold">{r.horasTrabalhadas}</span>
                       ) : (
-                        '-'
+                        <span className="text-muted-foreground">-</span>
                       )}
                     </TableCell>
                     <TableCell>
                       {r.motivos?.toLowerCase().includes('falta') ? (
-                        <Badge className="bg-red-100 text-red-800 border-red-200 hover:bg-red-100">
+                        <Badge className="bg-red-100 text-red-800 border-red-200 hover:bg-red-100/80">
                           Falta
                         </Badge>
                       ) : r.motivos?.toLowerCase().includes('abono') ? (
-                        <Badge className="bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-100">
+                        <Badge className="bg-orange-100 text-orange-800 border-orange-200 hover:bg-orange-100/80">
                           Abono
                         </Badge>
                       ) : r.motivos ? (
@@ -130,7 +135,7 @@ export function FrequencyEditEmployeeModal({
                 {employeeRecords.length === 0 && (
                   <TableRow>
                     <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                      Nenhum registro encontrado.
+                      Nenhum registro encontrado para o período.
                     </TableCell>
                   </TableRow>
                 )}
@@ -138,7 +143,7 @@ export function FrequencyEditEmployeeModal({
             </Table>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mt-6">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Card className="shadow-none border-primary/20 bg-primary/5">
               <CardContent className="p-4 flex items-center gap-4">
                 <div className="bg-primary/10 p-3 rounded-full">
