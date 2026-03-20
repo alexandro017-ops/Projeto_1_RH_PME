@@ -26,6 +26,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { Badge } from '@/components/ui/badge'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useToast } from '@/hooks/use-toast'
 import {
   UploadCloud,
@@ -38,7 +39,7 @@ import {
 } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { FrequencyRecord } from '@/lib/types'
-import { cn, parseCSVLine } from '@/lib/utils'
+import { cn, parseCSVLine, formatWorkedTime } from '@/lib/utils'
 
 interface DailyRecord {
   id: string
@@ -58,10 +59,12 @@ const EditableCell = ({
   value = '',
   onChange,
   className,
+  formatDisplay,
 }: {
   value: string
   onChange: (val: string) => void
   className?: string
+  formatDisplay?: (val: string) => string
 }) => {
   const [localValue, setLocalValue] = useState(value)
   const [isFocused, setIsFocused] = useState(false)
@@ -79,9 +82,16 @@ const EditableCell = ({
     if (e.key === 'Enter') e.currentTarget.blur()
   }
 
+  const displayValue = isFocused
+    ? localValue
+    : formatDisplay
+      ? formatDisplay(localValue)
+      : localValue
+
   return (
     <Input
-      value={localValue}
+      type="text"
+      value={displayValue}
       onChange={(e) => setLocalValue(e.target.value)}
       onFocus={() => setIsFocused(true)}
       onBlur={handleBlur}
@@ -703,6 +713,20 @@ export function FrequencyImportModal({
                         <TableHead>Nome</TableHead>
                         <TableHead>Departamento</TableHead>
                         <TableHead>Dia</TableHead>
+                        <TableHead className="text-center w-28">
+                          <TooltipProvider delayDuration={300}>
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <span className="cursor-help border-b border-dashed border-muted-foreground/50 pb-0.5">
+                                  Qtd / Horas
+                                </span>
+                              </TooltipTrigger>
+                              <TooltipContent>
+                                <p>Quantidade de Dias (ex: 1) ou Duração (ex: 06:00h)</p>
+                              </TooltipContent>
+                            </Tooltip>
+                          </TooltipProvider>
+                        </TableHead>
                         <TableHead>Batidas</TableHead>
                         <TableHead>Motivo(s)</TableHead>
                       </TableRow>
@@ -751,6 +775,14 @@ export function FrequencyImportModal({
                             <EditableCell
                               value={r.dia}
                               onChange={(v) => handleCellChange(r.id, 'dia', v)}
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.horas}
+                              onChange={(v) => handleCellChange(r.id, 'horas', v)}
+                              className="text-center font-medium"
+                              formatDisplay={formatWorkedTime}
                             />
                           </TableCell>
                           <TableCell className="p-0 border-r border-border/50">

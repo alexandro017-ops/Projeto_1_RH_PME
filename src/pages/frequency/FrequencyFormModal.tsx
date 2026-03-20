@@ -25,10 +25,11 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import useHrStore from '@/stores/useHrStore'
 import { useToast } from '@/hooks/use-toast'
 import { FrequencyRecord, DailyFrequencyRecord } from '@/lib/types'
-import { cn } from '@/lib/utils'
+import { cn, formatWorkedTime } from '@/lib/utils'
 
 const DailyRow = ({
   dr,
@@ -38,6 +39,8 @@ const DailyRow = ({
   onChange: (id: string, field: string, val: string) => void
 }) => {
   const [local, setLocal] = useState(dr)
+  const [focusedField, setFocusedField] = useState<string | null>(null)
+
   useEffect(() => {
     setLocal(dr)
   }, [dr])
@@ -119,14 +122,18 @@ const DailyRow = ({
               ? 'text-emerald-600'
               : 'text-slate-600',
           )}
-          value={local.horasTrabalhadas}
+          value={
+            focusedField === 'horasTrabalhadas'
+              ? local.horasTrabalhadas
+              : formatWorkedTime(local.horasTrabalhadas)
+          }
+          onFocus={() => setFocusedField('horasTrabalhadas')}
+          onBlur={() => setFocusedField(null)}
           onChange={(e) => {
             setLocal({ ...local, horasTrabalhadas: e.target.value })
             onChange(dr.id, 'horasTrabalhadas', e.target.value)
           }}
-          type="number"
-          step="0.5"
-          min="0"
+          type="text"
         />
       </TableCell>
       <TableCell className="p-0">
@@ -450,7 +457,20 @@ export function FrequencyFormModal({
                     <TableHead className="w-16">Dia</TableHead>
                     <TableHead>Batidas</TableHead>
                     <TableHead className="w-24 text-center">Horas Extr</TableHead>
-                    <TableHead className="w-28 text-center">Trab. (dias)</TableHead>
+                    <TableHead className="w-28 text-center">
+                      <TooltipProvider delayDuration={300}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <span className="cursor-help border-b border-dashed border-muted-foreground/50 pb-0.5">
+                              Qtd / Horas
+                            </span>
+                          </TooltipTrigger>
+                          <TooltipContent>
+                            <p>Quantidade de Dias (ex: 1) ou Duração (ex: 06:00h)</p>
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </TableHead>
                     <TableHead>Motivo(s)</TableHead>
                   </TableRow>
                 </TableHeader>

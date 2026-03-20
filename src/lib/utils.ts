@@ -64,3 +64,25 @@ export function parseCSVLine(text: string, sep: string): string[] {
   result.push(cell.trim())
   return result
 }
+
+/**
+ * Formats a worked time value to a human-readable format.
+ * Examples: "06" -> "06:00h", "1" -> "1", "0" -> "0", "Abono" -> "Abono"
+ */
+export function formatWorkedTime(val: string | number | undefined): string {
+  if (val === undefined || val === null) return ''
+  const strVal = String(val).trim()
+  if (!strVal) return ''
+
+  const num = parseFloat(strVal.replace(',', '.'))
+  if (isNaN(num)) return strVal
+
+  if (num === 0) return '0'
+  if (num === 1) return '1'
+  if (num > 0 && num <= 24) {
+    const h = Math.floor(num)
+    const m = Math.round((num - h) * 60)
+    return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}h`
+  }
+  return strVal
+}

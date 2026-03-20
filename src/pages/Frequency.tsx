@@ -45,6 +45,7 @@ import useHrStore from '@/stores/useHrStore'
 import { FrequencyFormModal } from './frequency/FrequencyFormModal'
 import { FrequencyImportModal } from './frequency/FrequencyImportModal'
 import { FrequencyRecord } from '@/lib/types'
+import { formatWorkedTime } from '@/lib/utils'
 
 export default function Frequency() {
   const { frequencies, employees, deleteFrequency, deleteFrequencies } = useHrStore()
@@ -163,7 +164,7 @@ export default function Frequency() {
             Batidas: dr.batidas,
             Dia: dObj.toLocaleDateString('pt-BR'),
             'Horas Extr': dr.horasExtras,
-            'Horas Trabalhadas (dias)': dr.horasTrabalhadas,
+            'Horas Trabalhadas (dias)': formatWorkedTime(dr.horasTrabalhadas),
             'Motivo(s)': dr.motivos,
           })
         })
@@ -275,7 +276,7 @@ export default function Frequency() {
                       <th style="width: 50px">Dia</th>
                       <th>Batidas</th>
                       <th class="text-center" style="width: 80px">Horas Extras</th>
-                      <th class="text-center" style="width: 100px">Dias Trabalhados</th>
+                      <th class="text-center" style="width: 100px">Qtd / Horas</th>
                       <th>Motivo / Ocorrência</th>
                     </tr>
                   </thead>
@@ -295,7 +296,7 @@ export default function Frequency() {
                           <td>${dObj.toLocaleDateString('pt-BR', { weekday: 'short' })}</td>
                           <td>${dr.batidas || '-'}</td>
                           <td class="text-center">${dr.horasExtras || '-'}</td>
-                          <td class="text-center" style="font-weight: ${tr > 0 ? 'bold' : 'normal'}">${dr.horasTrabalhadas}</td>
+                          <td class="text-center" style="font-weight: ${tr > 0 ? 'bold' : 'normal'}">${formatWorkedTime(dr.horasTrabalhadas)}</td>
                           <td>${dr.motivos || '-'}</td>
                         </tr>
                         `
