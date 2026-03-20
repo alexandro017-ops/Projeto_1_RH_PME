@@ -183,13 +183,14 @@ export function FrequencyImportModal({
         (h) => h.includes('batida') || h.includes('marcacao') || h.includes('marcação'),
       )
 
-      // Robust capture for Motivo(s) column
+      // Robust capture for Motivo(s) column including AE column cases
       const idxMotivos = headers.findIndex(
         (h) =>
           h.includes('motivo') ||
           h === 'motivo(s)' ||
           h.includes('ocorrência') ||
-          h.includes('ocorrencia'),
+          h.includes('ocorrencia') ||
+          h === 'motivos',
       )
 
       if (idxMatricula === -1) {
@@ -275,7 +276,7 @@ export function FrequencyImportModal({
       }
       const s = map.get(row.matricula)
 
-      const hrStr = row.horas || ''
+      const hrStr = String(row.horas || '').trim()
       const hr = parseTimeOrNumber(hrStr)
       const normDate = normalizeDateStr(row.dia)
 
@@ -284,8 +285,8 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      // Strict Validation: Values must be explicitly "01" or > 0. Blank values skip accumulation.
-      if (hrStr.trim() !== '' && hr > 0) {
+      // Strict Validation: Values must be explicitly "01" or > 0. Blank/0 values skip accumulation.
+      if (hrStr !== '' && hr > 0) {
         s.worked += hr
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
@@ -322,20 +323,40 @@ export function FrequencyImportModal({
 
     return Array.from(map.values()).map((s) => {
       const emp = employees.find((e) => e.matricula === s.matricula)
-      let deptCode = emp?.deptCode
-      let deptName = s.departamento || emp?.department
+      let deptCode = emp?.deptCode || ''
+      let deptName = s.departamento || emp?.department || ''
 
-      if (!deptCode && s.departamento) {
-        const parts = s.departamento.split('-').map((p: string) => p.trim())
-        if (parts.length > 1 && !isNaN(Number(parts[0]))) {
-          deptCode = parts[0]
-          deptName = parts.slice(1).join(' - ')
+      // Attempt to resolve numeric code to human-readable name using CustomerRules
+      if (s.departamento) {
+        const ruleByCode = customerRules.find(
+          (r) => String(r['Nº DEPARTAMENTO']) === String(s.departamento),
+        )
+        if (ruleByCode && ruleByCode['NOME']) {
+          deptCode = ruleByCode['Nº DEPARTAMENTO']
+          deptName = ruleByCode['NOME']
+        } else {
+          const parts = s.departamento.split('-').map((p: string) => p.trim())
+          if (parts.length > 1 && !isNaN(Number(parts[0]))) {
+            deptCode = parts[0]
+            deptName = parts.slice(1).join(' - ')
+          }
         }
       }
 
+      // Final cross-check with customerRules
       const rule = customerRules.find(
         (r) => r['Nº DEPARTAMENTO'] === deptCode || r['NOME'] === deptName,
       )
+
+      if (rule) {
+        deptCode = rule['Nº DEPARTAMENTO'] || deptCode
+        deptName = rule['NOME'] || deptName
+      }
+
+      // If we still just have a numeric deptName, and a deptCode, try to fallback to emp
+      if (!isNaN(Number(deptName)) && emp?.department && isNaN(Number(emp.department))) {
+        deptName = emp.department
+      }
 
       s.workedDates.sort()
       s.absenceDates.sort()
@@ -380,12 +401,12 @@ export function FrequencyImportModal({
           }
 
           const empDaily = empDailyRaw.map((r) => {
-            const hrStr = r.horas || ''
+            const hrStr = String(r.horas || '').trim()
             const hr = parseTimeOrNumber(hrStr)
 
             let horasTrabalhadas = '0'
             // Strict adherence to logic: no row presence fallback, explicit numeric evaluation
-            if (hrStr.trim() !== '' && hr > 0) {
+            if (hrStr !== '' && hr > 0) {
               horasTrabalhadas = String(hr)
             }
 
@@ -425,7 +446,7 @@ export function FrequencyImportModal({
       if (finalFrequencies.length > 0) {
         // Department Mapping propagation to ensure descriptive names show up globally
         summaryData.forEach((s) => {
-          if (s.empId && s.deptName) {
+          if (s.empId && s.deptName && isNaN(Number(s.deptName))) {
             updateEmployee(s.empId, { department: s.deptName })
           }
         })
@@ -749,7 +770,6 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
                       <TableRow>
                         <TableHead>Colaborador</TableHead>
                         <TableHead>Matrícula</TableHead>
-                        <TableHead>Nº Dept.</TableHead>
                         <TableHead>Departamento</TableHead>
                         <TableHead className="text-center">Dias Trab.</TableHead>
                         <TableHead className="text-center">Faltas</TableHead>
@@ -769,8 +789,9 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
                             )}
                           </TableCell>
                           <TableCell className="text-muted-foreground">{s.matricula}</TableCell>
-                          <TableCell className="text-muted-foreground">{s.deptCode}</TableCell>
-                          <TableCell className="text-muted-foreground">{s.deptName}</TableCell>
+                          <TableCell className="text-muted-foreground">
+                            {s.deptName || s.deptCode}
+                          </TableCell>
                           <TableCell className="text-center font-bold text-emerald-600">
                             {s.worked}
                           </TableCell>

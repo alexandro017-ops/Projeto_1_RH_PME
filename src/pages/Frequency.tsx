@@ -262,7 +262,7 @@ export default function Frequency() {
                 <div class="info-grid">
                   <div class="info-item"><span class="info-label">Colaborador:</span> <span class="info-value">${emp?.name || '-'}</span></div>
                   <div class="info-item"><span class="info-label">Matrícula:</span> <span class="info-value">${f.matricula || emp?.matricula || '-'}</span></div>
-                  <div class="info-item"><span class="info-label">Departamento:</span> <span class="info-value">${f.departmentCode || emp?.deptCode || '-'} - ${f.departmentName || emp?.department || '-'}</span></div>
+                  <div class="info-item"><span class="info-label">Departamento:</span> <span class="info-value">${f.departmentName || emp?.department || f.departmentCode || '-'}</span></div>
                   <div class="info-item"><span class="info-label">Período:</span> <span class="info-value">${new Date(f.startDate).toLocaleDateString('pt-BR')} a ${new Date(f.endDate).toLocaleDateString('pt-BR')}</span></div>
                   <div class="info-item"><span class="info-label">CPF:</span> <span class="info-value">${emp?.cpf || '-'}</span></div>
                   <div class="info-item"><span class="info-label">Admissão:</span> <span class="info-value">${emp?.hireDate ? new Date(emp.hireDate).toLocaleDateString('pt-BR') : '-'}</span></div>
@@ -497,7 +497,6 @@ export default function Frequency() {
                 </TableHead>
                 <TableHead>Matrícula</TableHead>
                 <TableHead>Colaborador</TableHead>
-                <TableHead>Nº Departamento</TableHead>
                 <TableHead>Departamento</TableHead>
                 <TableHead>Período</TableHead>
                 <TableHead>Motivo</TableHead>
@@ -550,10 +549,7 @@ export default function Frequency() {
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground">
-                      {freq.departmentCode || emp?.deptCode || '-'}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">
-                      {freq.departmentName || emp?.department || '-'}
+                      {freq.departmentName || emp?.department || freq.departmentCode || '-'}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-xs">
                       {new Date(freq.startDate).toLocaleDateString('pt-BR')} -{' '}
@@ -642,7 +638,7 @@ export default function Frequency() {
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={10}
+                    colSpan={9}
                     className="h-32 text-center text-muted-foreground flex flex-col items-center justify-center w-full absolute inset-x-0"
                   >
                     <CalendarOff className="h-8 w-8 mb-2 opacity-20" />

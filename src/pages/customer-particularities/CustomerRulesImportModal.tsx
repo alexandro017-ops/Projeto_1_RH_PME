@@ -37,8 +37,8 @@ export function CustomerRulesImportModal() {
     if (lines.length < 2) return { data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] }
 
     let headerIdx = -1
-    // Scan up to 15 lines to find the header row, perfect for handling initial descriptive rows
-    for (let i = 0; i < Math.min(lines.length, 15); i++) {
+    // Scan up to 50 lines to find the header row, perfect for handling initial descriptive rows
+    for (let i = 0; i < Math.min(lines.length, 50); i++) {
       const upperLine = normalizeStr(lines[i])
       if (upperLine.includes('N° DEPARTAMENTO') || upperLine.includes('DEPARTAMENTO')) {
         headerIdx = i
@@ -99,13 +99,40 @@ export function CustomerRulesImportModal() {
     return { data: parsedData, errors }
   }
 
-  const handleFile = (file: File) => {
+  const handleFile = async (file: File) => {
     if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-      loadSampleData()
-      toast({
-        title: 'Planilha Lida',
-        description: 'Dados simulados extraídos do arquivo Excel para demonstração.',
-      })
+      setIsUploading(true)
+      try {
+        const loadXLSX = () =>
+          new Promise<any>((resolve, reject) => {
+            if ((window as any).XLSX) return resolve((window as any).XLSX)
+            const script = document.createElement('script')
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+            script.onload = () => resolve((window as any).XLSX)
+            script.onerror = reject
+            document.head.appendChild(script)
+          })
+
+        const XLSX = await loadXLSX()
+        const buffer = await file.arrayBuffer()
+        const workbook = XLSX.read(buffer, { type: 'array' })
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+        const csv = XLSX.utils.sheet_to_csv(firstSheet, { FS: '\t' })
+
+        setPastedData(csv)
+        setIsUploading(false)
+        toast({
+          title: 'Planilha Carregada',
+          description: 'Dados extraídos nativamente com sucesso. Clique em Processar Importação.',
+        })
+      } catch (err) {
+        setIsUploading(false)
+        toast({
+          title: 'Erro de Leitura',
+          description: 'Falha ao analisar arquivo Excel. Tente colar os dados.',
+          variant: 'destructive',
+        })
+      }
       return
     }
 
