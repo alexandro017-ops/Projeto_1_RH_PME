@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect, useMemo } from 'react'
 import {
   Dialog,
   DialogContent,
@@ -10,11 +10,82 @@ import {
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useToast } from '@/hooks/use-toast'
-import { UploadCloud, Loader2, FileText, CheckCircle2, AlertCircle } from 'lucide-react'
+import {
+  UploadCloud,
+  Loader2,
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  Trash2,
+  Calculator,
+  Calendar,
+} from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
 import { FrequencyRecord } from '@/lib/types'
 import { cn, parseCSVLine } from '@/lib/utils'
+
+interface DailyRecord {
+  id: string
+  matricula: string
+  nome: string
+  departamento: string
+  dia: string
+  horas: string
+  faltas: string
+  atestados: string
+  batidas: string
+  _edited?: boolean
+}
+
+const EditableCell = ({
+  value = '',
+  onChange,
+  className,
+}: {
+  value: string
+  onChange: (val: string) => void
+  className?: string
+}) => {
+  const [localValue, setLocalValue] = useState(value)
+  const [isFocused, setIsFocused] = useState(false)
+
+  useEffect(() => {
+    if (!isFocused) setLocalValue(value)
+  }, [value, isFocused])
+
+  const handleBlur = () => {
+    setIsFocused(false)
+    if (localValue !== value) onChange(localValue)
+  }
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter') e.currentTarget.blur()
+  }
+
+  return (
+    <Input
+      value={localValue}
+      onChange={(e) => setLocalValue(e.target.value)}
+      onFocus={() => setIsFocused(true)}
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+      className={cn(
+        'h-9 text-xs border-transparent hover:border-input focus:border-input focus:bg-background shadow-none px-2 py-1 rounded-sm bg-transparent focus:relative focus:z-10',
+        className,
+      )}
+    />
+  )
+}
 
 export function FrequencyImportModal({
   open,
@@ -24,146 +95,30 @@ export function FrequencyImportModal({
   onOpenChange: (o: boolean) => void
 }) {
   const { toast } = useToast()
-  const { employees, importFrequencies } = useHrStore()
+  const { employees, customerRules, importFrequencies } = useHrStore()
 
+  const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
-  const [importErrors, setImportErrors] = useState<string[]>([])
+  const [isDragging, setIsDragging] = useState(false)
+
+  const [rawData, setRawData] = useState<DailyRecord[]>([])
+  const [parseErrors, setParseErrors] = useState<string[]>([])
   const [importSuccess, setImportSuccess] = useState<{ created: number; updated: number } | null>(
     null,
   )
-  const [isDragging, setIsDragging] = useState(false)
 
-  const parseData = (text: string) => {
-    const lines = text.split(/\r?\n/).filter((l) => l.trim().length > 0)
-    if (lines.length < 2) return { data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] }
-
-    const firstLine = lines[0]
-    let separator = ','
-    if (firstLine.includes('\t')) separator = '\t'
-    else if (firstLine.includes(';')) separator = ';'
-
-    const headers = parseCSVLine(firstLine, separator).map((h) => h.trim().toUpperCase())
-
-    const idxMatricula = headers.findIndex(
-      (h) => h === 'MATRÍCULA' || h === 'MATRICULA' || h === 'MATR',
-    )
-    const idxDia = headers.findIndex((h) => h === 'DIA' || h === 'DATA' || h === 'DATA DE ADMISSÃO')
-    const idxHoras = headers.findIndex(
-      (h) => h === 'HORAS TRABALHADAS' || h === 'HORAS TRABALHADAS (DIAS)',
-    )
-    const idxDiasTrab = headers.findIndex((h) => h === 'DIAS TRABALHADOS')
-    const idxFaltas = headers.findIndex((h) => h === 'FALTAS' || h === 'FALTA')
-    const idxAfastamentos = headers.findIndex(
-      (h) => h === 'AFASTAMENTOS' || h === 'ATESTADOS' || h === 'ATESTADO',
-    )
-    const idxBatidas = headers.findIndex((h) => h === 'BATIDAS')
-
-    if (idxMatricula === -1) {
-      return {
-        data: [],
-        errors: ['A coluna "Matrícula" é obrigatória para mapear os colaboradores.'],
-      }
+  const parseTimeOrNumber = (val: string) => {
+    if (!val || val.toLowerCase() === 'não') return 0
+    if (val.toLowerCase() === 'sim') return 1
+    if (val.includes(':')) {
+      const [h, m] = val.split(':').map(Number)
+      return (h || 0) + (m || 0) / 60
     }
-
-    const map = new Map<string, any>()
-
-    for (let i = 1; i < lines.length; i++) {
-      const columns = parseCSVLine(lines[i], separator)
-      if (columns.length < 2) continue
-
-      const matricula = columns[idxMatricula]
-      if (!matricula) continue
-
-      if (!map.has(matricula)) {
-        map.set(matricula, {
-          days: 0,
-          minDate: '',
-          maxDate: '',
-          faltas: 0,
-          afastamentos: 0,
-        })
-      }
-
-      const rec = map.get(matricula)!
-
-      if (idxDiasTrab !== -1) {
-        // Aggregated logic
-        const dt = parseFloat(columns[idxDiasTrab].replace(',', '.')) || 0
-        rec.days = dt
-      } else {
-        // Detailed rows logic (Espelho de Ponto)
-        const dia = idxDia !== -1 ? columns[idxDia] : ''
-        const horas = idxHoras !== -1 ? columns[idxHoras] : ''
-        const faltas = idxFaltas !== -1 ? columns[idxFaltas] : ''
-        const afastamentos = idxAfastamentos !== -1 ? columns[idxAfastamentos] : ''
-        const batidas = idxBatidas !== -1 ? columns[idxBatidas] : ''
-
-        const isFalta =
-          faltas && faltas !== '0' && faltas !== '00:00' && faltas.toLowerCase() !== 'não'
-        const isAfastamento =
-          afastamentos &&
-          afastamentos !== '0' &&
-          afastamentos !== '00:00' &&
-          afastamentos.toLowerCase() !== 'não'
-        const hasBatidas = batidas && batidas.length > 2
-
-        // If the employee didn't miss work, and there are hours or punches registered, count as worked day
-        if (
-          !isFalta &&
-          !isAfastamento &&
-          (hasBatidas || (horas && horas !== '00:00' && horas !== '0'))
-        ) {
-          rec.days += 1
-        }
-
-        if (isFalta) rec.faltas += 1
-        if (isAfastamento) rec.afastamentos += 1
-
-        if (dia) {
-          const dateStr = dia.split(' ')[0]
-          if (!rec.minDate) rec.minDate = dateStr
-          else rec.maxDate = dateStr
-        }
-      }
-    }
-
-    const resultData: Partial<FrequencyRecord>[] = []
-    const errors: string[] = []
-
-    map.forEach((val, matricula) => {
-      const emp = employees.find((e) => e.matricula === matricula)
-      if (emp) {
-        let reason = 'Trabalho Regular'
-        if (val.faltas > 0) reason += ` c/ ${val.faltas} Falta(s)`
-        if (val.afastamentos > 0) reason += ` c/ Atestado(s)`
-
-        const formatDt = (d: string) => {
-          if (!d) return new Date().toISOString().split('T')[0]
-          if (d.includes('/')) {
-            const parts = d.split('/')
-            if (parts.length === 3) return `${parts[2]}-${parts[1]}-${parts[0]}`
-          }
-          return new Date().toISOString().split('T')[0]
-        }
-
-        resultData.push({
-          employeeId: emp.id,
-          daysWorked: val.days || 0,
-          startDate: formatDt(val.minDate),
-          endDate: formatDt(val.maxDate || val.minDate),
-          reason: reason,
-          status: 'Aprovado',
-        })
-      } else {
-        errors.push(`Matrícula ${matricula} não encontrada no cadastro de colaboradores.`)
-      }
-    })
-
-    return { data: resultData, errors }
+    return parseFloat(val.replace(',', '.')) || 0
   }
 
-  const handleImport = () => {
+  const handleAnalyze = () => {
     if (!pastedData.trim()) {
       return toast({
         title: 'Aviso',
@@ -172,56 +127,243 @@ export function FrequencyImportModal({
       })
     }
 
-    setIsUploading(true)
-    setImportErrors([])
-    setImportSuccess(null)
+    setStep('processing')
 
     setTimeout(() => {
-      const { data, errors } = parseData(pastedData)
+      const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
+      if (lines.length < 2) {
+        setParseErrors(['Dados insuficientes ou sem cabeçalho.'])
+        setRawData([])
+        setStep('preview')
+        return
+      }
 
-      if (data.length > 0) {
-        const res = importFrequencies(data)
-        setImportSuccess(res)
-        toast({
-          title: 'Importação concluída',
-          description: `${res.created} novos registros processados e ${res.updated} atualizados.`,
+      const firstLine = lines[0]
+      let separator = ','
+      if (firstLine.includes('\t')) separator = '\t'
+      else if (firstLine.includes(';')) separator = ';'
+
+      const headers = parseCSVLine(firstLine, separator).map((h) =>
+        h
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, ''),
+      )
+
+      const idxMatricula = headers.findIndex((h) => h.includes('matricula') || h === 'matr')
+      const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('funcionario'))
+      const idxDepto = headers.findIndex((h) => h.includes('departamento') || h.includes('setor'))
+      const idxDia = headers.findIndex((h) => h.includes('dia') || h.includes('data'))
+      const idxHoras = headers.findIndex(
+        (h) => h.includes('horas trabalhadas') || h.includes('horas'),
+      )
+      const idxFaltas = headers.findIndex((h) => h.includes('falta'))
+      const idxAtestados = headers.findIndex(
+        (h) => h.includes('atestado') || h.includes('afastamento'),
+      )
+      const idxBatidas = headers.findIndex((h) => h.includes('batida') || h.includes('marcacao'))
+
+      if (idxMatricula === -1) {
+        setParseErrors(['A coluna "Matrícula" é obrigatória.'])
+        setRawData([])
+        setStep('preview')
+        return
+      }
+
+      const data: DailyRecord[] = []
+      const errors: string[] = []
+
+      for (let i = 1; i < lines.length; i++) {
+        const columns = parseCSVLine(lines[i], separator)
+        if (columns.length < 2) continue
+
+        const matricula = columns[idxMatricula]?.trim()
+        if (!matricula) continue
+
+        data.push({
+          id: Math.random().toString(36).substr(2, 9),
+          matricula,
+          nome: idxNome !== -1 ? columns[idxNome]?.trim() : '',
+          departamento: idxDepto !== -1 ? columns[idxDepto]?.trim() : '',
+          dia: idxDia !== -1 ? columns[idxDia]?.trim() : '',
+          horas: idxHoras !== -1 ? columns[idxHoras]?.trim() : '0',
+          faltas: idxFaltas !== -1 ? columns[idxFaltas]?.trim() : '0',
+          atestados: idxAtestados !== -1 ? columns[idxAtestados]?.trim() : '0',
+          batidas: idxBatidas !== -1 ? columns[idxBatidas]?.trim() : '',
         })
       }
 
-      if (errors.length > 0) {
-        setImportErrors(errors)
-      } else if (data.length === 0) {
-        setImportErrors(['Nenhum dado válido de frequência encontrado para importar.'])
-      }
-
-      setIsUploading(false)
-    }, 1000)
+      setRawData(data)
+      setParseErrors(errors)
+      setStep('preview')
+    }, 500)
   }
 
-  const handleFile = (file: File) => {
-    if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-      loadSampleData()
-      toast({
-        title: 'Planilha Carregada',
-        description: 'Dados extraídos do arquivo Excel para demonstração.',
-      })
-      return
-    }
+  const summaryData = useMemo(() => {
+    const map = new Map<string, any>()
 
-    const reader = new FileReader()
-    reader.onload = (event) => {
-      const text = event.target?.result as string
-      setPastedData(text)
+    rawData.forEach((row) => {
+      if (!map.has(row.matricula)) {
+        map.set(row.matricula, {
+          matricula: row.matricula,
+          nome: row.nome,
+          worked: 0,
+          faltas: 0,
+          atestados: 0,
+          minDate: row.dia,
+          maxDate: row.dia,
+        })
+      }
+      const s = map.get(row.matricula)
+
+      const hr = parseTimeOrNumber(row.horas)
+      const f = parseTimeOrNumber(row.faltas)
+      const a = parseTimeOrNumber(row.atestados)
+
+      if ((hr > 0 || row.batidas.length > 3) && f === 0 && a === 0) s.worked++
+      if (f > 0) s.faltas++
+      if (a > 0) s.atestados++
+
+      if (row.dia) {
+        const dStr = row.dia.split(' ')[0]
+        if (!s.minDate || dStr < s.minDate) s.minDate = dStr
+        if (!s.maxDate || dStr > s.maxDate) s.maxDate = dStr
+      }
+    })
+
+    return Array.from(map.values()).map((s) => {
+      const emp = employees.find((e) => e.matricula === s.matricula)
+      const rule = customerRules.find(
+        (r) => r['Nº DEPARTAMENTO'] === emp?.deptCode || r['NOME'] === emp?.department,
+      )
+
+      const expectedDays = rule?.vrDias || 22
+      const vrValue = emp?.vrDiario || rule?.vrValorDiario || 45.0
+      const vtValue = emp?.vtDiario || rule?.vtValorDiario || 18.5
+
+      const diff = s.worked - expectedDays
+
+      return {
+        ...s,
+        empId: emp?.id,
+        periodo:
+          rule?.periodoPontoInicio && rule?.periodoPontoFim
+            ? `Dia ${rule.periodoPontoInicio} a ${rule.periodoPontoFim}`
+            : 'Padrão (Mês)',
+        expectedDays,
+        devVR: diff < 0 ? Math.abs(diff) * vrValue : 0,
+        reembVR: diff > 0 ? diff * vrValue : 0,
+        devVT: diff < 0 ? Math.abs(diff) * vtValue : 0,
+        reembVT: diff > 0 ? diff * vtValue : 0,
+      }
+    })
+  }, [rawData, employees, customerRules])
+
+  const handleImport = () => {
+    setIsUploading(true)
+
+    setTimeout(() => {
+      const finalFrequencies: Partial<FrequencyRecord>[] = summaryData
+        .filter((s) => s.empId)
+        .map((s) => {
+          const formatDt = (d: string) => {
+            if (!d) return new Date().toISOString().split('T')[0]
+            if (d.includes('/')) {
+              const parts = d.split('/')
+              if (parts.length >= 3) return `${parts[2]}-${parts[1]}-${parts[0]}`
+            }
+            return new Date().toISOString().split('T')[0]
+          }
+
+          let reason = 'Trabalho Regular'
+          if (s.faltas > 0 || s.atestados > 0) {
+            reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados})`
+          }
+
+          return {
+            employeeId: s.empId,
+            startDate: formatDt(s.minDate),
+            endDate: formatDt(s.maxDate),
+            daysWorked: s.worked,
+            reason,
+            status: 'Aprovado',
+          }
+        })
+
+      if (finalFrequencies.length > 0) {
+        const res = importFrequencies(finalFrequencies)
+        setImportSuccess(res)
+      } else {
+        setParseErrors(['Nenhum colaborador correspondente encontrado no sistema.'])
+      }
+
+      setStep('success')
+      setIsUploading(false)
+    }, 800)
+  }
+
+  const handleFile = async (f: File) => {
+    setPastedData('')
+    setStep('input')
+
+    if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
+      setIsUploading(true)
+      try {
+        const loadXLSX = () =>
+          new Promise<any>((resolve, reject) => {
+            if ((window as any).XLSX) return resolve((window as any).XLSX)
+            const script = document.createElement('script')
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+            script.onload = () => resolve((window as any).XLSX)
+            script.onerror = reject
+            document.head.appendChild(script)
+          })
+
+        const XLSX = await loadXLSX()
+        const buffer = await f.arrayBuffer()
+        const workbook = XLSX.read(buffer, { type: 'array' })
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+        const csv = XLSX.utils.sheet_to_csv(firstSheet, { FS: '\t' })
+
+        setPastedData(csv)
+        setIsUploading(false)
+        toast({
+          title: 'Planilha Carregada',
+          description: 'Dados extraídos nativamente com sucesso. Analise para prosseguir.',
+        })
+      } catch (err) {
+        setIsUploading(false)
+        toast({
+          title: 'Erro de Leitura',
+          description: 'Falha ao analisar arquivo Excel. Tente colar os dados.',
+          variant: 'destructive',
+        })
+      }
+    } else {
+      const reader = new FileReader()
+      reader.onload = (e) => setPastedData(e.target?.result as string)
+      reader.readAsText(f)
     }
-    reader.readAsText(file)
   }
 
   const loadSampleData = () => {
-    setPastedData(`Matrícula\tNome\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas
-EMP-001\tAna Silva\t01/05/2024\t08:00\t0\t0\t09:00 - 18:00
-EMP-001\tAna Silva\t02/05/2024\t08:00\t0\t0\t09:00 - 18:00
-EMP-002\tCarlos Souza\t01/05/2024\t08:00\t0\t0\t08:00 - 17:00
-EMP-002\tCarlos Souza\t02/05/2024\t00:00\t1\t0\t`)
+    setPastedData(`Matrícula\tNome\tDepartamento\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas
+EMP-001\tAna Silva\tTecnologia\t01/05/2024\t08:00\t0\t0\t09:00 - 18:00
+EMP-001\tAna Silva\tTecnologia\t02/05/2024\t08:00\t0\t0\t09:00 - 18:00
+EMP-001\tAna Silva\tTecnologia\t03/05/2024\t00:00\t1\t0\t
+EMP-002\tCarlos Souza\tRH\t01/05/2024\t08:00\t0\t0\t08:00 - 17:00
+EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
+  }
+
+  const handleCellChange = (id: string, field: keyof DailyRecord, value: string) => {
+    setRawData((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, [field]: value, _edited: true } : r)),
+    )
+  }
+
+  const handleDeleteRow = (id: string) => {
+    setRawData((prev) => prev.filter((r) => r.id !== id))
   }
 
   return (
@@ -232,127 +374,405 @@ EMP-002\tCarlos Souza\t02/05/2024\t00:00\t1\t0\t`)
           onOpenChange(o)
           if (!o) {
             setPastedData('')
-            setImportErrors([])
+            setRawData([])
+            setParseErrors([])
             setImportSuccess(null)
+            setStep('input')
           }
         }
       }}
     >
-      <DialogContent className="max-w-3xl max-h-[90vh] overflow-hidden flex flex-col">
-        <DialogHeader className="shrink-0">
+      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col p-0">
+        <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Importe o relatório de ponto ou espelho para calcular automaticamente os dias
-            trabalhados. O sistema utiliza a coluna Matrícula para identificar o colaborador.
+            Importe o relatório de ponto para calcular os dias trabalhados e projeções de
+            reembolso/devolução.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 py-4 overflow-y-auto flex-1 pr-2">
-          <div
-            className={cn(
-              'flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-muted/30 p-6 rounded-lg border-2 border-dashed transition-colors',
-              isDragging ? 'border-primary bg-primary/5' : 'border-border',
-            )}
-            onDragOver={(e) => {
-              e.preventDefault()
-              setIsDragging(true)
-            }}
-            onDragLeave={(e) => {
-              e.preventDefault()
-              setIsDragging(false)
-            }}
-            onDrop={(e) => {
-              e.preventDefault()
-              setIsDragging(false)
-              if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0])
-            }}
-          >
-            <div className="flex-1 w-full flex flex-col items-center sm:items-start text-center sm:text-left">
-              <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
-              <Label htmlFor="freq-file-upload" className="mb-2 block cursor-pointer">
-                Arraste o arquivo CSV/Excel ou clique para selecionar
-              </Label>
-              <Input
-                id="freq-file-upload"
-                type="file"
-                accept=".csv, .txt, .tsv, .xlsx, .xls"
-                onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
-                disabled={isUploading}
-                className="w-full bg-background hidden"
-              />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => document.getElementById('freq-file-upload')?.click()}
+        <div className="flex-1 overflow-y-auto p-6 pt-2 min-h-[400px]">
+          {step === 'input' && (
+            <div className="space-y-4 animate-in fade-in duration-300">
+              <div
+                className={cn(
+                  'flex flex-col sm:flex-row items-start sm:items-center gap-4 bg-muted/30 p-6 rounded-lg border-2 border-dashed transition-colors',
+                  isDragging ? 'border-primary bg-primary/5' : 'border-border',
+                )}
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDragging(true)
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault()
+                  setIsDragging(false)
+                }}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  setIsDragging(false)
+                  if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0])
+                }}
               >
-                Procurar Arquivo
-              </Button>
-            </div>
-            <div className="flex flex-col gap-1 items-center justify-center pt-2 sm:pt-6">
-              <span className="text-xs text-muted-foreground font-medium uppercase">ou</span>
-            </div>
-            <div className="pt-2 sm:pt-6 w-full sm:w-auto">
-              <Button
-                variant="secondary"
-                onClick={loadSampleData}
-                className="w-full"
-                disabled={isUploading}
-              >
-                <FileText className="mr-2 h-4 w-4" /> Dados de Exemplo
-              </Button>
-            </div>
-          </div>
-
-          <div className="space-y-2">
-            <Label>Área de Transferência (Cole os dados aqui)</Label>
-            <textarea
-              className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono whitespace-pre"
-              value={pastedData}
-              onChange={(e) => setPastedData(e.target.value)}
-              placeholder="Ex: Matrícula&#9;Nome&#9;Dias Trabalhados..."
-              disabled={isUploading}
-            />
-          </div>
-
-          {importErrors.length > 0 && (
-            <div className="bg-destructive/10 text-destructive border border-destructive/20 p-4 rounded-md text-sm">
-              <div className="flex items-center gap-2 font-bold mb-2">
-                <AlertCircle className="h-4 w-4" /> Problemas Encontrados:
+                <div className="flex-1 w-full flex flex-col items-center sm:items-start text-center sm:text-left">
+                  <UploadCloud className="h-8 w-8 text-muted-foreground mb-2" />
+                  <Label htmlFor="freq-file-upload" className="mb-2 block cursor-pointer">
+                    Arraste o arquivo CSV/Excel ou clique para selecionar
+                  </Label>
+                  <Input
+                    id="freq-file-upload"
+                    type="file"
+                    accept=".csv, .txt, .tsv, .xlsx, .xls"
+                    onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
+                    disabled={isUploading}
+                    className="w-full bg-background hidden"
+                  />
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => document.getElementById('freq-file-upload')?.click()}
+                  >
+                    {isUploading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      'Procurar Arquivo'
+                    )}
+                  </Button>
+                </div>
+                <div className="flex flex-col gap-1 items-center justify-center pt-2 sm:pt-6">
+                  <span className="text-xs text-muted-foreground font-medium uppercase">ou</span>
+                </div>
+                <div className="pt-2 sm:pt-6 w-full sm:w-auto">
+                  <Button
+                    variant="secondary"
+                    onClick={loadSampleData}
+                    className="w-full"
+                    disabled={isUploading}
+                  >
+                    <FileText className="mr-2 h-4 w-4" /> Dados de Exemplo
+                  </Button>
+                </div>
               </div>
-              <ul className="list-disc pl-5 space-y-1 max-h-32 overflow-y-auto">
-                {importErrors.map((err, i) => (
-                  <li key={i}>{err}</li>
-                ))}
-              </ul>
+
+              <div className="space-y-2">
+                <Label>Área de Transferência (Cole os dados aqui)</Label>
+                <textarea
+                  className="flex min-h-[200px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono whitespace-pre"
+                  value={pastedData}
+                  onChange={(e) => setPastedData(e.target.value)}
+                  placeholder={`Estrutura Esperada:\nMatrícula\tNome\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas`}
+                  disabled={isUploading}
+                />
+              </div>
             </div>
           )}
 
-          {importSuccess && (
-            <div className="bg-emerald-500/10 text-emerald-700 border border-emerald-500/20 p-4 rounded-md text-sm">
-              <div className="flex items-center gap-2 font-bold">
-                <CheckCircle2 className="h-4 w-4" /> Frequências processadas com sucesso!
+          {step === 'processing' && (
+            <div className="flex flex-col items-center justify-center py-16 space-y-6 animate-in fade-in zoom-in duration-300">
+              <Loader2 className="h-12 w-12 text-primary animate-spin" />
+              <div className="text-center space-y-2 w-full max-w-md">
+                <h3 className="text-xl font-semibold">Analisando Espelho de Ponto...</h3>
+                <p className="text-sm text-muted-foreground font-medium">
+                  Cruzando dados de frequência com regras de cliente e benefícios.
+                </p>
               </div>
-              <p className="mt-1 ml-6">
-                {importSuccess.created} novos registros inseridos e {importSuccess.updated}{' '}
-                atualizados.
+            </div>
+          )}
+
+          {step === 'preview' && (
+            <div className="space-y-4 animate-in fade-in duration-300 h-full flex flex-col">
+              <div className="bg-muted p-4 rounded-md flex justify-between items-center shrink-0">
+                <div>
+                  <h4 className="font-semibold text-lg">Validação e Análise</h4>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    <strong className="text-foreground">{rawData.length}</strong> registros lidos,
+                    agrupados em <strong className="text-foreground">{summaryData.length}</strong>{' '}
+                    colaboradores.
+                  </p>
+                </div>
+                <Button variant="outline" size="sm" onClick={() => setStep('input')}>
+                  Voltar
+                </Button>
+              </div>
+
+              {parseErrors.length > 0 && (
+                <div className="bg-destructive/10 text-destructive border border-destructive/20 p-4 rounded-md text-sm shrink-0">
+                  <div className="font-bold flex items-center gap-2 mb-2">
+                    <AlertCircle className="h-4 w-4" /> Alertas
+                  </div>
+                  <ul className="list-disc pl-5 space-y-1 max-h-24 overflow-y-auto">
+                    {parseErrors.map((e, i) => (
+                      <li key={i}>{e}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              <Tabs defaultValue="detalhes" className="flex-1 flex flex-col min-h-0">
+                <TabsList className="grid w-full grid-cols-2 shrink-0">
+                  <TabsTrigger value="detalhes">Detalhes (Registros Diários)</TabsTrigger>
+                  <TabsTrigger value="resumo">Resumo & Reembolsos</TabsTrigger>
+                </TabsList>
+                <TabsContent
+                  value="detalhes"
+                  className="flex-1 min-h-0 overflow-auto border mt-2 rounded-md bg-background shadow-sm"
+                >
+                  <Table>
+                    <TableHeader className="bg-muted/50 sticky top-0 z-10 shadow-sm">
+                      <TableRow>
+                        <TableHead className="w-10 px-4"></TableHead>
+                        <TableHead>Matrícula</TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Dia</TableHead>
+                        <TableHead>Horas</TableHead>
+                        <TableHead>Faltas</TableHead>
+                        <TableHead>Atestados</TableHead>
+                        <TableHead>Batidas</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {rawData.slice(0, 100).map((r) => (
+                        <TableRow
+                          key={r.id}
+                          className={
+                            r._edited
+                              ? 'bg-amber-50/50 hover:bg-amber-50/80 dark:bg-amber-950/30'
+                              : ''
+                          }
+                        >
+                          <TableCell className="p-0 text-center border-r border-border/50">
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                              onClick={() => handleDeleteRow(r.id)}
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.matricula}
+                              onChange={(v) => handleCellChange(r.id, 'matricula', v)}
+                              className="font-medium"
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.nome}
+                              onChange={(v) => handleCellChange(r.id, 'nome', v)}
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.dia}
+                              onChange={(v) => handleCellChange(r.id, 'dia', v)}
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.horas}
+                              onChange={(v) => handleCellChange(r.id, 'horas', v)}
+                              className="font-semibold text-center"
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.faltas}
+                              onChange={(v) => handleCellChange(r.id, 'faltas', v)}
+                              className={
+                                parseTimeOrNumber(r.faltas) > 0
+                                  ? 'text-destructive font-bold text-center'
+                                  : 'text-center'
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
+                              value={r.atestados}
+                              onChange={(v) => handleCellChange(r.id, 'atestados', v)}
+                              className={
+                                parseTimeOrNumber(r.atestados) > 0
+                                  ? 'text-amber-600 font-bold text-center'
+                                  : 'text-center'
+                              }
+                            />
+                          </TableCell>
+                          <TableCell className="p-0">
+                            <EditableCell
+                              value={r.batidas}
+                              onChange={(v) => handleCellChange(r.id, 'batidas', v)}
+                              className="text-muted-foreground"
+                            />
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {rawData.length > 100 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={8}
+                            className="text-center py-6 text-muted-foreground bg-muted/10 font-medium"
+                          >
+                            Mostrando primeiros 100 registros de {rawData.length}...
+                          </TableCell>
+                        </TableRow>
+                      )}
+                      {rawData.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={8} className="text-center py-6">
+                            Nenhum dado encontrado.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TabsContent>
+                <TabsContent
+                  value="resumo"
+                  className="flex-1 min-h-0 overflow-auto border mt-2 rounded-md bg-background shadow-sm"
+                >
+                  <Table>
+                    <TableHeader className="bg-muted/50 sticky top-0 z-10 shadow-sm">
+                      <TableRow>
+                        <TableHead>Colaborador</TableHead>
+                        <TableHead>Ciclo (Regra)</TableHead>
+                        <TableHead className="text-center">Dias Trab.</TableHead>
+                        <TableHead className="text-center">Esperado</TableHead>
+                        <TableHead className="text-right">Devolução VR</TableHead>
+                        <TableHead className="text-right">Reembolso VR</TableHead>
+                        <TableHead className="text-right">Devolução VT</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {summaryData.map((s, i) => (
+                        <TableRow key={i}>
+                          <TableCell>
+                            <div className="font-medium">{s.nome}</div>
+                            <div className="text-xs text-muted-foreground">
+                              Mat: {s.matricula}{' '}
+                              {!s.empId && (
+                                <span className="text-destructive font-bold">(Não Encontrado)</span>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1 text-xs">
+                              <Calendar className="h-3 w-3" /> {s.periodo}
+                            </div>
+                          </TableCell>
+                          <TableCell className="text-center font-bold">{s.worked}</TableCell>
+                          <TableCell className="text-center text-muted-foreground">
+                            {s.expectedDays}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {s.devVR > 0 ? (
+                              <span className="text-destructive font-bold">
+                                R$ {s.devVR.toFixed(2)}
+                              </span>
+                            ) : (
+                              '-'
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {s.reembVR > 0 ? (
+                              <span className="text-emerald-600 font-bold">
+                                R$ {s.reembVR.toFixed(2)}
+                              </span>
+                            ) : (
+                              '-'
+                            )}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {s.devVT > 0 ? (
+                              <span className="text-destructive font-bold">
+                                R$ {s.devVT.toFixed(2)}
+                              </span>
+                            ) : (
+                              '-'
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {summaryData.length === 0 && (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-6">
+                            Nenhum dado para resumir.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                </TabsContent>
+              </Tabs>
+            </div>
+          )}
+
+          {step === 'success' && (
+            <div className="py-12 flex flex-col items-center text-center space-y-4 animate-in fade-in zoom-in duration-300">
+              <div className="h-16 w-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
+                <CheckCircle2 className="h-8 w-8" />
+              </div>
+              <h3 className="text-2xl font-bold">Frequências Processadas!</h3>
+              <p className="text-muted-foreground max-w-md">
+                O espelho de ponto foi importado e as frequências agregadas foram integradas ao
+                histórico de cálculos da folha.
               </p>
+
+              <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-1">
+                    Novos Registros
+                  </p>
+                  <p className="text-3xl font-bold">{importSuccess?.created || 0}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-1">Atualizados</p>
+                  <p className="text-3xl font-bold text-primary">{importSuccess?.updated || 0}</p>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <DialogFooter className="shrink-0 pt-4 border-t">
-          <Button variant="outline" onClick={() => onOpenChange(false)} disabled={isUploading}>
-            {importSuccess ? 'Fechar' : 'Cancelar'}
-          </Button>
-          {!importSuccess && (
-            <Button onClick={handleImport} disabled={isUploading || !pastedData.trim()}>
-              {isUploading ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Processando Lançamentos...
-                </>
-              ) : (
-                'Importar Frequências'
-              )}
+        <DialogFooter className="p-6 border-t shrink-0 bg-muted/10">
+          {step === 'input' && (
+            <>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Cancelar
+              </Button>
+              <Button onClick={handleAnalyze} disabled={!pastedData.trim() || isUploading}>
+                <Calculator className="w-4 h-4 mr-2" /> Analisar Dados
+              </Button>
+            </>
+          )}
+          {step === 'preview' && (
+            <div className="flex w-full justify-between items-center">
+              <div className="text-sm text-muted-foreground">
+                Pronto para consolidar{' '}
+                <strong className="text-foreground">{summaryData.length}</strong> fechamentos.
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setStep('input')} disabled={isUploading}>
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleImport}
+                  disabled={isUploading || summaryData.length === 0}
+                  className="min-w-[200px]"
+                >
+                  {isUploading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Consolidando...
+                    </>
+                  ) : (
+                    'Importar Frequências'
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+          {step === 'success' && (
+            <Button onClick={() => onOpenChange(false)} className="w-full sm:w-auto">
+              Concluir e Fechar
             </Button>
           )}
         </DialogFooter>
