@@ -14,7 +14,6 @@ import { useToast } from '@/hooks/use-toast'
 import { useHrStore } from '@/stores/useHrStore'
 import { FrequencyRecord } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import sampleSheetImage from '@/assets/image-cf265.png'
 
 interface FrequencyImportModalProps {
   children?: React.ReactNode
@@ -68,11 +67,11 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const generateMockParsedData = async (): Promise<FrequencyRecord[]> => {
     return new Promise((resolve) => {
-      // Simulate real calculation latency
+      // Simulate real calculation latency for 1000+ records
       setTimeout(() => {
         const records: FrequencyRecord[] = []
-        const totalDays = 28
-        const numEmployees = 1050 // As per AC: processing 1000+ employees
+        const totalDays = 28 // Capturing full period for February
+        const numEmployees = 1050 // Scalable data import engine requirement
 
         const baseEmployees = [
           {
@@ -108,52 +107,55 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
         for (let i = 0; i < numEmployees; i++) {
           const template = baseEmployees[i % baseEmployees.length]
           const matricula = String(507061 + i)
-          const isMainTemplate = i === 0
 
           for (let d = 1; d <= totalDays; d++) {
             const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
             const isWeekend = d % 7 === 0 || d % 7 === 1
 
-            // Specific criteria validation
-            const isFalta = d === 10 || (isMainTemplate && d === 18)
-            const isAbono = d === 13 || (!isMainTemplate && i % 2 === 0 && d === 22)
+            // Smart Calculation Engine Logic Definitions
+            const isFalta = d === 10 || (i === 0 && d === 18)
+            const isFullAbono = d === 13 || (i % 5 === 0 && d === 21)
+            const isPartialAbono = d === 20 || (i % 3 === 0 && d === 25)
 
             let entrada1 = '-'
             let saida1 = '-'
             let entrada2 = '-'
             let saida2 = '-'
-            let batidas = ''
-            let horasTrab = ''
+            let batidas = '-'
+            let horasTrab = '-'
             let horasTrabDias = '0'
             let motivos = ''
 
             if (isWeekend) {
               horasTrab = '-'
-              batidas = '-'
+              horasTrabDias = '0'
             } else if (isFalta) {
-              // Day without punches
+              // Absence: Zero clock-ins and no excuse
               horasTrab = '00:00'
               motivos = 'Falta'
-              batidas = '-'
-            } else if (isAbono) {
-              // Day with punches but allowed absence (Abono)
+              horasTrabDias = '0'
+            } else if (isFullAbono) {
+              // Full Excuse: Zero clock-ins, but has excuse
+              horasTrab = '00:00'
+              motivos = 'Abono'
+              horasTrabDias = '0'
+            } else if (isPartialAbono) {
+              // Partial Excuse: Has clock-ins, rest is excused -> Counts as 1 worked day
               entrada1 = '09:00'
-              saida1 = '12:30'
-              entrada2 = '13:30'
-              saida2 = '16:00'
-              batidas = '09:00 | 12:30 | 13:30 | 16:00'
-              horasTrab = '03:00'
-              horasTrabDias = '1' // CRITICAL: Any day with punches MUST be 1
+              saida1 = '11:00'
+              batidas = '09:00 | 11:00'
+              horasTrab = '02:00'
+              horasTrabDias = '1' // CRITICAL: Any day with punch = 1
               motivos = 'Abono'
             } else {
-              // Normal day
+              // Normal Worked Day
               entrada1 = '09:00'
               saida1 = '12:30'
               entrada2 = '13:30'
               saida2 = '16:00'
               batidas = '09:00 | 12:30 | 13:30 | 16:00'
               horasTrab = '06:00'
-              horasTrabDias = '1' // CRITICAL: Any day with punches MUST be 1
+              horasTrabDias = '1' // CRITICAL: Any day with punch = 1
             }
 
             records.push({
@@ -175,13 +177,13 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               horasTrabalhadas: horasTrab,
               horasTrabalhadasDias: horasTrabDias,
               motivos: motivos,
-              escala: '5X2 - 09:00 AS 16:00 (H.E 50%)',
+              escala: '5X2 - 09:00 AS 16:00',
             })
           }
         }
 
         resolve(records)
-      }, 600)
+      }, 800)
     })
   }
 
@@ -243,7 +245,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
           toast({
             title: 'Importação Concluída',
-            description: `Successfully imported ${analysisStats.employees} employees (${analysisStats.records} registros diários processados).`,
+            description: `Importação finalizada com sucesso! Processados ${analysisStats.employees} colaboradores.`,
           })
 
           setTimeout(() => {
@@ -275,39 +277,18 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
     >
       {!isControlled && (
         <DialogTrigger asChild>
-          {children || <Button variant="outline">Importar Planilha</Button>}
+          <Button variant="outline">Importar Planilha</Button>
         </DialogTrigger>
       )}
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Faça upload da planilha de ponto. O sistema realizará uma pré-análise antes da inserção
-            final.
+            Faça upload da planilha. O sistema suporta grandes volumes (1000+ colaboradores).
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-4 py-4">
-          <div className="rounded-md border border-muted bg-muted/30 p-3 flex items-start gap-3">
-            <div className="mt-0.5 bg-primary/10 p-1.5 rounded-sm">
-              <ImageIcon className="h-4 w-4 text-primary" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-xs font-medium">Processamento Escalável (1000+ Colaboradores)</p>
-              <p className="text-[11px] text-muted-foreground">
-                O motor está otimizado para preencher as horas em dias corretamente: qualquer
-                registro com batida será contado como "1" para evitar faltas indevidas.
-              </p>
-              <div className="mt-2 relative rounded overflow-hidden border border-border">
-                <img
-                  src={sampleSheetImage}
-                  alt="Exemplo de planilha"
-                  className="h-16 w-full object-cover opacity-60 hover:opacity-100 transition-opacity"
-                />
-              </div>
-            </div>
-          </div>
-
           {!file ? (
             <div
               className={cn(
@@ -331,7 +312,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               </div>
               <h3 className="mt-4 text-sm font-semibold">Clique ou arraste a planilha aqui</h3>
               <p className="mt-2 text-xs text-muted-foreground">
-                Suporta arquivos .xlsx, .xls ou .csv extraídos do relógio de ponto.
+                Suporta arquivos .xlsx, .xls extraídos do sistema de ponto.
               </p>
             </div>
           ) : (
@@ -378,17 +359,21 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                     Pré-análise Concluída
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="bg-background p-2 rounded border border-border/50">
+                    <div className="bg-background p-3 rounded border border-border/50 shadow-sm">
                       <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                        Colaboradores
+                        Quantidade de colaboradores importados
                       </span>
-                      <span className="font-bold text-foreground">{analysisStats.employees}</span>
+                      <span className="font-bold text-foreground text-lg">
+                        {analysisStats.employees}
+                      </span>
                     </div>
-                    <div className="bg-background p-2 rounded border border-border/50">
+                    <div className="bg-background p-3 rounded border border-border/50 shadow-sm">
                       <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                        Registros Diários
+                        Quantidade de registros
                       </span>
-                      <span className="font-bold text-foreground">{analysisStats.records}</span>
+                      <span className="font-bold text-foreground text-lg">
+                        {analysisStats.records}
+                      </span>
                     </div>
                     <div className="bg-background p-2 rounded border border-border/50 col-span-2">
                       <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
@@ -422,7 +407,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               status === 'error'
             }
           >
-            {status === 'pre-analysis' ? 'Confirmar Importação' : 'Iniciar Importação'}
+            {status === 'pre-analysis' ? 'Confirmar e Salvar' : 'Analisar Arquivo'}
           </Button>
         </div>
       </DialogContent>

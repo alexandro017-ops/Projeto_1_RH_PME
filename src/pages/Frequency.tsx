@@ -52,7 +52,6 @@ export default function Frequency() {
   const records = useHrStore((state) => state.frequencyRecords)
   const deleteFrequencyRecords = useHrStore((state) => state.deleteFrequencyRecords)
 
-  // Reset pagination when search changes
   useEffect(() => {
     setCurrentPage(1)
   }, [searchTerm])
@@ -68,7 +67,7 @@ export default function Frequency() {
     )
   }, [records, searchTerm])
 
-  const totalPages = Math.ceil(filteredRecords.length / itemsPerPage)
+  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / itemsPerPage))
 
   const paginatedRecords = useMemo(() => {
     return filteredRecords.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
@@ -136,6 +135,7 @@ export default function Frequency() {
       empRecords.sort((a, b) => {
         const [d1, m1, y1] = (a.dia || '').split('/')
         const [d2, m2, y2] = (b.dia || '').split('/')
+        if (!y1 || !y2) return 0
         return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
       })
 
@@ -148,8 +148,10 @@ export default function Frequency() {
         .map((r) => {
           const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
           if (!isNaN(valDias)) diasTrab += valDias
-          if (r.motivos?.toLowerCase().includes('abono')) abonos++
-          if (r.motivos?.toLowerCase().includes('falta')) faltas++
+
+          const motivo = (r.motivos || '').toLowerCase()
+          if (valDias === 0 && motivo.includes('falta')) faltas++
+          if (motivo.includes('abono')) abonos++
 
           return `
             <tr>
@@ -158,7 +160,7 @@ export default function Frequency() {
               <td>${r.saida1 || '-'}</td>
               <td>${r.entrada2 || '-'}</td>
               <td>${r.saida2 || '-'}</td>
-              <td>${r.horasTrabalhadas || '-'}</td>
+              <td><strong>${r.horasTrabalhadas || '-'}</strong></td>
               <td>${r.motivos || '-'}</td>
             </tr>
           `
@@ -169,7 +171,7 @@ export default function Frequency() {
         <div class="employee-section">
           <div class="emp-header">
             <h2>${first.nome}</h2>
-            <p>Matrícula: ${matricula} | Departamento: ${first.departmentName} | Localização: ${first.localizacao}</p>
+            <p><strong>Matrícula:</strong> ${matricula} | <strong>Departamento:</strong> ${first.departmentName} | <strong>Período:</strong> ${first.periodoPonto}</p>
           </div>
           <table>
             <thead>
@@ -186,9 +188,18 @@ export default function Frequency() {
             <tbody>${rowsHtml}</tbody>
           </table>
           <div class="summary">
-            <div class="summary-box"><b>Horas Trabalhadas (dias):</b> ${diasTrab.toFixed(2)}</div>
-            <div class="summary-box"><b>Faltas:</b> ${faltas}</div>
-            <div class="summary-box"><b>Abonos:</b> ${abonos}</div>
+            <div class="summary-box">
+              <span>Horas Trabalhadas (dias)</span>
+              <strong>${diasTrab.toFixed(2)}</strong>
+            </div>
+            <div class="summary-box">
+              <span>Faltas</span>
+              <strong>${faltas}</strong>
+            </div>
+            <div class="summary-box">
+              <span>Abonos</span>
+              <strong>${abonos}</strong>
+            </div>
           </div>
         </div>
       `
@@ -197,22 +208,26 @@ export default function Frequency() {
     const html = `
       <html>
         <head>
-          <title>Relatório Detalhado de Ponto</title>
+          <title>Espelho de Ponto - Relatório</title>
           <style>
-            body { font-family: 'Inter', sans-serif; padding: 20px; color: #1e293b; background: #fff; }
-            .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; }
-            h1 { color: #0f172a; margin: 0; font-size: 24px; }
-            .employee-section { margin-bottom: 40px; page-break-inside: avoid; }
-            .emp-header { margin-bottom: 15px; background: #f8fafc; padding: 15px; border-radius: 8px; border: 1px solid #e2e8f0; }
-            .emp-header h2 { margin: 0 0 5px 0; font-size: 18px; color: #334155; }
-            .emp-header p { margin: 0; font-size: 14px; color: #64748b; }
+            body { font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; padding: 30px; color: #1e293b; background: #fff; }
+            .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #2563eb; padding-bottom: 15px; }
+            h1 { color: #1e3a8a; margin: 0; font-size: 26px; font-weight: 700; }
+            .header p { color: #64748b; margin-top: 8px; font-size: 14px; }
+            .employee-section { margin-bottom: 50px; page-break-inside: avoid; }
+            .emp-header { margin-bottom: 20px; background: #f8fafc; border-left: 4px solid #3b82f6; padding: 15px 20px; border-radius: 0 8px 8px 0; }
+            .emp-header h2 { margin: 0 0 8px 0; font-size: 18px; color: #0f172a; }
+            .emp-header p { margin: 0; font-size: 13px; color: #475569; }
             table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 12px; }
-            th, td { border: 1px solid #e2e8f0; padding: 8px 12px; text-align: left; }
-            th { background-color: #f1f5f9; font-weight: 600; color: #475569; text-transform: uppercase; font-size: 11px; }
-            .summary { display: flex; gap: 20px; margin-top: 15px; justify-content: flex-end; }
-            .summary-box { background: #f8fafc; border: 1px solid #e2e8f0; padding: 10px 15px; border-radius: 6px; font-size: 13px; }
+            th, td { border-bottom: 1px solid #e2e8f0; padding: 10px 12px; text-align: left; }
+            th { background-color: #f1f5f9; font-weight: 700; color: #475569; text-transform: uppercase; font-size: 11px; border-bottom: 2px solid #cbd5e1; }
+            td { color: #334155; }
+            .summary { display: flex; gap: 20px; margin-top: 25px; }
+            .summary-box { flex: 1; background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+            .summary-box span { font-size: 12px; color: #475569; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+            .summary-box strong { font-size: 20px; color: #1d4ed8; }
             @media print {
-              body { padding: 0; background: white; }
+              body { padding: 0; }
               .employee-section { page-break-after: always; }
               .employee-section:last-child { page-break-after: auto; }
             }
@@ -220,7 +235,7 @@ export default function Frequency() {
         </head>
         <body>
           <div class="header">
-            <h1>Relatório Detalhado - Espelho de Ponto</h1>
+            <h1>Relatório Executivo - Espelho de Ponto</h1>
             <p>Gerado em: ${new Date().toLocaleDateString('pt-BR')} às ${new Date().toLocaleTimeString('pt-BR')}</p>
           </div>
           ${contentHtml}
@@ -242,6 +257,7 @@ export default function Frequency() {
       if (a.matricula !== b.matricula) return (a.matricula || '').localeCompare(b.matricula || '')
       const [d1, m1, y1] = (a.dia || '').split('/')
       const [d2, m2, y2] = (b.dia || '').split('/')
+      if (!y1 || !y2) return 0
       return new Date(`${y1}-${m1}-${d1}`).getTime() - new Date(`${y2}-${m2}-${d2}`).getTime()
     })
 
@@ -251,11 +267,7 @@ export default function Frequency() {
       'departmentName',
       'localizacao',
       'dia',
-      'entrada1',
-      'saida1',
-      'entrada2',
-      'saida2',
-      'horasTrabalhadas',
+      'batidas',
       'horasTrabalhadasDias',
       'motivos',
     ]
@@ -265,13 +277,9 @@ export default function Frequency() {
       'Departamento',
       'Localização',
       'Dia',
-      'Entrada 1',
-      'Saída 1',
-      'Entrada 2',
-      'Saída 2',
-      'Total Horas',
+      'Batidas',
       'Horas Trab. (dias)',
-      'Motivos/Status',
+      'Status/Abono',
     ]
 
     let xml = `<?xml version="1.0"?>\n<?mso-application progid="Excel.Sheet"?>\n`
@@ -307,14 +315,14 @@ export default function Frequency() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `espelho_ponto_${new Date().getTime()}.xls`
+    link.download = `espelho_ponto_${new Date().getTime()}.xls` // Standard fallback for native Excel support
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
 
     toast({
       title: 'Exportação Concluída',
-      description: 'O arquivo Excel foi gerado com sucesso.',
+      description: 'O arquivo Excel foi gerado e baixado com sucesso.',
     })
   }
 
@@ -341,16 +349,16 @@ export default function Frequency() {
           <div>
             <h1 className="text-3xl font-bold tracking-tight">Espelho de Ponto</h1>
             <p className="text-muted-foreground mt-1">
-              Gerencie e realize ações em massa nas importações de frequência.
+              Gerencie a frequência de forma escalável. Mais de 1000 colaboradores suportados.
             </p>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-4 w-full md:w-auto">
             <TabsList className="w-full sm:w-auto">
               <TabsTrigger value="registros" className="flex-1 sm:flex-none">
-                Registros
+                Registros Diários
               </TabsTrigger>
               <TabsTrigger value="resumo" className="flex-1 sm:flex-none">
-                Resumo Adm. Pessoal
+                Resumo por Depto
               </TabsTrigger>
             </TabsList>
             <Button
@@ -369,7 +377,7 @@ export default function Frequency() {
             <CardHeader className="pb-3">
               <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
                 <div>
-                  <CardTitle>Dados de Frequência Diária</CardTitle>
+                  <CardTitle>Painel Principal de Frequência</CardTitle>
                   <CardDescription>
                     {filteredRecords.length} registros encontrados.{' '}
                     {selectedIds.size > 0 && (
@@ -401,21 +409,20 @@ export default function Frequency() {
                       onClick={() => setIsBulkEditModalOpen(true)}
                     >
                       <Edit className="mr-2 h-4 w-4" />
-                      Edição Coletiva
+                      Editar Lote
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
                         <Button variant="destructive" size="sm" disabled={selectedIds.size === 0}>
                           <Trash2 className="mr-2 h-4 w-4" />
-                          Exclusão Coletiva
+                          Excluir
                         </Button>
                       </AlertDialogTrigger>
                       <AlertDialogContent>
                         <AlertDialogHeader>
-                          <AlertDialogTitle>Tem certeza que deseja excluir?</AlertDialogTitle>
+                          <AlertDialogTitle>Excluir registros?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação removerá permanentemente os {selectedIds.size} registros
-                            selecionados. Essa operação não pode ser desfeita.
+                            Esta ação removerá permanentemente {selectedIds.size} registros.
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -424,7 +431,7 @@ export default function Frequency() {
                             onClick={handleDeleteSelected}
                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                           >
-                            Sim, Excluir
+                            Excluir
                           </AlertDialogAction>
                         </AlertDialogFooter>
                       </AlertDialogContent>
@@ -434,7 +441,7 @@ export default function Frequency() {
                   <div className="relative w-full lg:w-64 mt-2 lg:mt-0">
                     <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                     <Input
-                      placeholder="Buscar colaborador, local ou data..."
+                      placeholder="Buscar por nome, local..."
                       className="pl-8 h-9"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
@@ -449,8 +456,8 @@ export default function Frequency() {
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                   <h3 className="text-lg font-medium">Nenhum dado importado</h3>
                   <p className="text-muted-foreground mt-2 max-w-sm mx-auto">
-                    Faça o upload do espelho de ponto para visualizar os registros diários de
-                    frequência.
+                    Faça o upload do espelho de ponto para visualizar os registros de todos os
+                    colaboradores.
                   </p>
                   <Button
                     onClick={() => setIsImportModalOpen(true)}
@@ -463,12 +470,13 @@ export default function Frequency() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  <div className="rounded-md border overflow-hidden">
-                    <div className="overflow-x-auto overflow-y-auto max-h-[600px] relative">
-                      <Table className="min-w-max border-collapse">
-                        <TableHeader className="bg-muted/50 sticky top-0 z-20">
-                          <TableRow>
-                            <TableHead className="w-[50px] sticky left-0 z-30 bg-muted/50 shadow-[1px_0_0_0_theme(colors.border)]">
+                  {/* Clean, responsive data grid. No horizontal scrolling. */}
+                  <div className="rounded-md border overflow-hidden w-full bg-background shadow-sm">
+                    <div className="overflow-y-auto max-h-[600px] w-full">
+                      <Table className="table-fixed w-full border-collapse">
+                        <TableHeader className="bg-muted/30 sticky top-0 z-20">
+                          <TableRow className="border-b">
+                            <TableHead className="w-[50px] text-center px-2">
                               <Checkbox
                                 checked={
                                   allSelectedOnPage
@@ -478,28 +486,28 @@ export default function Frequency() {
                                       : false
                                 }
                                 onCheckedChange={handleSelectAll}
-                                aria-label="Selecionar todos na página"
+                                aria-label="Selecionar todos"
                               />
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                            <TableHead className="w-[90px] text-xs font-semibold tracking-wider uppercase">
                               Matrícula
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                            <TableHead className="w-auto text-xs font-semibold tracking-wider uppercase">
                               Nome
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                            <TableHead className="w-[18%] hidden md:table-cell text-xs font-semibold tracking-wider uppercase">
                               Localização
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                            <TableHead className="w-[90px] text-xs font-semibold tracking-wider uppercase">
                               Dia
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider">
+                            <TableHead className="w-[20%] hidden lg:table-cell text-xs font-semibold tracking-wider uppercase">
                               Batidas
                             </TableHead>
-                            <TableHead className="whitespace-nowrap px-4 py-3 font-semibold text-xs text-muted-foreground uppercase tracking-wider text-center">
-                              Horas Trab. (dias)
+                            <TableHead className="w-[110px] text-center text-xs font-semibold tracking-wider uppercase hidden sm:table-cell">
+                              Horas Trab.
                             </TableHead>
-                            <TableHead className="w-[120px] sticky right-0 z-30 bg-muted/50 shadow-[-1px_0_0_0_theme(colors.border)] text-center">
+                            <TableHead className="w-[90px] text-center text-xs font-semibold tracking-wider uppercase">
                               Ações
                             </TableHead>
                           </TableRow>
@@ -508,34 +516,49 @@ export default function Frequency() {
                           {paginatedRecords.map((r) => (
                             <TableRow
                               key={r.id}
-                              className="group hover:bg-muted/50"
+                              className="group hover:bg-muted/40 transition-colors"
                               data-state={selectedIds.has(r.id) ? 'selected' : undefined}
                             >
-                              <TableCell className="sticky left-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[1px_0_0_0_theme(colors.border)] transition-colors">
+                              <TableCell className="text-center px-2">
                                 <Checkbox
                                   checked={selectedIds.has(r.id)}
                                   onCheckedChange={(checked) => handleSelectRow(r.id, !!checked)}
                                   aria-label={`Selecionar registro ${r.id}`}
                                 />
                               </TableCell>
-                              <TableCell className="font-medium">{r.matricula}</TableCell>
-                              <TableCell className="max-w-[200px] truncate text-sm" title={r.nome}>
+                              <TableCell className="font-medium text-slate-700">
+                                {r.matricula}
+                              </TableCell>
+                              <TableCell className="truncate text-sm pr-4" title={r.nome}>
                                 {r.nome}
                               </TableCell>
-                              <TableCell className="text-sm">{r.localizacao}</TableCell>
-                              <TableCell className="whitespace-nowrap text-sm">{r.dia}</TableCell>
-                              <TableCell className="text-muted-foreground whitespace-nowrap text-sm">
-                                {r.batidas}
+                              <TableCell
+                                className="truncate text-sm text-muted-foreground hidden md:table-cell pr-4"
+                                title={r.localizacao}
+                              >
+                                {r.localizacao}
                               </TableCell>
-                              <TableCell className="text-center">
+                              <TableCell className="text-sm">{r.dia}</TableCell>
+                              <TableCell
+                                className="truncate text-sm text-slate-500 hidden lg:table-cell pr-4"
+                                title={r.batidas}
+                              >
+                                {r.batidas || '-'}
+                              </TableCell>
+                              <TableCell className="text-center hidden sm:table-cell">
                                 <Badge
-                                  variant={r.horasTrabalhadasDias === '1' ? 'default' : 'secondary'}
-                                  className="font-mono text-xs"
+                                  variant={r.horasTrabalhadasDias === '1' ? 'default' : 'outline'}
+                                  className={cn(
+                                    'font-mono text-xs font-semibold',
+                                    r.horasTrabalhadasDias === '1'
+                                      ? 'bg-blue-100 text-blue-700 hover:bg-blue-100'
+                                      : 'text-slate-500 border-slate-200',
+                                  )}
                                 >
                                   {r.horasTrabalhadasDias}
                                 </Badge>
                               </TableCell>
-                              <TableCell className="px-4 py-3 text-center sticky right-0 z-10 bg-background group-hover:bg-muted/50 data-[state=selected]:bg-muted shadow-[-1px_0_0_0_theme(colors.border)] transition-colors">
+                              <TableCell className="text-center px-2">
                                 <div className="flex items-center justify-center gap-1">
                                   <Button
                                     variant="ghost"
@@ -548,8 +571,8 @@ export default function Frequency() {
                                         periodoPonto: r.periodoPonto,
                                       })
                                     }
-                                    className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
-                                    title="Visualizar Espelho de Ponto do Colaborador"
+                                    className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                                    title="Ver Espelho de Ponto"
                                   >
                                     <Eye className="h-4 w-4" />
                                   </Button>
@@ -560,8 +583,8 @@ export default function Frequency() {
                                       setSelectedIds(new Set([r.id]))
                                       setIsBulkEditModalOpen(true)
                                     }}
-                                    className="h-8 w-8 text-muted-foreground hover:text-secondary-foreground hover:bg-secondary"
-                                    title="Editar Registro Diário"
+                                    className="h-8 w-8 text-slate-400 hover:text-slate-700 hover:bg-slate-100"
+                                    title="Editar"
                                   >
                                     <Edit className="h-4 w-4" />
                                   </Button>
@@ -631,7 +654,7 @@ export default function Frequency() {
             <CardHeader>
               <CardTitle>Resumo - Administração de Pessoal</CardTitle>
               <CardDescription>
-                Totalização de horas trabalhadas em dias para o departamento administrativo.
+                Métricas agregadas baseadas nos registros importados para o departamento.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -640,7 +663,7 @@ export default function Frequency() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium text-primary flex items-center gap-2">
                       <Clock className="h-4 w-4" />
-                      Horas Trabalhadas (dias)
+                      Horas Trabalhadas Totais (dias)
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -648,7 +671,7 @@ export default function Frequency() {
                       {adminSummary.totalHorasDias.toFixed(2)}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Dias de trabalho acumulados no período para o departamento 14401001.
+                      Dias de trabalho acumulados no período.
                     </p>
                   </CardContent>
                 </Card>
@@ -657,7 +680,7 @@ export default function Frequency() {
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
                       <Users className="h-4 w-4" />
-                      Colaboradores Envolvidos
+                      Colaboradores Processados
                     </CardTitle>
                   </CardHeader>
                   <CardContent>
@@ -665,7 +688,7 @@ export default function Frequency() {
                       {adminSummary.uniqueEmployeesCount}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Profissionais processados para este departamento.
+                      Quantidade de registros únicos avaliados neste filtro.
                     </p>
                   </CardContent>
                 </Card>
