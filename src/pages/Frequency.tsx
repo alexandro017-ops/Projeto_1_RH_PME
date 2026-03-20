@@ -10,23 +10,29 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from '@/components/ui/dialog'
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
+import { Checkbox } from '@/components/ui/checkbox'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 import { FrequencyFormModal } from './frequency/FrequencyFormModal'
 import { FrequencyImportModal } from './frequency/FrequencyImportModal'
+import { FrequencyAuditModal } from './frequency/FrequencyAuditModal'
 import { FrequencyRecord } from '@/lib/types'
 
 export default function Frequency() {
-  const { frequencies, employees, deleteFrequency } = useHrStore()
+  const { frequencies, employees, deleteFrequency, deleteFrequencies } = useHrStore()
   const { toast } = useToast()
 
   const [formOpen, setFormOpen] = useState(false)
@@ -34,6 +40,7 @@ export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
   const [editFreq, setEditFreq] = useState<FrequencyRecord | null>(null)
   const [viewDatesFreq, setViewDatesFreq] = useState<FrequencyRecord | null>(null)
+  const [selectedIds, setSelectedIds] = useState<string[]>([])
 
   const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
 
@@ -55,12 +62,42 @@ export default function Frequency() {
         title: 'Frequência excluída',
         description: 'O registro foi removido com sucesso.',
       })
+      setSelectedIds((prev) => prev.filter((selectedId) => selectedId !== id))
     }
+  }
+
+  const handleBulkDelete = () => {
+    deleteFrequencies(selectedIds)
+    toast({
+      title: 'Exclusão em lote concluída',
+      description: `${selectedIds.length} registros foram removidos com sucesso.`,
+    })
+    setSelectedIds([])
   }
 
   const handleOpenForm = () => {
     setEditFreq(null)
     setFormOpen(true)
+  }
+
+  const currentFilteredIds = filtered.map((f) => f.id)
+  const allSelected =
+    currentFilteredIds.length > 0 && currentFilteredIds.every((id) => selectedIds.includes(id))
+
+  const handleSelectAll = (checked: boolean) => {
+    if (checked) {
+      setSelectedIds(Array.from(new Set([...selectedIds, ...currentFilteredIds])))
+    } else {
+      setSelectedIds(selectedIds.filter((id) => !currentFilteredIds.includes(id)))
+    }
+  }
+
+  const handleSelectOne = (id: string, checked: boolean) => {
+    if (checked) {
+      setSelectedIds([...selectedIds, id])
+    } else {
+      setSelectedIds(selectedIds.filter((sId) => sId !== id))
+    }
   }
 
   return (
@@ -73,6 +110,33 @@ export default function Frequency() {
           </p>
         </div>
         <div className="flex items-center gap-2">
+          {selectedIds.length > 0 && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="animate-in fade-in zoom-in duration-200">
+                  <Trash2 className="mr-2 h-4 w-4" /> Excluir Selecionados ({selectedIds.length})
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Confirmar Exclusão</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    Tem certeza que deseja excluir os {selectedIds.length} registros selecionados?
+                    Esta ação não pode ser desfeita.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                  <AlertDialogAction
+                    onClick={handleBulkDelete}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  >
+                    Excluir
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadCloud className="mr-2 h-4 w-4" /> Importar Ponto
           </Button>
@@ -96,8 +160,15 @@ export default function Frequency() {
         </div>
         <CardContent className="p-0 flex-1 overflow-auto">
           <Table className="relative min-w-full">
-            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10">
+            <TableHeader className="sticky top-0 bg-muted/90 backdrop-blur-sm z-10 shadow-sm">
               <TableRow>
+                <TableHead className="w-12 text-center pl-4">
+                  <Checkbox
+                    checked={allSelected}
+                    onCheckedChange={(checked) => handleSelectAll(checked === true)}
+                    aria-label="Selecionar todos"
+                  />
+                </TableHead>
                 <TableHead>Colaborador</TableHead>
                 <TableHead>Período</TableHead>
                 <TableHead>Motivo</TableHead>
@@ -108,7 +179,19 @@ export default function Frequency() {
             </TableHeader>
             <TableBody>
               {filtered.map((freq) => (
-                <TableRow key={freq.id} className="hover:bg-muted/30">
+                <TableRow
+                  key={freq.id}
+                  className={`hover:bg-muted/30 transition-colors ${
+                    selectedIds.includes(freq.id) ? 'bg-primary/5' : ''
+                  }`}
+                >
+                  <TableCell className="text-center pl-4">
+                    <Checkbox
+                      checked={selectedIds.includes(freq.id)}
+                      onCheckedChange={(checked) => handleSelectOne(freq.id, checked === true)}
+                      aria-label={`Selecionar registro de ${getEmployeeName(freq.employeeId)}`}
+                    />
+                  </TableCell>
                   <TableCell className="font-medium">{getEmployeeName(freq.employeeId)}</TableCell>
                   <TableCell>
                     {new Date(freq.startDate).toLocaleDateString('pt-BR')} -{' '}
@@ -132,18 +215,21 @@ export default function Frequency() {
                   </TableCell>
                   <TableCell className="text-right pr-4">
                     <div className="flex justify-end gap-1">
-                      {freq.workedDates && freq.workedDates.length > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
-                          onClick={() => setViewDatesFreq(freq)}
-                          title="Detalhamento de Dias"
-                        >
-                          <List className="h-4 w-4" />
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="icon" onClick={() => handleEdit(freq)}>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                        onClick={() => setViewDatesFreq(freq)}
+                        title="Auditoria de Frequência"
+                      >
+                        <List className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleEdit(freq)}
+                        title="Editar"
+                      >
                         <Edit2 className="h-4 w-4" />
                       </Button>
                       <Button
@@ -151,6 +237,7 @@ export default function Frequency() {
                         size="icon"
                         className="text-destructive hover:text-destructive hover:bg-destructive/10"
                         onClick={() => handleDelete(freq.id)}
+                        title="Excluir"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -161,11 +248,11 @@ export default function Frequency() {
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={6}
+                    colSpan={7}
                     className="h-32 text-center text-muted-foreground flex flex-col items-center justify-center w-full absolute inset-x-0"
                   >
                     <CalendarOff className="h-8 w-8 mb-2 opacity-20" />
-                    Nenhuma frequência registrada.
+                    Nenhuma frequência encontrada.
                   </TableCell>
                 </TableRow>
               )}
@@ -184,30 +271,12 @@ export default function Frequency() {
       />
       <FrequencyImportModal open={importOpen} onOpenChange={setImportOpen} />
 
-      <Dialog open={!!viewDatesFreq} onOpenChange={(o) => !o && setViewDatesFreq(null)}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Dias Trabalhados Mapeados</DialogTitle>
-            <DialogDescription>
-              {viewDatesFreq && getEmployeeName(viewDatesFreq.employeeId)}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-64 overflow-y-auto mt-2">
-            <div className="flex flex-wrap gap-2 p-1">
-              {viewDatesFreq?.workedDates?.map((d, i) => (
-                <Badge variant="secondary" key={i} className="font-mono text-sm">
-                  {d}
-                </Badge>
-              ))}
-            </div>
-            {viewDatesFreq?.workedDates?.length === 0 && (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                Nenhum dia detalhado encontrado neste registro.
-              </p>
-            )}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <FrequencyAuditModal
+        open={!!viewDatesFreq}
+        onOpenChange={(o) => !o && setViewDatesFreq(null)}
+        record={viewDatesFreq}
+        employeeName={viewDatesFreq ? getEmployeeName(viewDatesFreq.employeeId) : ''}
+      />
     </div>
   )
 }

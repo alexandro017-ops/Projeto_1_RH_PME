@@ -76,6 +76,8 @@ export type FrequencyRecord = {
   status: 'Pendente' | 'Aprovado' | 'Rejeitado'
   daysWorked: number
   workedDates?: string[]
+  absenceDates?: string[]
+  medicalCertificateDates?: string[]
 }
 
 export type Document = {

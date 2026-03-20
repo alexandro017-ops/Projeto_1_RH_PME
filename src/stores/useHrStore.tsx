@@ -35,6 +35,7 @@ interface HrStoreState {
   addFrequency: (freq: Omit<FrequencyRecord, 'id' | 'status'>) => void
   updateFrequency: (id: string, data: Partial<FrequencyRecord>) => void
   deleteFrequency: (id: string) => void
+  deleteFrequencies: (ids: string[]) => void
   importFrequencies: (data: Partial<FrequencyRecord>[]) => { created: number; updated: number }
   importEmployees: (
     data: Partial<Employee>[],
@@ -205,6 +206,9 @@ const initialFrequencies: FrequencyRecord[] = [
     reason: 'Trabalho Regular',
     status: 'Aprovado',
     daysWorked: 20,
+    workedDates: ['2024-05-02', '2024-05-03'],
+    absenceDates: ['2024-05-04'],
+    medicalCertificateDates: [],
   },
 ]
 
@@ -587,6 +591,16 @@ export function HrProvider({ children }: { children: ReactNode }) {
     })
   }
 
+  const deleteFrequencies = (ids: string[]) => {
+    setFrequencies((prev) => prev.filter((f) => !ids.includes(f.id)))
+    addActivity({
+      title: 'Exclusão em Lote',
+      description: `${ids.length} registros de frequência foram excluídos.`,
+      timestamp: 'Agora',
+      icon: 'calendar',
+    })
+  }
+
   const importFrequencies = (importedData: Partial<FrequencyRecord>[]) => {
     let created = 0,
       updated = 0
@@ -667,7 +681,6 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
     setBenefitPurchases((prev) => {
       if (exactSync) {
-        // Only wipe records matching the competences from the new file
         const importedCompetences = new Set(records.map((r) => r.competence).filter(Boolean))
         const filteredPrev = prev.filter((p) => !importedCompetences.has(p.competence))
 
@@ -743,6 +756,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
         addFrequency,
         updateFrequency,
         deleteFrequency,
+        deleteFrequencies,
         importFrequencies,
         importEmployees,
         addActivity,

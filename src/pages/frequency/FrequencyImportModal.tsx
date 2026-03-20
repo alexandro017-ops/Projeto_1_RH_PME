@@ -207,6 +207,21 @@ export function FrequencyImportModal({
     }, 500)
   }
 
+  const normalizeDateStr = (d: string) => {
+    if (!d) return ''
+    const cleanStr = d.split(' ')[0]
+    if (cleanStr.includes('/')) {
+      const parts = cleanStr.split('/')
+      if (parts.length >= 3)
+        return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
+    }
+    const parsed = new Date(cleanStr)
+    if (!isNaN(parsed.getTime())) {
+      return parsed.toISOString().split('T')[0]
+    }
+    return cleanStr
+  }
+
   const summaryData = useMemo(() => {
     const map = new Map<string, any>()
 
@@ -218,9 +233,11 @@ export function FrequencyImportModal({
           worked: 0,
           faltas: 0,
           atestados: 0,
-          minDate: row.dia,
-          maxDate: row.dia,
+          minDate: null,
+          maxDate: null,
           workedDates: [] as string[],
+          absenceDates: [] as string[],
+          medicalCertificateDates: [] as string[],
         })
       }
       const s = map.get(row.matricula)
@@ -230,20 +247,29 @@ export function FrequencyImportModal({
       const a = parseTimeOrNumber(row.atestados)
 
       const isWorked = (hr > 0 || row.batidas.length > 3) && f === 0 && a === 0
+      const isAbsence = f > 0
+      const isMedical = a > 0
+
+      const normDate = normalizeDateStr(row.dia)
+
+      if (normDate) {
+        if (!s.minDate || normDate < s.minDate) s.minDate = normDate
+        if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
+      }
 
       if (isWorked) {
         s.worked++
-        if (row.dia && !s.workedDates.includes(row.dia)) {
-          s.workedDates.push(row.dia)
-        }
+        if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
-      if (f > 0) s.faltas++
-      if (a > 0) s.atestados++
-
-      if (row.dia) {
-        const dStr = row.dia.split(' ')[0]
-        if (!s.minDate || dStr < s.minDate) s.minDate = dStr
-        if (!s.maxDate || dStr > s.maxDate) s.maxDate = dStr
+      if (isAbsence) {
+        s.faltas++
+        if (normDate && !s.absenceDates.includes(normDate)) s.absenceDates.push(normDate)
+      }
+      if (isMedical) {
+        s.atestados++
+        if (normDate && !s.medicalCertificateDates.includes(normDate)) {
+          s.medicalCertificateDates.push(normDate)
+        }
       }
     })
 
@@ -259,21 +285,9 @@ export function FrequencyImportModal({
 
       const diff = s.worked - expectedDays
 
-      // Sort dates logically
-      s.workedDates.sort((a: string, b: string) => {
-        const parseDateStr = (str: string) => {
-          if (!str) return 0
-          const cleanStr = str.split(' ')[0]
-          if (cleanStr.includes('/')) {
-            const parts = cleanStr.split('/')
-            if (parts.length >= 3)
-              return new Date(`${parts[2]}-${parts[1]}-${parts[0]}T00:00:00`).getTime()
-          }
-          const parsed = new Date(cleanStr).getTime()
-          return isNaN(parsed) ? 0 : parsed
-        }
-        return parseDateStr(a) - parseDateStr(b)
-      })
+      s.workedDates.sort()
+      s.absenceDates.sort()
+      s.medicalCertificateDates.sort()
 
       return {
         ...s,
@@ -298,15 +312,6 @@ export function FrequencyImportModal({
       const finalFrequencies: Partial<FrequencyRecord>[] = summaryData
         .filter((s) => s.empId)
         .map((s) => {
-          const formatDt = (d: string) => {
-            if (!d) return new Date().toISOString().split('T')[0]
-            if (d.includes('/')) {
-              const parts = d.split('/')
-              if (parts.length >= 3) return `${parts[2]}-${parts[1]}-${parts[0]}`
-            }
-            return new Date().toISOString().split('T')[0]
-          }
-
           let reason = 'Trabalho Regular'
           if (s.faltas > 0 || s.atestados > 0) {
             reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados})`
@@ -314,10 +319,12 @@ export function FrequencyImportModal({
 
           return {
             employeeId: s.empId,
-            startDate: formatDt(s.minDate),
-            endDate: formatDt(s.maxDate),
+            startDate: s.minDate || new Date().toISOString().split('T')[0],
+            endDate: s.maxDate || new Date().toISOString().split('T')[0],
             daysWorked: s.worked,
             workedDates: s.workedDates,
+            absenceDates: s.absenceDates,
+            medicalCertificateDates: s.medicalCertificateDates,
             reason,
             status: 'Aprovado',
           }
@@ -756,26 +763,71 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                                   s.workedDates.length === s.expectedDays ? 'default' : 'secondary'
                                 }
                               >
-                                {s.workedDates.length} dias
+                                {s.workedDates.length} dias trabalhados
                               </Badge>
                             </div>
                           </AccordionTrigger>
-                          <AccordionContent className="px-2 pt-4 pb-2 border-t mt-2">
-                            {s.workedDates.length > 0 ? (
-                              <div className="flex flex-wrap gap-2">
-                                {s.workedDates.map((d: string, idx: number) => (
-                                  <Badge
-                                    variant="outline"
-                                    key={idx}
-                                    className="bg-background font-mono font-medium"
-                                  >
-                                    {d}
-                                  </Badge>
-                                ))}
-                              </div>
-                            ) : (
-                              <div className="text-muted-foreground text-sm py-2">
-                                Nenhum dia de trabalho registrado para este período.
+                          <AccordionContent className="px-2 pt-4 pb-2 border-t mt-2 space-y-4">
+                            <div>
+                              <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                Dias Trabalhados ({s.workedDates.length})
+                              </p>
+                              {s.workedDates.length > 0 ? (
+                                <div className="flex flex-wrap gap-2">
+                                  {s.workedDates.map((d: string, idx: number) => (
+                                    <Badge
+                                      variant="outline"
+                                      key={idx}
+                                      className="bg-emerald-50 text-emerald-700 border-emerald-200 font-mono"
+                                    >
+                                      {d}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-sm text-muted-foreground">Nenhum</span>
+                              )}
+                            </div>
+
+                            {(s.absenceDates.length > 0 ||
+                              s.medicalCertificateDates.length > 0) && (
+                              <div className="grid grid-cols-2 gap-4">
+                                {s.absenceDates.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                      Faltas ({s.absenceDates.length})
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {s.absenceDates.map((d: string, idx: number) => (
+                                        <Badge
+                                          variant="outline"
+                                          key={idx}
+                                          className="bg-destructive/10 text-destructive border-destructive/20 font-mono"
+                                        >
+                                          {d}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                                {s.medicalCertificateDates.length > 0 && (
+                                  <div>
+                                    <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                      Atestados ({s.medicalCertificateDates.length})
+                                    </p>
+                                    <div className="flex flex-wrap gap-2">
+                                      {s.medicalCertificateDates.map((d: string, idx: number) => (
+                                        <Badge
+                                          variant="outline"
+                                          key={idx}
+                                          className="bg-amber-50 text-amber-700 border-amber-200 font-mono"
+                                        >
+                                          {d}
+                                        </Badge>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
                               </div>
                             )}
                           </AccordionContent>
