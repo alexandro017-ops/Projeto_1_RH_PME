@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Checkbox } from '@/components/ui/checkbox'
+import { Progress } from '@/components/ui/progress'
 import {
   Table,
   TableBody,
@@ -27,13 +29,16 @@ import { Employee } from '@/lib/types'
 import { cn, parseCSVLine } from '@/lib/utils'
 
 export function EmployeeImportModal() {
+  const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const { toast } = useToast()
   const { importEmployees } = useHrStore()
-  const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
+  const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [isUploading, setIsUploading] = useState(false)
   const [pastedData, setPastedData] = useState('')
   const [exactSync, setExactSync] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [processingStats, setProcessingStats] = useState({ total: 0, processed: 0 })
   const [parsedPreview, setParsedPreview] = useState<{
     data: Partial<Employee>[]
     errors: string[]
@@ -49,152 +54,184 @@ export function EmployeeImportModal() {
     if (!pastedData.trim()) {
       return toast({ title: 'Aviso', description: 'Insira os dados.', variant: 'destructive' })
     }
-    const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
-    if (lines.length < 2) {
-      setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
-      setStep('preview')
-      return
-    }
 
-    const firstLine = lines[0]
-    const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
-    const normalize = (s: string) =>
-      s
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-    const headers = parseCSVLine(firstLine, separator).map(normalize)
+    setStep('processing')
+    setProgress(0)
 
-    const validLines = lines.filter(
-      (l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0,
-    )
-
-    const idxMat = headers.findIndex((h) => h === 'matricula' || h === 'mat')
-    const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
-    const idxAdm = headers.findIndex((h) => h.includes('admissao') || h.includes('data'))
-    const idxSal = headers.findIndex((h) => h.includes('salario') || h.includes('remuneracao'))
-    const idxCodDpt = headers.findIndex(
-      (h) => (h.includes('cod') && h.includes('dpt')) || h.includes('custo'),
-    )
-    const idxDescDpt = headers.findIndex(
-      (h) =>
-        (h.includes('desc') && h.includes('dpt')) ||
-        (h.includes('departamento') && !h.includes('cod')) ||
-        h === 'dpto',
-    )
-    const idxCpf = headers.findIndex((h) => h.includes('cpf'))
-    const idxEsc = headers.findIndex((h) => h.includes('escala') || h.includes('jornada'))
-
-    if (idxMat === -1 && idxNome === -1) {
-      setParsedPreview({
-        data: [],
-        errors: ['Colunas obrigatórias não encontradas: Matrícula e Nome.'],
-      })
-      setStep('preview')
-      return
-    }
-
-    const data: Partial<Employee>[] = []
-    const errors: string[] = []
-
-    for (let i = 1; i < validLines.length; i++) {
-      const cols = parseCSVLine(validLines[i], separator)
-
-      const matricula = idxMat !== -1 ? cols[idxMat] || '' : ''
-      const nome = idxNome !== -1 ? cols[idxNome] || '' : ''
-
-      if (!nome) {
-        errors.push(`Linha ${i + 1}: Nome ausente. Registro ignorado.`)
-        continue
+    setTimeout(() => {
+      const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
+      if (lines.length < 2) {
+        setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
+        setStep('preview')
+        return
       }
 
-      // Ensure 100% row processing: auto-generate matricula if missing from spreadsheet
-      const finalMatricula =
-        matricula || `AUTO-${Math.random().toString(36).substr(2, 6).toUpperCase()}`
+      const firstLine = lines[0]
+      const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
+      const normalize = (s: string) =>
+        s
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+      const headers = parseCSVLine(firstLine, separator).map(normalize)
 
-      const newData: Partial<Employee> = {
-        matricula: finalMatricula,
-        name: nome,
+      const validLines = lines
+        .slice(1)
+        .filter((l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0)
+
+      const idxMat = headers.findIndex((h) => h === 'matricula' || h === 'mat')
+      const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
+      const idxAdm = headers.findIndex((h) => h.includes('admissao') || h.includes('data'))
+      const idxSal = headers.findIndex((h) => h.includes('salario') || h.includes('remuneracao'))
+      const idxCodDpt = headers.findIndex(
+        (h) => (h.includes('cod') && h.includes('dpt')) || h.includes('custo'),
+      )
+      const idxDescDpt = headers.findIndex(
+        (h) =>
+          (h.includes('desc') && h.includes('dpt')) ||
+          (h.includes('departamento') && !h.includes('cod')) ||
+          h === 'dpto',
+      )
+      const idxCpf = headers.findIndex((h) => h.includes('cpf'))
+      const idxEsc = headers.findIndex((h) => h.includes('escala') || h.includes('jornada'))
+
+      if (idxMat === -1 && idxNome === -1) {
+        setParsedPreview({
+          data: [],
+          errors: ['Colunas obrigatórias não encontradas: Matrícula e Nome.'],
+        })
+        setStep('preview')
+        return
       }
 
-      if (idxAdm !== -1) {
-        let hireDate = cols[idxAdm] || ''
-        if (hireDate.includes('/')) {
-          const parts = hireDate.split('/')
-          if (parts.length === 3)
-            hireDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
-        }
-        newData.hireDate = hireDate
-      }
+      const data: Partial<Employee>[] = []
+      const errors: string[] = []
+      setProcessingStats({ total: validLines.length, processed: 0 })
 
-      if (idxSal !== -1) {
-        if (cols[idxSal]) {
-          let s = cols[idxSal].replace(/R\$|\s/g, '')
-          const lastC = s.lastIndexOf(',')
-          const lastD = s.lastIndexOf('.')
-          if (lastC > -1 && lastD > -1) {
-            s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
-          } else if (lastC > -1) {
-            s = s.replace(',', '.')
+      const chunkSize = 500
+      let index = 0
+
+      const processChunk = () => {
+        const end = Math.min(index + chunkSize, validLines.length)
+        for (let i = index; i < end; i++) {
+          const cols = parseCSVLine(validLines[i], separator)
+
+          const matricula = idxMat !== -1 ? cols[idxMat] || '' : ''
+          const nome = idxNome !== -1 ? cols[idxNome] || '' : ''
+
+          if (!nome) {
+            errors.push(`Linha ${i + 2}: Nome ausente. Registro ignorado.`)
+            continue
           }
-          const p = parseFloat(s)
-          newData.salary = !isNaN(p) ? p : undefined
-          if (isNaN(p)) errors.push(`Linha ${i + 1}: Salário inválido. Ignorado.`)
+
+          const finalMatricula =
+            matricula || `AUTO-${Math.random().toString(36).substr(2, 6).toUpperCase()}`
+
+          const newData: Partial<Employee> = {
+            matricula: finalMatricula,
+            name: nome,
+          }
+
+          if (idxAdm !== -1) {
+            let hireDate = cols[idxAdm] || ''
+            if (hireDate.includes('/')) {
+              const parts = hireDate.split('/')
+              if (parts.length === 3)
+                hireDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`
+            }
+            newData.hireDate = hireDate
+          }
+
+          if (idxSal !== -1) {
+            if (cols[idxSal]) {
+              let s = cols[idxSal].replace(/R\$|\s/g, '')
+              const lastC = s.lastIndexOf(',')
+              const lastD = s.lastIndexOf('.')
+              if (lastC > -1 && lastD > -1) {
+                s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+              } else if (lastC > -1) {
+                s = s.replace(',', '.')
+              }
+              const p = parseFloat(s)
+              newData.salary = !isNaN(p) ? p : undefined
+              if (isNaN(p)) errors.push(`Linha ${i + 2}: Salário inválido. Ignorado.`)
+            } else {
+              newData.salary = undefined
+            }
+          }
+
+          let deptCode = idxCodDpt !== -1 ? cols[idxCodDpt] || '' : undefined
+          let department = idxDescDpt !== -1 ? cols[idxDescDpt] || '' : undefined
+
+          if (deptCode && !department && isNaN(Number(deptCode.replace(/\D/g, '')))) {
+            department = deptCode
+            deptCode = ''
+          } else if (department && !deptCode && !isNaN(Number(department))) {
+            deptCode = department
+            department = ''
+          }
+
+          let cpf = idxCpf !== -1 ? cols[idxCpf] || '' : undefined
+          if (cpf && data.some((d) => d.cpf === cpf && d.matricula !== finalMatricula)) {
+            errors.push(`Linha ${i + 2}: CPF já consta nesta importação.`)
+            cpf = ''
+          }
+
+          if (idxCodDpt !== -1) newData.deptCode = deptCode
+          if (idxDescDpt !== -1) newData.department = department
+          if (idxCpf !== -1) newData.cpf = cpf
+          if (idxEsc !== -1) newData.escala = cols[idxEsc] || ''
+
+          const exIdx = data.findIndex((d) => d.matricula === finalMatricula)
+          if (exIdx >= 0) {
+            data[exIdx] = { ...data[exIdx], ...newData }
+          } else {
+            data.push(newData)
+          }
+        }
+
+        index = end
+        setProgress((index / validLines.length) * 100)
+        setProcessingStats({ total: validLines.length, processed: index })
+
+        if (index < validLines.length) {
+          requestAnimationFrame(processChunk)
         } else {
-          newData.salary = undefined
+          setTimeout(() => {
+            setParsedPreview({ data, errors })
+            setStep('preview')
+          }, 300)
         }
       }
 
-      let deptCode = idxCodDpt !== -1 ? cols[idxCodDpt] || '' : undefined
-      let department = idxDescDpt !== -1 ? cols[idxDescDpt] || '' : undefined
-
-      if (deptCode && !department && isNaN(Number(deptCode.replace(/\D/g, '')))) {
-        department = deptCode
-        deptCode = ''
-      } else if (department && !deptCode && !isNaN(Number(department))) {
-        deptCode = department
-        department = ''
-      }
-
-      let cpf = idxCpf !== -1 ? cols[idxCpf] || '' : undefined
-      if (cpf && data.some((d) => d.cpf === cpf && d.matricula !== finalMatricula)) {
-        errors.push(`Linha ${i + 1}: CPF já consta nesta importação.`)
-        cpf = ''
-      }
-
-      if (idxCodDpt !== -1) newData.deptCode = deptCode
-      if (idxDescDpt !== -1) newData.department = department
-      if (idxCpf !== -1) newData.cpf = cpf
-      if (idxEsc !== -1) newData.escala = cols[idxEsc] || ''
-
-      const exIdx = data.findIndex((d) => d.matricula === finalMatricula)
-      if (exIdx >= 0) {
-        data[exIdx] = { ...data[exIdx], ...newData }
-      } else {
-        data.push(newData)
-      }
-    }
-
-    setParsedPreview({ data, errors })
-    setStep('preview')
+      requestAnimationFrame(processChunk)
+    }, 50)
   }
 
   const handleImport = () => {
     if (!parsedPreview) return
     setIsUploading(true)
-    setTimeout(() => {
-      if (parsedPreview.data.length > 0) {
-        const res = importEmployees(parsedPreview.data, exactSync)
-        setImportSuccess(res)
-        setStep('success')
-        toast({
-          title: 'Importação concluída',
-          description: `${res.created + res.updated} colaboradores processados com sucesso.`,
-        })
+    setProgress(0)
+
+    let simProgress = 0
+    const simInterval = setInterval(() => {
+      simProgress += 15
+      setProgress(simProgress)
+      if (simProgress >= 100) {
+        clearInterval(simInterval)
+        if (parsedPreview.data.length > 0) {
+          const res = importEmployees(parsedPreview.data, exactSync)
+          setImportSuccess(res)
+          setStep('success')
+          toast({
+            title: 'Importação concluída',
+            description: `${res.created + res.updated} colaboradores processados com sucesso.`,
+          })
+        }
+        setIsUploading(false)
       }
-      setIsUploading(false)
-    }, 800)
+    }, 100)
   }
 
   const handleFile = (f: File) => {
@@ -243,7 +280,8 @@ export function EmployeeImportModal() {
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Colaboradores em Massa</DialogTitle>
           <DialogDescription>
-            Importe dados copiados do Excel ou arquivos suportados.
+            Importe dados copiados do Excel ou arquivos suportados. Suporta processamento de
+            milhares de linhas simultaneamente.
           </DialogDescription>
         </DialogHeader>
 
@@ -295,7 +333,7 @@ export function EmployeeImportModal() {
                   Carregar Amostra
                 </Button>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 mt-4">
                 <Label>Área de Transferência</Label>
                 <textarea
                   className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono whitespace-pre"
@@ -304,13 +342,16 @@ export function EmployeeImportModal() {
                   placeholder="Cole os dados aqui..."
                 />
               </div>
-              <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-md border">
+              <div className="flex items-center gap-2 mt-4 p-4 bg-muted/50 rounded-md border">
                 <Checkbox
                   id="exact-sync"
                   checked={exactSync}
                   onCheckedChange={(c) => setExactSync(c as boolean)}
                 />
-                <Label htmlFor="exact-sync" className="cursor-pointer leading-snug">
+                <Label
+                  htmlFor="exact-sync"
+                  className="cursor-pointer leading-snug font-bold text-destructive"
+                >
                   Sincronização Exata (Colaboradores não presentes nesta planilha serão removidos do
                   sistema)
                 </Label>
@@ -318,8 +359,21 @@ export function EmployeeImportModal() {
             </>
           )}
 
+          {step === 'processing' && (
+            <div className="flex flex-col items-center justify-center py-16 space-y-6 animate-in fade-in zoom-in duration-300">
+              <Loader2 className="h-12 w-12 text-primary animate-spin" />
+              <div className="text-center space-y-2 w-full max-w-md">
+                <h3 className="text-xl font-semibold">Analisando Tabela...</h3>
+                <Progress value={progress} className="h-2 w-full" />
+                <p className="text-sm text-muted-foreground">
+                  Analisando linha {processingStats.processed} de {processingStats.total}
+                </p>
+              </div>
+            </div>
+          )}
+
           {step === 'preview' && parsedPreview && (
-            <div className="space-y-4">
+            <div className="space-y-4 animate-in fade-in duration-300">
               <div className="bg-muted p-4 rounded-md flex justify-between items-center">
                 <div>
                   <h4 className="font-semibold">Resumo da Análise</h4>
@@ -343,9 +397,9 @@ export function EmployeeImportModal() {
                   </ul>
                 </div>
               )}
-              <div className="border rounded-md max-h-[300px] overflow-y-auto">
+              <div className="border rounded-md max-h-[300px] overflow-y-auto relative">
                 <Table>
-                  <TableHeader className="bg-muted/50 sticky top-0">
+                  <TableHeader className="bg-muted/50 sticky top-0 z-10">
                     <TableRow>
                       <TableHead>Matrícula</TableHead>
                       <TableHead>Nome</TableHead>
@@ -356,11 +410,11 @@ export function EmployeeImportModal() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {parsedPreview.data.map((emp, i) => (
+                    {parsedPreview.data.slice(0, 100).map((emp, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{emp.matricula}</TableCell>
                         <TableCell>{emp.name}</TableCell>
-                        <TableCell>{emp.department}</TableCell>
+                        <TableCell>{emp.department || '-'}</TableCell>
                         <TableCell>
                           {emp.hireDate
                             ? new Date(emp.hireDate + 'T00:00:00').toLocaleDateString('pt-BR')
@@ -372,6 +426,16 @@ export function EmployeeImportModal() {
                         <TableCell>{emp.escala || '-'}</TableCell>
                       </TableRow>
                     ))}
+                    {parsedPreview.data.length > 100 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={6}
+                          className="text-center py-6 text-muted-foreground bg-muted/10 font-medium"
+                        >
+                          Mostrando 100 de {parsedPreview.data.length} registros válidos...
+                        </TableCell>
+                      </TableRow>
+                    )}
                     {parsedPreview.data.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={6} className="text-center py-6">
@@ -386,30 +450,33 @@ export function EmployeeImportModal() {
           )}
 
           {step === 'success' && importSuccess && (
-            <div className="py-8 flex flex-col items-center text-center space-y-4">
+            <div className="py-8 flex flex-col items-center text-center space-y-4 animate-in fade-in zoom-in duration-300">
               <div className="h-16 w-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h3 className="text-2xl font-bold text-emerald-700">
-                Importação concluída: {importSuccess.created + importSuccess.updated} colaboradores
-                processados com sucesso
+                Importação concluída com sucesso!
               </h3>
-              <p className="text-muted-foreground">
-                Os dados foram integrados e o histórico preservado com sucesso.
+              <p className="text-muted-foreground max-w-md">
+                De {processingStats.total} linhas lidas,{' '}
+                {importSuccess.created + importSuccess.updated} colaboradores foram salvos no
+                repositório.
               </p>
-              <div className="flex gap-4 mt-4 flex-wrap justify-center">
-                <div className="bg-muted p-4 rounded-lg min-w-[120px]">
+              <div className="flex gap-4 mt-6 flex-wrap justify-center border p-4 bg-muted/30 rounded-xl">
+                <div className="p-4 min-w-[120px]">
                   <div className="text-3xl font-bold text-primary">{importSuccess.created}</div>
-                  <div className="text-sm mt-1">Novos</div>
+                  <div className="text-sm mt-1 font-medium text-muted-foreground">
+                    Novos Cadastros
+                  </div>
                 </div>
-                <div className="bg-muted p-4 rounded-lg min-w-[120px]">
+                <div className="p-4 min-w-[120px]">
                   <div className="text-3xl font-bold text-primary">{importSuccess.updated}</div>
-                  <div className="text-sm mt-1">Atualizados</div>
+                  <div className="text-sm mt-1 font-medium text-muted-foreground">Atualizados</div>
                 </div>
                 {importSuccess.deleted > 0 && (
-                  <div className="bg-destructive/10 text-destructive p-4 rounded-lg min-w-[120px]">
+                  <div className="text-destructive p-4 min-w-[120px]">
                     <div className="text-3xl font-bold">{importSuccess.deleted}</div>
-                    <div className="text-sm mt-1">Removidos</div>
+                    <div className="text-sm mt-1 font-medium">Removidos / Inativados</div>
                   </div>
                 )}
               </div>
@@ -417,7 +484,7 @@ export function EmployeeImportModal() {
           )}
         </div>
 
-        <DialogFooter className="p-6 border-t shrink-0">
+        <DialogFooter className="p-6 border-t shrink-0 bg-muted/10">
           {step === 'input' && (
             <>
               <Button variant="outline" onClick={() => setOpen(false)}>
@@ -429,23 +496,47 @@ export function EmployeeImportModal() {
             </>
           )}
           {step === 'preview' && (
-            <>
-              <Button variant="outline" onClick={() => setStep('input')}>
-                Cancelar
+            <div className="flex w-full justify-between items-center">
+              <div className="text-sm text-muted-foreground font-medium px-2">
+                Pronto para salvar {parsedPreview?.data.length} colaboradores.
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setStep('input')} disabled={isUploading}>
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleImport}
+                  disabled={isUploading || parsedPreview?.data.length === 0}
+                  className="w-[200px]"
+                >
+                  {isUploading ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Progress value={progress} className="h-1.5 w-16" />
+                    </div>
+                  ) : (
+                    'Confirmar Importação'
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+          {step === 'success' && (
+            <div className="flex w-full justify-end gap-2">
+              <Button variant="outline" onClick={() => setOpen(false)}>
+                Fechar
               </Button>
               <Button
-                onClick={handleImport}
-                disabled={isUploading || parsedPreview?.data.length === 0}
+                onClick={() => {
+                  setOpen(false)
+                  navigate('/')
+                }}
+                className="bg-primary"
               >
-                {isUploading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  'Confirmar Importação'
-                )}
+                Voltar ao Dashboard
               </Button>
-            </>
+            </div>
           )}
-          {step === 'success' && <Button onClick={() => setOpen(false)}>Fechar</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

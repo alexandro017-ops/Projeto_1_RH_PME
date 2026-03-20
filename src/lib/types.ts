@@ -62,6 +62,7 @@ export type BenefitPurchaseRecord = {
   purchaseValue: number
   observacoes?: string
   status?: string
+  competence?: string
 }
 
 export type FrequencyRecord = {

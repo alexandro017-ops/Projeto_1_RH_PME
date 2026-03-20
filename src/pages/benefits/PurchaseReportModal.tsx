@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Dialog,
   DialogContent,
@@ -19,6 +20,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
+import { Progress } from '@/components/ui/progress'
 import { useToast } from '@/hooks/use-toast'
 import { UploadCloud, Loader2, CheckCircle2, AlertCircle } from 'lucide-react'
 import useHrStore from '@/stores/useHrStore'
@@ -32,11 +34,18 @@ export function PurchaseReportModal({
   open: boolean
   onOpenChange: (o: boolean) => void
 }) {
-  const [step, setStep] = useState<'input' | 'preview' | 'success'>('input')
+  const navigate = useNavigate()
+  const [step, setStep] = useState<'input' | 'processing' | 'preview' | 'success'>('input')
   const [pastedData, setPastedData] = useState('')
   const [exactSync, setExactSync] = useState(false)
+  const [competence, setCompetence] = useState(() => {
+    const d = new Date()
+    return `${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`
+  })
   const [isUploading, setIsUploading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
+  const [progress, setProgress] = useState(0)
+  const [processingStats, setProcessingStats] = useState({ total: 0, processed: 0 })
   const { importBenefitPurchases } = useHrStore()
   const { toast } = useToast()
 
@@ -48,133 +57,172 @@ export function PurchaseReportModal({
   const handleAnalyze = () => {
     if (!pastedData.trim())
       return toast({ title: 'Aviso', description: 'Insira os dados.', variant: 'destructive' })
-    const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
-    if (lines.length < 2) {
-      setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
-      setStep('preview')
-      return
-    }
 
-    const firstLine = lines[0]
-    const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
-    const cleanHeader = (s: string) =>
-      s
-        .trim()
-        .toLowerCase()
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]/g, '')
+    setStep('processing')
+    setProgress(0)
 
-    const headers = parseCSVLine(firstLine, separator)
-    const cleanHeaders = headers.map(cleanHeader)
-
-    const validLines = lines.filter(
-      (l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0,
-    )
-
-    const idxMat = cleanHeaders.findIndex((h) => h.includes('matricula') || h === 'mat')
-    const idxNome = cleanHeaders.findIndex((h) => h.includes('nome'))
-    const idxCat = cleanHeaders.findIndex((h) => h.includes('categoria'))
-    const idxDptCod = cleanHeaders.findIndex(
-      (h) =>
-        h.includes('ndodepartamento') ||
-        h.includes('numerododepartamento') ||
-        h.includes('cod') ||
-        h.includes('ndodepto'),
-    )
-    const idxDptNome = cleanHeaders.findIndex((h) => h === 'departamento' || h.includes('depto'))
-    const idxData = cleanHeaders.findIndex((h) => h.includes('data'))
-    const idxVal = cleanHeaders.findIndex((h) => h.includes('valor'))
-
-    if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
-      setParsedPreview({
-        data: [],
-        errors: ['Colunas obrigatórias não encontradas: Matrícula, Categoria, Valor.'],
-      })
-      setStep('preview')
-      return
-    }
-
-    const data: Omit<BenefitPurchaseRecord, 'id'>[] = []
-    const errors: string[] = []
-
-    for (let i = 1; i < validLines.length; i++) {
-      const cols = parseCSVLine(validLines[i], separator)
-      const matricula = cols[idxMat] || ''
-      const category = cols[idxCat] || ''
-      const valStr = cols[idxVal] || ''
-
-      if (!matricula || !category || !valStr) {
-        errors.push(`Linha ${i + 1}: Matrícula, Categoria ou Valor ausentes. Registro ignorado.`)
-        continue
+    // Yield to let UI update to processing step
+    setTimeout(() => {
+      const lines = pastedData.split(/\r?\n/).filter((l) => l.trim().length > 0)
+      if (lines.length < 2) {
+        setParsedPreview({ data: [], errors: ['Dados insuficientes ou sem cabeçalho.'] })
+        setStep('preview')
+        return
       }
 
-      let s = valStr.replace(/R\$|\s/g, '').trim()
-      const isNegative = s.startsWith('-')
-      if (isNegative) s = s.substring(1)
+      const firstLine = lines[0]
+      const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
+      const cleanHeader = (s: string) =>
+        s
+          .trim()
+          .toLowerCase()
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]/g, '')
 
-      const lastC = s.lastIndexOf(',')
-      const lastD = s.lastIndexOf('.')
-      if (lastC > -1 && lastD > -1) {
-        s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
-      } else if (lastC > -1) {
-        s = s.replace(',', '.')
+      const headers = parseCSVLine(firstLine, separator)
+      const cleanHeaders = headers.map(cleanHeader)
+
+      const validLines = lines
+        .slice(1)
+        .filter((l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0)
+
+      const idxMat = cleanHeaders.findIndex((h) => h.includes('matricula') || h === 'mat')
+      const idxNome = cleanHeaders.findIndex((h) => h.includes('nome'))
+      const idxCat = cleanHeaders.findIndex((h) => h.includes('categoria'))
+      const idxDptCod = cleanHeaders.findIndex(
+        (h) =>
+          h.includes('ndodepartamento') ||
+          h.includes('numerododepartamento') ||
+          h.includes('cod') ||
+          h.includes('ndodepto'),
+      )
+      const idxDptNome = cleanHeaders.findIndex((h) => h === 'departamento' || h.includes('depto'))
+      const idxData = cleanHeaders.findIndex((h) => h.includes('data'))
+      const idxVal = cleanHeaders.findIndex((h) => h.includes('valor'))
+
+      if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
+        setParsedPreview({
+          data: [],
+          errors: ['Colunas obrigatórias não encontradas: Matrícula, Categoria, Valor.'],
+        })
+        setStep('preview')
+        return
       }
 
-      const purchaseValue = Math.abs(parseFloat(s))
+      const data: Omit<BenefitPurchaseRecord, 'id'>[] = []
+      const errors: string[] = []
+      setProcessingStats({ total: validLines.length, processed: 0 })
 
-      if (isNaN(purchaseValue)) {
-        errors.push(`Linha ${i + 1}: Valor numérico inválido. Registro ignorado.`)
-        continue
+      const chunkSize = 500
+      let index = 0
+
+      const processChunk = () => {
+        const end = Math.min(index + chunkSize, validLines.length)
+        for (let i = index; i < end; i++) {
+          const cols = parseCSVLine(validLines[i], separator)
+          const matricula = cols[idxMat] || ''
+          const category = cols[idxCat] || ''
+          const valStr = cols[idxVal] || ''
+
+          if (!matricula || !category || !valStr) {
+            errors.push(
+              `Linha ${i + 2}: Matrícula, Categoria ou Valor ausentes. Registro ignorado.`,
+            )
+            continue
+          }
+
+          let s = valStr.replace(/R\$|\s/g, '').trim()
+          const isNegative = s.startsWith('-')
+          if (isNegative) s = s.substring(1)
+
+          const lastC = s.lastIndexOf(',')
+          const lastD = s.lastIndexOf('.')
+          if (lastC > -1 && lastD > -1) {
+            s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
+          } else if (lastC > -1) {
+            s = s.replace(',', '.')
+          }
+
+          const purchaseValue = Math.abs(parseFloat(s))
+
+          if (isNaN(purchaseValue)) {
+            errors.push(`Linha ${i + 2}: Valor numérico inválido. Registro ignorado.`)
+            continue
+          }
+
+          data.push({
+            matricula,
+            category,
+            purchaseValue,
+            employeeName: idxNome !== -1 ? cols[idxNome] || '' : 'Colaborador ' + matricula,
+            purchaseDate:
+              idxData !== -1 && cols[idxData]
+                ? cols[idxData]
+                : new Date().toLocaleDateString('pt-BR'),
+            departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || undefined : undefined,
+            departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
+            competence: competence,
+          })
+        }
+
+        index = end
+        setProgress((index / validLines.length) * 100)
+        setProcessingStats({ total: validLines.length, processed: index })
+
+        if (index < validLines.length) {
+          requestAnimationFrame(processChunk)
+        } else {
+          setTimeout(() => {
+            setParsedPreview({ data, errors })
+            setStep('preview')
+          }, 300)
+        }
       }
 
-      data.push({
-        matricula,
-        category,
-        purchaseValue,
-        employeeName: idxNome !== -1 ? cols[idxNome] || '' : 'Colaborador ' + matricula,
-        purchaseDate:
-          idxData !== -1 && cols[idxData] ? cols[idxData] : new Date().toLocaleDateString('pt-BR'),
-        departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || undefined : undefined,
-        departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
-      })
-    }
-
-    setParsedPreview({ data, errors })
-    setStep('preview')
+      requestAnimationFrame(processChunk)
+    }, 50)
   }
 
   const handleImport = () => {
     if (!parsedPreview) return
     setIsUploading(true)
-    setTimeout(() => {
-      if (parsedPreview.data.length > 0) {
-        importBenefitPurchases(
-          parsedPreview.data,
-          {
-            date: new Date().toLocaleString('pt-BR'),
-            type: 'Importação de Compras em Massa',
-            status: 'Sucesso',
-            totalRecords: parsedPreview.data.length,
-            fileName: 'compras_beneficios_importadas.csv',
-            records: parsedPreview.data.map((d) => ({
-              employeeName: d.employeeName,
-              matricula: d.matricula,
-              benefitType: d.category,
-              value: d.purchaseValue,
-              action: 'Atualizado',
-            })),
-          },
-          exactSync,
-        )
-        setStep('success')
-        toast({
-          title: 'Importação Concluída',
-          description: `${parsedPreview.data.length} registros integrados.`,
-        })
+    setProgress(0)
+
+    let simProgress = 0
+    const simInterval = setInterval(() => {
+      simProgress += 15
+      setProgress(simProgress)
+      if (simProgress >= 100) {
+        clearInterval(simInterval)
+        if (parsedPreview.data.length > 0) {
+          importBenefitPurchases(
+            parsedPreview.data,
+            {
+              date: new Date().toLocaleString('pt-BR'),
+              type: 'Importação de Compras em Massa',
+              status: 'Sucesso',
+              totalRecords: parsedPreview.data.length,
+              fileName: 'compras_beneficios_importadas.csv',
+              records: parsedPreview.data.slice(0, 1000).map((d) => ({
+                employeeName: d.employeeName,
+                matricula: d.matricula,
+                benefitType: d.category,
+                value: d.purchaseValue,
+                action: 'Atualizado',
+              })),
+            },
+            exactSync,
+          )
+          setStep('success')
+          toast({
+            title: 'Importação Concluída',
+            description: `${parsedPreview.data.length} registros integrados.`,
+          })
+        }
+        setIsUploading(false)
       }
-      setIsUploading(false)
-    }, 800)
+    }, 100)
   }
 
   const handleFile = (f: File) => {
@@ -213,7 +261,7 @@ export function PurchaseReportModal({
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Compras de Benefícios</DialogTitle>
           <DialogDescription>
-            Importe dados de relatórios das operadoras ou exportados do sistema.
+            Importe dados de relatórios das operadoras para alimentar o repositório histórico.
           </DialogDescription>
         </DialogHeader>
 
@@ -265,7 +313,7 @@ export function PurchaseReportModal({
                   Carregar Amostra
                 </Button>
               </div>
-              <div className="space-y-2">
+              <div className="space-y-2 mt-4">
                 <Label>Área de Transferência</Label>
                 <textarea
                   className="flex min-h-[160px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm font-mono whitespace-pre"
@@ -274,27 +322,67 @@ export function PurchaseReportModal({
                   placeholder="Cole os dados aqui..."
                 />
               </div>
-              <div className="flex items-center gap-2 mt-4 p-3 bg-muted/50 rounded-md border">
-                <Checkbox
-                  id="exact-sync-purchases"
-                  checked={exactSync}
-                  onCheckedChange={(c) => setExactSync(c as boolean)}
-                />
-                <Label htmlFor="exact-sync-purchases" className="cursor-pointer leading-snug">
-                  Sincronização Completa (Opções de compra e categorias não presentes nesta planilha
-                  serão inativadas no sistema)
-                </Label>
+
+              <div className="flex flex-col sm:flex-row gap-4 mt-4 bg-muted/50 p-4 rounded-md border">
+                <div className="flex-1">
+                  <Label
+                    htmlFor="competence-input"
+                    className="mb-2 block font-semibold text-primary"
+                  >
+                    Competência (Mês/Ano)
+                  </Label>
+                  <Input
+                    id="competence-input"
+                    value={competence}
+                    onChange={(e) => setCompetence(e.target.value)}
+                    placeholder="Ex: 05/2024"
+                    className="bg-background"
+                  />
+                </div>
+                <div className="flex-1 flex flex-col justify-end pb-1 gap-2">
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="exact-sync-purchases"
+                      checked={exactSync}
+                      onCheckedChange={(c) => setExactSync(c as boolean)}
+                    />
+                    <Label
+                      htmlFor="exact-sync-purchases"
+                      className="cursor-pointer font-bold text-destructive"
+                    >
+                      Sincronização Completa (Hard Reset)
+                    </Label>
+                  </div>
+                  <p className="text-xs text-muted-foreground ml-6 leading-tight">
+                    Substitui todos os registros do repositório por esta planilha, eliminando
+                    eventuais "dados fantasmas".
+                  </p>
+                </div>
               </div>
             </>
           )}
 
+          {step === 'processing' && (
+            <div className="flex flex-col items-center justify-center py-16 space-y-6 animate-in fade-in zoom-in duration-300">
+              <Loader2 className="h-12 w-12 text-primary animate-spin" />
+              <div className="text-center space-y-2 w-full max-w-md">
+                <h3 className="text-xl font-semibold">Processando Dados em Lote...</h3>
+                <Progress value={progress} className="h-2 w-full" />
+                <p className="text-sm text-muted-foreground">
+                  Lendo linha {processingStats.processed} de {processingStats.total}
+                </p>
+              </div>
+            </div>
+          )}
+
           {step === 'preview' && parsedPreview && (
-            <div className="space-y-4">
+            <div className="space-y-4 animate-in fade-in duration-300">
               <div className="bg-muted p-4 rounded-md flex justify-between items-center">
                 <div>
                   <h4 className="font-semibold">Resumo da Análise</h4>
                   <p className="text-sm text-muted-foreground">
-                    {parsedPreview.data.length} registros identificados para importação.
+                    {parsedPreview.data.length} registros identificados para competência{' '}
+                    {competence}.
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setStep('input')}>
@@ -313,9 +401,9 @@ export function PurchaseReportModal({
                   </ul>
                 </div>
               )}
-              <div className="border rounded-md max-h-[300px] overflow-y-auto">
+              <div className="border rounded-md max-h-[300px] overflow-y-auto relative">
                 <Table>
-                  <TableHeader className="bg-muted/50 sticky top-0">
+                  <TableHeader className="bg-muted/50 sticky top-0 z-10">
                     <TableRow>
                       <TableHead>Matrícula</TableHead>
                       <TableHead>Nome</TableHead>
@@ -325,21 +413,31 @@ export function PurchaseReportModal({
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {parsedPreview.data.map((p, i) => (
+                    {parsedPreview.data.slice(0, 100).map((p, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{p.matricula}</TableCell>
                         <TableCell>{p.employeeName}</TableCell>
                         <TableCell>{p.category}</TableCell>
                         <TableCell>{p.purchaseDate}</TableCell>
-                        <TableCell className="text-right">
+                        <TableCell className="text-right font-semibold text-primary">
                           R$ {p.purchaseValue.toFixed(2)}
                         </TableCell>
                       </TableRow>
                     ))}
+                    {parsedPreview.data.length > 100 && (
+                      <TableRow>
+                        <TableCell
+                          colSpan={5}
+                          className="text-center py-6 text-muted-foreground bg-muted/10 font-medium"
+                        >
+                          Mostrando 100 de {parsedPreview.data.length} registros válidos...
+                        </TableCell>
+                      </TableRow>
+                    )}
                     {parsedPreview.data.length === 0 && (
                       <TableRow>
                         <TableCell colSpan={5} className="text-center py-6">
-                          Nenhum dado válido.
+                          Nenhum dado válido encontrado.
                         </TableCell>
                       </TableRow>
                     )}
@@ -350,17 +448,33 @@ export function PurchaseReportModal({
           )}
 
           {step === 'success' && (
-            <div className="py-8 flex flex-col items-center text-center space-y-4">
+            <div className="py-8 flex flex-col items-center text-center space-y-4 animate-in fade-in zoom-in duration-300">
               <div className="h-16 w-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-2">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
               <h3 className="text-2xl font-bold">Importação Concluída</h3>
-              <p className="text-muted-foreground">O banco de dados de compras foi atualizado.</p>
+              <p className="text-muted-foreground max-w-md">
+                A planilha foi processada com sucesso, atualizando os colaboradores e populando o
+                repositório histórico de compras.
+              </p>
+
+              <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-1">Total Lidas</p>
+                  <p className="text-3xl font-bold">{processingStats.total}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-muted-foreground mb-1">Total Salvas</p>
+                  <p className="text-3xl font-bold text-emerald-600">
+                    {parsedPreview?.data.length}
+                  </p>
+                </div>
+              </div>
             </div>
           )}
         </div>
 
-        <DialogFooter className="p-6 border-t shrink-0">
+        <DialogFooter className="p-6 border-t shrink-0 bg-muted/10">
           {step === 'input' && (
             <>
               <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -372,23 +486,47 @@ export function PurchaseReportModal({
             </>
           )}
           {step === 'preview' && (
-            <>
-              <Button variant="outline" onClick={() => setStep('input')}>
-                Cancelar
+            <div className="flex w-full justify-between items-center">
+              <div className="text-sm text-muted-foreground font-medium px-2">
+                Pronto para sincronizar {parsedPreview?.data.length} registros.
+              </div>
+              <div className="flex gap-2">
+                <Button variant="outline" onClick={() => setStep('input')} disabled={isUploading}>
+                  Cancelar
+                </Button>
+                <Button
+                  onClick={handleImport}
+                  disabled={isUploading || parsedPreview?.data.length === 0}
+                  className="w-[200px]"
+                >
+                  {isUploading ? (
+                    <div className="flex items-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Progress value={progress} className="h-1.5 w-16" />
+                    </div>
+                  ) : (
+                    'Confirmar Importação'
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
+          {step === 'success' && (
+            <div className="flex w-full justify-end gap-2">
+              <Button variant="outline" onClick={() => onOpenChange(false)}>
+                Fechar
               </Button>
               <Button
-                onClick={handleImport}
-                disabled={isUploading || parsedPreview?.data.length === 0}
+                onClick={() => {
+                  onOpenChange(false)
+                  navigate('/')
+                }}
+                className="bg-primary"
               >
-                {isUploading ? (
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                ) : (
-                  'Confirmar Importação'
-                )}
+                Voltar ao Dashboard
               </Button>
-            </>
+            </div>
           )}
-          {step === 'success' && <Button onClick={() => onOpenChange(false)}>Fechar</Button>}
         </DialogFooter>
       </DialogContent>
     </Dialog>

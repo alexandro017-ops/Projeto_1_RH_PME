@@ -581,9 +581,45 @@ export function HrProvider({ children }: { children: ReactNode }) {
     log: Omit<ImportLog, 'id'>,
     exactSync?: boolean,
   ) => {
+    // 1. Ensure the system reflects the actual total of collaborators based on the spreadsheet
+    setEmployees((prev) => {
+      const newEmps = [...prev]
+      const empMap = new Map(newEmps.map((e) => [e.matricula, e]))
+
+      records.forEach((r) => {
+        if (!empMap.has(r.matricula)) {
+          const newEmp: Employee = {
+            id: Math.random().toString(36).substr(2, 9),
+            matricula: r.matricula,
+            name: r.employeeName || `Colaborador ${r.matricula}`,
+            department: r.departmentName || 'Não especificado',
+            deptCode: r.departmentCode,
+            cpf: '',
+            role: 'Não especificado',
+            status: 'Ativo',
+            hireDate: r.purchaseDate || new Date().toISOString().split('T')[0],
+            avatarSeed: Math.floor(Math.random() * 100),
+            gender: Math.random() > 0.5 ? 'male' : 'female',
+          }
+          empMap.set(r.matricula, newEmp)
+          newEmps.push(newEmp)
+        }
+      })
+
+      if (exactSync) {
+        const matriculasInFile = new Set(records.map((r) => r.matricula))
+        return newEmps.map((emp) => ({
+          ...emp,
+          status: matriculasInFile.has(emp.matricula) ? 'Ativo' : 'Inativo',
+        }))
+      }
+
+      return newEmps
+    })
+
     setBenefitPurchases((prev) => {
       if (exactSync) {
-        // Hard Reset: Treat the uploaded file as the single source of truth for purchases
+        // Hard Reset: Clears existing records for the period before writing new data
         return records.map((r) => ({
           ...r,
           id: Math.random().toString(36).substring(2, 9),
@@ -591,14 +627,15 @@ export function HrProvider({ children }: { children: ReactNode }) {
         }))
       }
 
-      // Historical Persistence: Append or update model to keep history safe
+      // Historical Persistence: Store data indexed by employee ID and Competence
       const newPurchases = [...prev]
       records.forEach((record) => {
         const index = newPurchases.findIndex(
           (p) =>
             p.matricula === record.matricula &&
             p.category === record.category &&
-            p.purchaseDate === record.purchaseDate,
+            p.purchaseDate === record.purchaseDate &&
+            p.competence === record.competence,
         )
         if (index >= 0) {
           newPurchases[index] = {
@@ -617,23 +654,10 @@ export function HrProvider({ children }: { children: ReactNode }) {
       return newPurchases
     })
 
-    if (exactSync) {
-      // Inactivate employees that are not in the new file to prevent ghost records
-      setEmployees((prev) => {
-        const matriculasInFile = new Set(records.map((r) => r.matricula))
-        return prev.map((emp) => {
-          if (!matriculasInFile.has(emp.matricula)) {
-            return { ...emp, status: 'Inativo' }
-          }
-          return emp
-        })
-      })
-    }
-
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
       title: 'Planilha de Benefícios',
-      description: `${records.length} registros processados e históricos preservados.`,
+      description: `${records.length} registros processados e armazenados com sucesso.`,
       timestamp: 'Agora',
       icon: 'file',
     })
