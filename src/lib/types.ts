@@ -13,7 +13,7 @@ export type DailyPunch = {
   date: string
   status: 'present' | 'absent' | 'weekend' | 'holiday'
   punches: string[]
-  rawValue: string // The raw value from spreadsheet (e.g., '1', '06')
+  rawValue: string
 }
 
 export type FrequencyRecord = {
@@ -25,8 +25,8 @@ export type FrequencyRecord = {
   month: string
   daysWorked: number
   absences: number
-  overtime: string // e.g., '50%'
-  nightShift: string // e.g., '20%'
+  overtime: string
+  nightShift: string
   daysData: DailyPunch[]
   status: 'pending' | 'calculated' | 'approved'
 }
@@ -87,4 +87,25 @@ export type BenefitPurchaseRecord = {
   purchaseDate: string
   purchaseValue: number
   observacoes?: string
+}
+
+export type CustomerRule = {
+  id: string
+  'Nº DEPARTAMENTO'?: string
+  NOME?: string
+  periodoPontoInicio?: number
+  periodoPontoFim?: number
+  planoSaudeTabela?: string
+  planoSaudeTipoDesconto?: string
+  vrAtivo?: boolean
+  vrTipo?: string
+  vrValorMensal?: number
+  vrValorDiario?: number
+  vrDias?: number
+  vtAtivo?: boolean
+  vtTipo?: string
+  vtValorMensal?: number
+  vtValorDiario?: number
+  vtDias?: number
+  [key: string]: any
 }

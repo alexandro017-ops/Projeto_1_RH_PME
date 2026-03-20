@@ -8,6 +8,7 @@ import {
   Activity,
   Benefit,
   BenefitPurchaseRecord,
+  CustomerRule,
 } from '@/lib/types'
 
 interface HrState {
@@ -19,6 +20,7 @@ interface HrState {
   activities: Activity[]
   benefits: Benefit[]
   benefitPurchases: BenefitPurchaseRecord[]
+  customerRules: CustomerRule[]
 
   setEmployees: (employees: Employee[]) => void
   setFrequencyRecords: (records: FrequencyRecord[]) => void
@@ -35,6 +37,9 @@ interface HrState {
     log: Omit<ProcessingLog, 'id'>,
     exactSync?: boolean,
   ) => void
+
+  updateCustomerRule: (id: string, data: Partial<CustomerRule>) => void
+  importCustomerRules: (rules: Partial<CustomerRule>[]) => { created: number; updated: number }
 }
 
 export const useHrStore = create<HrState>((set) => ({
@@ -46,10 +51,10 @@ export const useHrStore = create<HrState>((set) => ({
   activities: [],
   benefits: [],
   benefitPurchases: [],
+  customerRules: [],
 
   setEmployees: (employees) => set({ employees }),
 
-  // Hard-reset data on new imports as per Acceptance Criteria
   setFrequencyRecords: (records) => set({ frequencyRecords: records }),
 
   addFrequencyRecords: (records) =>
@@ -62,7 +67,6 @@ export const useHrStore = create<HrState>((set) => ({
       frequencyRecords: state.frequencyRecords.map((r) => (r.id === id ? { ...r, ...data } : r)),
     })),
 
-  // Strictly reads from imported data (daysData) with Double Layer Validation
   calculateAllDays: () =>
     set((state) => {
       const updatedRecords = state.frequencyRecords.map((record) => {
@@ -70,7 +74,6 @@ export const useHrStore = create<HrState>((set) => ({
         let absencesCount = 0
 
         record.daysData.forEach((day) => {
-          // Double Layer Validation: value is "1" or "06" AND has punches
           const hasPunches = day.punches && day.punches.length > 0
           const validValue = day.rawValue === '1' || day.rawValue === '06'
 
@@ -83,7 +86,7 @@ export const useHrStore = create<HrState>((set) => ({
 
         return {
           ...record,
-          daysWorked: validDaysCount, // Literal count, ignores "06" as a multiplier
+          daysWorked: validDaysCount,
           absences: absencesCount,
           status: 'calculated' as const,
         }
@@ -128,6 +131,43 @@ export const useHrStore = create<HrState>((set) => ({
         ],
       }
     }),
+
+  updateCustomerRule: (id, data) =>
+    set((state) => ({
+      customerRules: state.customerRules.map((r) => (r.id === id ? { ...r, ...data } : r)),
+    })),
+
+  importCustomerRules: (rules) => {
+    let created = 0
+    let updated = 0
+
+    set((state) => {
+      const newRules = [...state.customerRules]
+
+      rules.forEach((rule) => {
+        if (!rule['Nº DEPARTAMENTO']) return
+
+        const existingIdx = newRules.findIndex(
+          (r) => r['Nº DEPARTAMENTO'] === rule['Nº DEPARTAMENTO'],
+        )
+
+        if (existingIdx >= 0) {
+          newRules[existingIdx] = { ...newRules[existingIdx], ...rule }
+          updated++
+        } else {
+          newRules.push({
+            ...rule,
+            id: Math.random().toString(36).substring(7),
+          } as CustomerRule)
+          created++
+        }
+      })
+
+      return { customerRules: newRules }
+    })
+
+    return { created, updated }
+  },
 }))
 
 export default useHrStore

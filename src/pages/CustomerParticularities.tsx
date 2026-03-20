@@ -83,7 +83,7 @@ export default function CustomerParticularities() {
   )
   const filteredData = useMemo(
     () =>
-      customerRules.filter((row) =>
+      (customerRules || []).filter((row) =>
         (row['NOME'] || '').toLowerCase().includes(searchTerm.toLowerCase()),
       ),
     [customerRules, searchTerm],
