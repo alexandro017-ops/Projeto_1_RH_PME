@@ -72,7 +72,7 @@ export default function ImportLogs() {
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
         <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={() => navigate(-1)} className="h-9 w-9">
+          <Button variant="outline" size="icon" onClick={() => navigate('/')} className="h-9 w-9">
             <ArrowLeft className="h-4 w-4" />
           </Button>
           <div>

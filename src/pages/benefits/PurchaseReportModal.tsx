@@ -57,28 +57,34 @@ export function PurchaseReportModal({
 
     const firstLine = lines[0]
     const separator = firstLine.includes('\t') ? '\t' : firstLine.includes(';') ? ';' : ','
-    const normalize = (s: string) =>
+    const cleanHeader = (s: string) =>
       s
         .trim()
         .toLowerCase()
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
-    const headers = parseCSVLine(firstLine, separator).map(normalize)
+        .replace(/[^a-z0-9]/g, '')
+
+    const headers = parseCSVLine(firstLine, separator)
+    const cleanHeaders = headers.map(cleanHeader)
 
     const validLines = lines.filter(
       (l) => l.replace(new RegExp(separator, 'g'), '').trim().length > 0,
     )
 
-    const idxMat = headers.findIndex((h) => h.includes('matricula') || h === 'mat')
-    const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('colaborador'))
-    const idxCat = headers.findIndex((h) => h.includes('categoria') || h.includes('beneficio'))
-    const idxVal = headers.findIndex((h) => h.includes('valor') || h.includes('compra'))
-    const idxData = headers.findIndex((h) => h.includes('data'))
-    const idxDptCod = headers.findIndex((h) => h.includes('cod') && h.includes('dpt'))
-    const idxDptNome = headers.findIndex(
-      (h) => (h.includes('desc') && h.includes('dpt')) || h.includes('departamento'),
+    const idxMat = cleanHeaders.findIndex((h) => h.includes('matricula') || h === 'mat')
+    const idxNome = cleanHeaders.findIndex((h) => h.includes('nome'))
+    const idxCat = cleanHeaders.findIndex((h) => h.includes('categoria'))
+    const idxDptCod = cleanHeaders.findIndex(
+      (h) =>
+        h.includes('ndodepartamento') ||
+        h.includes('numerododepartamento') ||
+        h.includes('cod') ||
+        h.includes('ndodepto'),
     )
-    const idxObs = headers.findIndex((h) => h.includes('obs'))
+    const idxDptNome = cleanHeaders.findIndex((h) => h === 'departamento' || h.includes('depto'))
+    const idxData = cleanHeaders.findIndex((h) => h.includes('data'))
+    const idxVal = cleanHeaders.findIndex((h) => h.includes('valor'))
 
     if (idxMat === -1 || idxCat === -1 || idxVal === -1) {
       setParsedPreview({
@@ -103,15 +109,19 @@ export function PurchaseReportModal({
         continue
       }
 
-      let s = valStr.replace(/R\$|\s/g, '')
-      const lastC = s.lastIndexOf(','),
-        lastD = s.lastIndexOf('.')
+      let s = valStr.replace(/R\$|\s/g, '').trim()
+      const isNegative = s.startsWith('-')
+      if (isNegative) s = s.substring(1)
+
+      const lastC = s.lastIndexOf(',')
+      const lastD = s.lastIndexOf('.')
       if (lastC > -1 && lastD > -1) {
         s = lastC > lastD ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '')
       } else if (lastC > -1) {
         s = s.replace(',', '.')
       }
-      const purchaseValue = parseFloat(s)
+
+      const purchaseValue = Math.abs(parseFloat(s))
 
       if (isNaN(purchaseValue)) {
         errors.push(`Linha ${i + 1}: Valor numérico inválido. Registro ignorado.`)
@@ -127,7 +137,6 @@ export function PurchaseReportModal({
           idxData !== -1 && cols[idxData] ? cols[idxData] : new Date().toLocaleDateString('pt-BR'),
         departmentCode: idxDptCod !== -1 ? cols[idxDptCod] || undefined : undefined,
         departmentName: idxDptNome !== -1 ? cols[idxDptNome] || '' : '',
-        observacoes: idxObs !== -1 ? cols[idxObs] || undefined : undefined,
       })
     }
 
@@ -180,11 +189,11 @@ export function PurchaseReportModal({
   }
 
   const loadSampleData = () => {
-    setPastedData(`Matricula;Nome do Colaborador;Categoria;Cód Dpto;Nome do Departamento;Data da Compra;Valor da Compra;Observações
-EMP-001;Ana Silva;Vale Refeição;429;Tecnologia;2024-05-01;450,00;Referente a Maio
-EMP-002;Carlos Souza;Vale Transporte;22401001;Recursos Humanos;2024-05-01;250,00;
-EMP-004;João Pedro;Plano de Saúde;429;Financeiro;2024-05-01;150,00;Desconto mensal
-EMP-003;Mariana Costa;Vale Alimentação;VEN-02;Vendas;2024-05-01;800,00;`)
+    setPastedData(`MATRICULA;NOME;CATEGORIA;Nº DO DEPARTAMENTO;DEPARTAMENTO;DATA DA COMPRA;VALOR DA COMPRA
+508980;ANDERSON PEREIRA DOS SANTOS;01.02.10.Vale Transporte;16501001;PERFETTI - VINHEDO / SP;28/01/2026;-R$ 78,00
+508997;CINTHIA EVANGELISTA DE SOUZA LIMA;01.02.09.Vale Refeição;26101007;DHL - BRASILIA/DF;28/01/2026;-R$ 141,70
+508998;LUCAS DE OLIVEIRA DIAS;01.02.17.Mobilidade;26101007;DHL - BRASILIA/DF;28/01/2026;-R$ 115,40
+508920;MALCON HENRIQUE NUNES SIQUEIRA;01.02.10.Vale Transporte;25001170;IRON MOUNTAIN - TAGUATINGA/DF;28/01/2026;-R$ 34,00`)
   }
 
   return (

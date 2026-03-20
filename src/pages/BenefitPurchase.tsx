@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { Search, Calculator, AlertCircle, RefreshCw } from 'lucide-react'
+import { Search, Calculator, AlertCircle, RefreshCw, UploadCloud, Download } from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -15,12 +15,14 @@ import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import useHrStore from '@/stores/useHrStore'
 import { calculateProportionalSalary } from '@/lib/utils'
+import { PurchaseReportModal } from './benefits/PurchaseReportModal'
 
 export default function BenefitPurchase() {
   const { employees, addActivity, benefitPurchases } = useHrStore()
   const { toast } = useToast()
   const [searchTerm, setSearchTerm] = useState('')
   const [diasUteis, setDiasUteis] = useState(22)
+  const [isImportModalOpen, setIsImportModalOpen] = useState(false)
 
   const activeEmployees = useMemo(() => employees.filter((e) => e.status === 'Ativo'), [employees])
   const filteredData = activeEmployees.filter(
@@ -42,21 +44,82 @@ export default function BenefitPurchase() {
     })
   }
 
+  const handleExport = () => {
+    const csvRows = [
+      'MATRICULA;NOME;CATEGORIA;Nº DO DEPARTAMENTO;DEPARTAMENTO;DATA DA COMPRA;VALOR DA COMPRA',
+    ]
+    const today = new Date().toLocaleDateString('pt-BR')
+
+    activeEmployees.forEach((emp) => {
+      const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
+
+      if (empPurchases.length > 0) {
+        empPurchases.forEach((p) => {
+          const val = (p.purchaseValue * -1).toFixed(2).replace('.', ',')
+          csvRows.push(
+            `${p.matricula};${p.employeeName || emp.name};${p.category};${p.departmentCode || emp.deptCode || ''};${p.departmentName || emp.department || ''};${p.purchaseDate || today};-R$ ${val.replace('-', '')}`,
+          )
+        })
+      } else {
+        const vt = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * diasUteis
+        const vr = emp.vrTipo === 'Mensal' ? emp.vrMensal || 0 : (emp.vrDiario || 0) * diasUteis
+
+        if (vt > 0) {
+          const val = vt.toFixed(2).replace('.', ',')
+          csvRows.push(
+            `${emp.matricula};${emp.name};Vale Transporte;${emp.deptCode || ''};${emp.department || ''};${today};-R$ ${val}`,
+          )
+        }
+        if (vr > 0) {
+          const val = vr.toFixed(2).replace('.', ',')
+          csvRows.push(
+            `${emp.matricula};${emp.name};Vale Refeição;${emp.deptCode || ''};${emp.department || ''};${today};-R$ ${val}`,
+          )
+        }
+      }
+    })
+
+    const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute('download', `exportacao_beneficios_${today.replace(/\//g, '-')}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+
+    toast({
+      title: 'Exportação Concluída',
+      description: 'O arquivo foi gerado com sucesso no formato exato para reimportação.',
+    })
+  }
+
   const VR_DISCOUNT_PERCENT = 0.138
   const VT_DISCOUNT_PERCENT = 0.06
 
   return (
     <div className="space-y-6 animate-fade-in-up h-full flex flex-col">
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 shrink-0">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 shrink-0">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Compra de Benefícios & Descontos</h1>
           <p className="text-muted-foreground">
             Cálculo automatizado considerando admissões proporcionais.
           </p>
         </div>
-        <Button onClick={handleProcessPurchase} className="gap-2 bg-indigo-600 hover:bg-indigo-700">
-          <RefreshCw className="h-4 w-4" /> Processar Descontos
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={handleExport} className="gap-2">
+            <Download className="h-4 w-4" /> Exportar
+          </Button>
+          <Button variant="secondary" onClick={() => setIsImportModalOpen(true)} className="gap-2">
+            <UploadCloud className="h-4 w-4" /> Importar Planilha
+          </Button>
+          <Button
+            onClick={handleProcessPurchase}
+            className="gap-2 bg-indigo-600 hover:bg-indigo-700"
+          >
+            <RefreshCw className="h-4 w-4" /> Processar Descontos
+          </Button>
+        </div>
       </div>
 
       <Card className="shadow-sm flex-1 flex flex-col min-h-0 overflow-hidden border-border/60">
@@ -186,6 +249,8 @@ export default function BenefitPurchase() {
           </Table>
         </CardContent>
       </Card>
+
+      <PurchaseReportModal open={isImportModalOpen} onOpenChange={setIsImportModalOpen} />
     </div>
   )
 }

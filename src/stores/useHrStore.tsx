@@ -583,7 +583,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
   ) => {
     setBenefitPurchases((prev) => {
       if (exactSync) {
-        // Hard Reset: Ensure the system reflects exactly what is in the file without residual data
+        // Hard Reset: Treat the uploaded file as the single source of truth for purchases
         return records.map((r) => ({ ...r, id: Math.random().toString(36).substring(2, 9) }))
       }
 
@@ -603,6 +603,19 @@ export function HrProvider({ children }: { children: ReactNode }) {
       })
       return newPurchases
     })
+
+    if (exactSync) {
+      // Inactivate employees that are not in the new file to prevent ghost records
+      setEmployees((prev) => {
+        const matriculasInFile = new Set(records.map((r) => r.matricula))
+        return prev.map((emp) => {
+          if (!matriculasInFile.has(emp.matricula)) {
+            return { ...emp, status: 'Inativo' }
+          }
+          return emp
+        })
+      })
+    }
 
     addImportLog({ ...log, id: Math.random().toString(36).substr(2, 9) })
     addActivity({
