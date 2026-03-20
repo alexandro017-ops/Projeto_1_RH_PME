@@ -30,6 +30,8 @@ export type FrequencyRecord = {
   dataDemissao?: string
   dataNascimento?: string
   departamento?: string
+  departmentName?: string
+  periodoPonto?: string
   filial?: string
   localizacao?: string
   pis?: string
@@ -59,7 +61,6 @@ export type FrequencyRecord = {
   employeeId?: string
   employeeName?: string
   departmentNumber?: string
-  departmentName?: string
   month?: string
   daysWorked?: number
   absences?: number

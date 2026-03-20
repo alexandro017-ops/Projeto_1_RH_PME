@@ -66,49 +66,81 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
     const records: FrequencyRecord[] = []
     const totalDays = 15
 
-    for (let d = 2; d <= totalDays; d++) {
-      const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
-      const isWeekend = d === 7 || d === 8 || d === 14 || d === 15
-
-      records.push({
-        id: `freq-${Date.now()}-${d}`,
+    const employees = [
+      {
         matricula: '507061',
         nome: 'CAROLINE MARTINS FREIRE LEITE',
-        cpf: '23004138840',
-        cargo: 'ASSISTENTE DE BACKOFFICE',
-        centroDeCusto: '',
-        codigoInterno: '',
-        codigoCentroCusto: '',
-        dataAdmissao: '24/02/2025',
-        dataDemissao: '',
-        dataNascimento: '06/05/1998',
         departamento: '14401001',
-        filial: '03.744.126/0001-69',
-        localizacao: 'Unicef - São Paulo/SP',
-        pis: '020416248785',
-        regimeTrabalho: 'terceirizado',
-        atraso: d === 13 ? '04:59' : d === 17 ? '24:00' : '',
-        afastamentos: '',
-        afastamentosDias: '',
-        batidas: isWeekend ? '' : '09:00 | 12:30 | 13:30 | 16:00',
-        dia: dateStr,
-        entrada1: isWeekend ? '' : '09:00',
-        entrada2: isWeekend ? '' : '13:30',
-        entrada3: '',
-        entrada4: '',
-        escala: '5X2 - 09:00 AS 16:00 (H.E 50%)',
-        expediente: isWeekend ? '' : '06:00',
-        horasExtras: '',
-        horasPrevistas: '06:00',
-        horasTrabalhadas: isWeekend ? '' : d === 13 ? '01:00' : '06:00',
-        horasTrabalhadasDias: isWeekend ? '' : '1',
-        motivos: d === 13 ? 'Abono' : '',
-        saida1: isWeekend ? '' : '12:30',
-        saida2: isWeekend ? '' : '16:00',
-        saida3: '',
-        saida4: '',
-      })
-    }
+        departmentName: 'Administração de Pessoal',
+        dataAdmissao: '24/02/2025',
+        cargo: 'ASSISTENTE DE BACKOFFICE',
+      },
+      {
+        matricula: '507062',
+        nome: 'JOÃO SILVA SANTOS',
+        departamento: '14401002',
+        departmentName: 'Vendas',
+        dataAdmissao: '10/01/2024',
+        cargo: 'VENDEDOR SR',
+      },
+      {
+        matricula: '507063',
+        nome: 'MARIA SOUZA OLIVEIRA',
+        departamento: '14401001',
+        departmentName: 'Administração de Pessoal',
+        dataAdmissao: '05/03/2023',
+        cargo: 'ANALISTA DE RH',
+      },
+    ]
+
+    employees.forEach((emp) => {
+      for (let d = 2; d <= totalDays; d++) {
+        const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
+        const isWeekend = d === 7 || d === 8 || d === 14 || d === 15
+
+        records.push({
+          id: `freq-${Date.now()}-${emp.matricula}-${d}`,
+          matricula: emp.matricula,
+          nome: emp.nome,
+          cpf: `1234567890${d}`,
+          cargo: emp.cargo,
+          centroDeCusto: '',
+          codigoInterno: '',
+          codigoCentroCusto: '',
+          dataAdmissao: emp.dataAdmissao,
+          dataDemissao: '',
+          dataNascimento: '06/05/1998',
+          departamento: emp.departamento,
+          departmentName: emp.departmentName,
+          periodoPonto: '01/02/2026 a 28/02/2026',
+          filial: '03.744.126/0001-69',
+          localizacao: 'São Paulo/SP',
+          pis: '020416248785',
+          regimeTrabalho: 'terceirizado',
+          atraso: d === 13 ? '04:59' : '',
+          afastamentos: '',
+          afastamentosDias: '',
+          batidas: isWeekend ? '' : '09:00 | 12:30 | 13:30 | 16:00',
+          dia: dateStr,
+          entrada1: isWeekend ? '' : '09:00',
+          entrada2: isWeekend ? '' : '13:30',
+          entrada3: '',
+          entrada4: '',
+          escala: '5X2 - 09:00 AS 16:00 (H.E 50%)',
+          expediente: isWeekend ? '' : '06:00',
+          horasExtras: '',
+          horasPrevistas: '06:00',
+          horasTrabalhadas: isWeekend ? '' : d === 13 ? '01:00' : '06:00',
+          horasTrabalhadasDias: isWeekend ? '0' : '1',
+          motivos: d === 13 ? 'Abono' : '',
+          saida1: isWeekend ? '' : '12:30',
+          saida2: isWeekend ? '' : '16:00',
+          saida3: '',
+          saida4: '',
+        })
+      }
+    })
+
     return records
   }
 
@@ -203,8 +235,8 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
             <div className="space-y-1">
               <p className="text-xs font-medium">Mapeamento Automático</p>
               <p className="text-[11px] text-muted-foreground">
-                O sistema reconhecerá automaticamente a estrutura com Matrícula, Dia, Batidas,
-                Escala, Horas Previstas, etc.
+                O sistema reconhecerá automaticamente múltiplos colaboradores e processará a
+                estrutura com Matrícula, Dia, Batidas, Escala, etc.
               </p>
               <div className="mt-2 relative rounded overflow-hidden border border-border">
                 <img
