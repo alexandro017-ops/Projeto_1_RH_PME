@@ -158,39 +158,36 @@ export function FrequencyImportModal({
           .replace(/[\u0300-\u036f]/g, ''),
       )
 
-      const idxMatricula = headers.findIndex((h) => h.includes('matricula') || h === 'matr')
-      const idxNome = headers.findIndex((h) => h.includes('nome') || h.includes('funcionario'))
-      const idxDepto = headers.findIndex((h) => h.includes('departamento') || h.includes('setor'))
-      const idxLocalizacao = headers.findIndex(
-        (h) => h.includes('localizacao') || h.includes('localização'),
+      // Precise index lookups prioritizing exact or strongest matches to avoid ghost columns
+      const idxMatricula = headers.findIndex(
+        (h) => h.includes('matricula') || h === 'matr' || h === 'matrícula',
       )
-      const idxDia = headers.findIndex((h) => h.includes('dia') || h.includes('data'))
+      const idxNome = headers.findIndex(
+        (h) => h === 'nome' || h.includes('funcionario') || h.includes('nome'),
+      )
+      const idxDepto = headers.findIndex((h) => h === 'departamento' || h.includes('setor'))
+      const idxLocalizacao = headers.findIndex((h) => h.includes('localizacao'))
+      const idxDia = headers.findIndex((h) => h === 'dia' || h === 'data')
 
-      // Precise mapping for the calculation engine to match exact column sums
       const idxHorasTrab = headers.findIndex(
-        (h) => h === 'horas trabalhadas' || h === 'horas trabalhadas (dias)',
+        (h) => h === 'horas trabalhadas (dias)' || h === 'horas trabalhadas',
       )
       const finalIdxHoras =
         idxHorasTrab !== -1
           ? idxHorasTrab
           : headers.findIndex((h) => h.includes('horas trabalhadas'))
 
-      const idxFaltas = headers.findIndex((h) => h.includes('falta'))
+      const idxFaltas = headers.findIndex((h) => h === 'faltas' || h.includes('falta'))
       const idxAtestados = headers.findIndex(
-        (h) => h.includes('atestado') || h.includes('afastamento'),
+        (h) => h === 'atestados' || h.includes('atestado') || h.includes('afastamento'),
       )
       const idxBatidas = headers.findIndex(
-        (h) => h.includes('batida') || h.includes('marcacao') || h.includes('marcação'),
+        (h) => h === 'batidas' || h.includes('batida') || h.includes('marcacao'),
       )
 
-      // Robust capture for Motivo(s) column including AE column cases
       const idxMotivos = headers.findIndex(
         (h) =>
-          h.includes('motivo') ||
-          h === 'motivo(s)' ||
-          h.includes('ocorrência') ||
-          h.includes('ocorrencia') ||
-          h === 'motivos',
+          h === 'motivo(s)' || h === 'motivos' || h.includes('motivo') || h.includes('ocorrencia'),
       )
 
       if (idxMatricula === -1) {
@@ -278,11 +275,13 @@ export function FrequencyImportModal({
 
       const hrStr = String(row.horas || '').trim()
       let hr = 0
-      if (hrStr !== '') {
-        const parsed = parseFloat(hrStr.replace(',', '.'))
-        if (!isNaN(parsed) && parsed > 0) {
-          hr = parsed
-        }
+
+      // Strict literal requirement logic:
+      const parsed = parseFloat(hrStr.replace(',', '.'))
+      if (!isNaN(parsed) && parsed === 1) {
+        hr = 1
+      } else if (!isNaN(parsed) && parsed > 0) {
+        hr = parsed
       }
 
       const normDate = normalizeDateStr(row.dia)
@@ -292,7 +291,6 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      // Literal Calculation Engine: Only exactly sum up the parsed value > 0 (Ignores blanks completely)
       if (hr > 0) {
         s.worked += hr
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
@@ -414,9 +412,12 @@ export function FrequencyImportModal({
           const empDaily = empDailyRaw.map((r) => {
             const hrStr = String(r.horas || '').trim()
             let hr = 0
-            if (hrStr !== '') {
-              const p = parseFloat(hrStr.replace(',', '.'))
-              if (!isNaN(p) && p > 0) hr = p
+
+            const p = parseFloat(hrStr.replace(',', '.'))
+            if (!isNaN(p) && p === 1) {
+              hr = 1
+            } else if (!isNaN(p) && p > 0) {
+              hr = p
             }
 
             let horasTrabalhadas = '0'
@@ -523,12 +524,26 @@ export function FrequencyImportModal({
 
   const loadSampleData = () => {
     setPastedData(`Matrícula\tNome\tDepartamento\tLocalização\tDia\tHoras Trabalhadas (dias)\tFaltas\tAtestados\tBatidas\tMotivo(s)
-EMP-001\tAna Silva\t429\tTecnologia da Informação\t01/05/2024\t1\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429\tTecnologia da Informação\t02/05/2024\t1\t0\t0\t09:00 | 18:00\t
-EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalta
-507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t16/02/2026\t1\t0\t0\t08:00 | 17:00\t
-507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t17/02/2026\t\t0\t0\t08:00 | 17:00\tAbono | Abono (dias)
-507061\tCAROLINE MARTINS\t14401001\tUnicef - São Paulo/SP\t18/02/2026\t1\t0\t0\t08:00 | 17:00\t`)
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t02/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t03/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t04/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t05/02/2026\t1\t0\t0\t09:00 | 16:30\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t06/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t09/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t10/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t11/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t12/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t13/02/2026\t1\t0\t0\t09:00 | 10:00\tAbono
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t16/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t17/02/2026\t\t0\t0\t\tAbono | Abono (dias)
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t18/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t19/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t20/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t23/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t24/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t25/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t26/02/2026\t1\t0\t0\t09:00 | 16:00\t
+507061\tCAROLINE MARTINS FREIRE LEITE\t14401001\tUnicef - São Paulo/SP\t27/02/2026\t1\t0\t0\t09:00 | 16:00\t`)
   }
 
   const handleCellChange = (id: string, field: keyof DailyRecord, value: string) => {
@@ -657,9 +672,11 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
                   <h4 className="font-semibold text-lg">Validação e Análise</h4>
                   <p className="text-sm text-muted-foreground mt-1">
                     Quantidade Exportada:{' '}
-                    <strong className="text-foreground">{rawData.length}</strong> registros lidos,
-                    agrupados em <strong className="text-foreground">{summaryData.length}</strong>{' '}
-                    colaboradores.
+                    <strong className="text-foreground">
+                      {summaryData.reduce((acc, curr) => acc + curr.worked, 0)}
+                    </strong>{' '}
+                    dias trabalhados calculados a partir de{' '}
+                    <strong className="text-foreground">{rawData.length}</strong> linhas lidas.
                   </p>
                 </div>
                 <Button variant="outline" size="sm" onClick={() => setStep('input')}>
@@ -885,8 +902,10 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
               </p>
               <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Quantidade Exportada</p>
-                  <p className="text-3xl font-bold">{rawData.length}</p>
+                  <p className="text-sm text-muted-foreground mb-1">Qtd. Exportada (Dias)</p>
+                  <p className="text-3xl font-bold">
+                    {summaryData.reduce((acc, curr) => acc + curr.worked, 0)}
+                  </p>
                 </div>
                 <div>
                   <p className="text-sm text-muted-foreground mb-1">Colaboradores</p>

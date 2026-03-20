@@ -617,21 +617,31 @@ export function HrProvider({ children }: { children: ReactNode }) {
         const inMonth = inDate.getMonth()
         const inYear = inDate.getFullYear()
 
-        // Clean & Re-import match: Matches Employee ID and the exact month to prevent legacy/ghost data
-        const index = newFrequencies.findIndex((f) => {
-          if (f.employeeId !== data.employeeId || !f.startDate) return false
-          const fDate = new Date(f.startDate)
-          return fDate.getMonth() === inMonth && fDate.getFullYear() === inYear
+        // Clean-Reset mechanism: Find ALL existing records for this employee in this specific month
+        const indicesToRemove: number[] = []
+        newFrequencies.forEach((f, i) => {
+          if (f.employeeId === data.employeeId && f.startDate) {
+            const fDate = new Date(f.startDate)
+            if (fDate.getMonth() === inMonth && fDate.getFullYear() === inYear) {
+              indicesToRemove.push(i)
+            }
+          }
         })
 
-        if (index >= 0) {
-          // Strictly overwrite to eliminate ghost data from previous imports in the same month
-          newFrequencies[index] = {
+        if (indicesToRemove.length > 0) {
+          // Strictly overwrite the first match to completely replace old ghost dailyRecords
+          const mainIndex = indicesToRemove[0]
+          newFrequencies[mainIndex] = {
             ...data,
-            id: newFrequencies[index].id,
-            status: data.status || newFrequencies[index].status || 'Aprovado',
+            id: newFrequencies[mainIndex].id,
+            status: data.status || newFrequencies[mainIndex].status || 'Aprovado',
           } as FrequencyRecord
           updated++
+
+          // Purge any redundant records for this same month completely
+          for (let i = indicesToRemove.length - 1; i > 0; i--) {
+            newFrequencies.splice(indicesToRemove[i], 1)
+          }
         } else {
           newFrequencies.push({
             ...data,
