@@ -478,7 +478,7 @@ export function HrProvider({ children }: { children: ReactNode }) {
           const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
           let vtPurchase = empPurchases
             .filter((p) => p.category.toLowerCase().includes('transporte'))
-            .reduce((a, b) => a + b.purchaseValue, 0)
+            .reduce((a, b) => a + Math.abs(b.purchaseValue), 0)
           if (empPurchases.length === 0) {
             vtPurchase = emp.vtTipo === 'Mensal' ? emp.vtMensal || 0 : (emp.vtDiario || 0) * 22
           }
@@ -607,24 +607,22 @@ export function HrProvider({ children }: { children: ReactNode }) {
         }
       })
 
-      if (exactSync) {
-        const matriculasInFile = new Set(records.map((r) => r.matricula))
-        return newEmps.map((emp) => ({
-          ...emp,
-          status: matriculasInFile.has(emp.matricula) ? 'Ativo' : 'Inativo',
-        }))
-      }
-
       return newEmps
     })
 
     setBenefitPurchases((prev) => {
       if (exactSync) {
-        return records.map((r) => ({
+        // Only wipe records matching the competences from the new file
+        const importedCompetences = new Set(records.map((r) => r.competence).filter(Boolean))
+        const filteredPrev = prev.filter((p) => !importedCompetences.has(p.competence))
+
+        const newRecords = records.map((r) => ({
           ...r,
           id: Math.random().toString(36).substring(2, 9),
           status: r.status || 'Processado',
         }))
+
+        return [...newRecords, ...filteredPrev]
       }
 
       const existingSet = new Set(

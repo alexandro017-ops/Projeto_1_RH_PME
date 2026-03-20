@@ -148,11 +148,15 @@ export function PurchaseReportModal({
             s = s.replace(',', '.')
           }
 
-          const purchaseValue = Math.abs(parseFloat(s))
+          let purchaseValue = parseFloat(s)
 
           if (isNaN(purchaseValue)) {
             errors.push(`Linha ${i + 2}: Valor numérico inválido. Registro ignorado.`)
             continue
+          }
+
+          if (isNegative) {
+            purchaseValue = -purchaseValue
           }
 
           const rawDate = idxData !== -1 && cols[idxData] ? cols[idxData].trim() : ''
@@ -239,16 +243,51 @@ export function PurchaseReportModal({
     }, 150)
   }
 
-  const handleFile = (f: File) => {
+  const handleFile = async (f: File) => {
     setPastedData('')
     setParsedPreview(null)
     setStep('input')
     setProgress(0)
     setProcessingStats({ total: 0, processed: 0 })
 
-    const reader = new FileReader()
-    reader.onload = (e) => setPastedData(e.target?.result as string)
-    reader.readAsText(f)
+    if (f.name.endsWith('.xlsx') || f.name.endsWith('.xls')) {
+      setIsUploading(true)
+      try {
+        const loadXLSX = () =>
+          new Promise<any>((resolve, reject) => {
+            if ((window as any).XLSX) return resolve((window as any).XLSX)
+            const script = document.createElement('script')
+            script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'
+            script.onload = () => resolve((window as any).XLSX)
+            script.onerror = reject
+            document.head.appendChild(script)
+          })
+
+        const XLSX = await loadXLSX()
+        const buffer = await f.arrayBuffer()
+        const workbook = XLSX.read(buffer, { type: 'array' })
+        const firstSheet = workbook.Sheets[workbook.SheetNames[0]]
+        const csv = XLSX.utils.sheet_to_csv(firstSheet, { FS: '\t' })
+
+        setPastedData(csv)
+        setIsUploading(false)
+        toast({
+          title: 'Planilha Carregada',
+          description: 'Dados extraídos nativamente com sucesso. Analise para prosseguir.',
+        })
+      } catch (err) {
+        setIsUploading(false)
+        toast({
+          title: 'Erro de Leitura',
+          description: 'Falha ao analisar arquivo Excel. Tente colar os dados.',
+          variant: 'destructive',
+        })
+      }
+    } else {
+      const reader = new FileReader()
+      reader.onload = (e) => setPastedData(e.target?.result as string)
+      reader.readAsText(f)
+    }
   }
 
   return (
@@ -317,9 +356,16 @@ export function PurchaseReportModal({
                   <Button
                     variant="outline"
                     size="sm"
+                    disabled={isUploading}
                     onClick={() => document.getElementById('file-upload-purchases')?.click()}
                   >
-                    Procurar Arquivo
+                    {isUploading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" /> Carregando...
+                      </>
+                    ) : (
+                      'Procurar Arquivo'
+                    )}
                   </Button>
                 </div>
               </div>
@@ -332,7 +378,8 @@ export function PurchaseReportModal({
                     setPastedData(e.target.value)
                     if (parsedPreview) setParsedPreview(null)
                   }}
-                  placeholder="Cole os dados aqui (formato tabular, excel)..."
+                  disabled={isUploading}
+                  placeholder="Cole os dados aqui ou visualize o preview do arquivo carregado..."
                 />
               </div>
 
@@ -352,7 +399,7 @@ export function PurchaseReportModal({
                     className="bg-background"
                   />
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    Aplicado caso a planilha não possua uma coluna de competência ou data válida.
+                    Aplicado caso a planilha não possua uma coluna de data válida.
                   </p>
                 </div>
                 <div className="flex-1 flex flex-col justify-end pb-1 gap-2">
@@ -370,8 +417,8 @@ export function PurchaseReportModal({
                     </Label>
                   </div>
                   <p className="text-xs text-muted-foreground ml-6 leading-tight">
-                    Substitui todos os registros do repositório por esta planilha, eliminando
-                    eventuais "dados fantasmas".
+                    Substitui os registros do repositório das competências desta planilha,
+                    eliminando eventuais "dados fantasmas".
                   </p>
                 </div>
               </div>
@@ -439,7 +486,12 @@ export function PurchaseReportModal({
                         <TableCell className="text-muted-foreground text-xs">
                           {p.competence}
                         </TableCell>
-                        <TableCell className="text-right font-semibold text-primary">
+                        <TableCell
+                          className={cn(
+                            'text-right font-semibold',
+                            p.purchaseValue < 0 ? 'text-destructive' : 'text-primary',
+                          )}
+                        >
                           R$ {p.purchaseValue.toFixed(2)}
                         </TableCell>
                       </TableRow>
@@ -500,7 +552,7 @@ export function PurchaseReportModal({
               <Button variant="outline" onClick={() => onOpenChange(false)}>
                 Cancelar
               </Button>
-              <Button onClick={handleAnalyze} disabled={!pastedData.trim()}>
+              <Button onClick={handleAnalyze} disabled={!pastedData.trim() || isUploading}>
                 Analisar Dados
               </Button>
             </>

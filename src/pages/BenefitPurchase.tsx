@@ -162,16 +162,23 @@ export default function BenefitPurchase() {
                 const isProportional = salaryBase !== emp.salary && salaryBase > 0
 
                 const empPurchases = benefitPurchases.filter((p) => p.matricula === emp.matricula)
-                let vtPurchase = empPurchases
-                  .filter((p) => p.category.toLowerCase().includes('transporte'))
-                  .reduce((acc, curr) => acc + curr.purchaseValue, 0)
-                let vrPurchase = empPurchases
-                  .filter(
-                    (p) =>
-                      p.category.toLowerCase().includes('refeição') ||
-                      p.category.toLowerCase().includes('alimentação'),
-                  )
-                  .reduce((acc, curr) => acc + curr.purchaseValue, 0)
+
+                // Allow values to be correctly accumulated taking Math.abs to secure consistency if parsed as negative
+                let vtPurchase = Math.abs(
+                  empPurchases
+                    .filter((p) => p.category.toLowerCase().includes('transporte'))
+                    .reduce((acc, curr) => acc + curr.purchaseValue, 0),
+                )
+
+                let vrPurchase = Math.abs(
+                  empPurchases
+                    .filter(
+                      (p) =>
+                        p.category.toLowerCase().includes('refeição') ||
+                        p.category.toLowerCase().includes('alimentação'),
+                    )
+                    .reduce((acc, curr) => acc + curr.purchaseValue, 0),
+                )
 
                 if (empPurchases.length === 0) {
                   vtPurchase =
