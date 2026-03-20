@@ -277,7 +277,14 @@ export function FrequencyImportModal({
       const s = map.get(row.matricula)
 
       const hrStr = String(row.horas || '').trim()
-      const hr = parseTimeOrNumber(hrStr)
+      let hr = 0
+      if (hrStr !== '') {
+        const parsed = parseFloat(hrStr.replace(',', '.'))
+        if (!isNaN(parsed) && parsed > 0) {
+          hr = parsed
+        }
+      }
+
       const normDate = normalizeDateStr(row.dia)
 
       if (normDate) {
@@ -285,8 +292,8 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      // Strict Validation: Values must be explicitly "01" or > 0. Blank/0 values skip accumulation.
-      if (hrStr !== '' && hr > 0) {
+      // Literal Calculation Engine: Only exactly sum up the parsed value > 0 (Ignores blanks completely)
+      if (hr > 0) {
         s.worked += hr
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
@@ -339,6 +346,10 @@ export function FrequencyImportModal({
           if (parts.length > 1 && !isNaN(Number(parts[0]))) {
             deptCode = parts[0]
             deptName = parts.slice(1).join(' - ')
+          } else if (isNaN(Number(s.departamento))) {
+            deptName = s.departamento
+          } else {
+            deptCode = s.departamento
           }
         }
       }
@@ -402,11 +413,15 @@ export function FrequencyImportModal({
 
           const empDaily = empDailyRaw.map((r) => {
             const hrStr = String(r.horas || '').trim()
-            const hr = parseTimeOrNumber(hrStr)
+            let hr = 0
+            if (hrStr !== '') {
+              const p = parseFloat(hrStr.replace(',', '.'))
+              if (!isNaN(p) && p > 0) hr = p
+            }
 
             let horasTrabalhadas = '0'
-            // Strict adherence to logic: no row presence fallback, explicit numeric evaluation
-            if (hrStr !== '' && hr > 0) {
+            // Literal Engine mapped specifically to empty/0 or literal value
+            if (hr > 0) {
               horasTrabalhadas = String(hr)
             }
 
@@ -641,6 +656,7 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
                 <div>
                   <h4 className="font-semibold text-lg">Validação e Análise</h4>
                   <p className="text-sm text-muted-foreground mt-1">
+                    Quantidade Exportada:{' '}
                     <strong className="text-foreground">{rawData.length}</strong> registros lidos,
                     agrupados em <strong className="text-foreground">{summaryData.length}</strong>{' '}
                     colaboradores.
@@ -864,16 +880,19 @@ EMP-001\tAna Silva\t429\tTecnologia da Informação\t03/05/2024\t1\t1\t0\t\tFalt
               </div>
               <h3 className="text-2xl font-bold">Frequências Processadas!</h3>
               <p className="text-muted-foreground max-w-md">
-                O espelho de ponto foi importado com cálculos exatos de colunas diárias.
+                O espelho de ponto foi importado com cálculos exatos de colunas diárias e motivos
+                restaurados.
               </p>
               <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Novos Registros</p>
-                  <p className="text-3xl font-bold">{importSuccess?.created || 0}</p>
+                  <p className="text-sm text-muted-foreground mb-1">Quantidade Exportada</p>
+                  <p className="text-3xl font-bold">{rawData.length}</p>
                 </div>
                 <div>
-                  <p className="text-sm text-muted-foreground mb-1">Atualizados</p>
-                  <p className="text-3xl font-bold text-primary">{importSuccess?.updated || 0}</p>
+                  <p className="text-sm text-muted-foreground mb-1">Colaboradores</p>
+                  <p className="text-3xl font-bold text-primary">
+                    {(importSuccess?.created || 0) + (importSuccess?.updated || 0)}
+                  </p>
                 </div>
               </div>
             </div>

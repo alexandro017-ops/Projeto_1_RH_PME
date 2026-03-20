@@ -626,7 +626,11 @@ export function HrProvider({ children }: { children: ReactNode }) {
 
         if (index >= 0) {
           // Strictly overwrite to eliminate ghost data from previous imports in the same month
-          newFrequencies[index] = { ...newFrequencies[index], ...data } as FrequencyRecord
+          newFrequencies[index] = {
+            ...data,
+            id: newFrequencies[index].id,
+            status: data.status || newFrequencies[index].status || 'Aprovado',
+          } as FrequencyRecord
           updated++
         } else {
           newFrequencies.push({
