@@ -274,14 +274,15 @@ export function FrequencyImportModal({
       const s = map.get(row.matricula)
 
       const hrStr = String(row.horas || '').trim()
+      const hasBatidas = row.batidas && row.batidas.trim().length > 0
       let hr = 0
 
-      // Strict literal requirement logic:
-      const parsed = parseFloat(hrStr.replace(',', '.'))
-      if (!isNaN(parsed) && parsed === 1) {
-        hr = 1
-      } else if (!isNaN(parsed) && parsed > 0) {
-        hr = parsed
+      // Strict validation: Must have batidas to count as worked
+      if (hasBatidas) {
+        const parsed = parseFloat(hrStr.replace(',', '.'))
+        if (!isNaN(parsed) && parsed > 0) {
+          hr = parsed
+        }
       }
 
       const normDate = normalizeDateStr(row.dia)
@@ -411,13 +412,14 @@ export function FrequencyImportModal({
 
           const empDaily = empDailyRaw.map((r) => {
             const hrStr = String(r.horas || '').trim()
+            const hasBatidas = r.batidas && r.batidas.trim().length > 0
             let hr = 0
 
-            const p = parseFloat(hrStr.replace(',', '.'))
-            if (!isNaN(p) && p === 1) {
-              hr = 1
-            } else if (!isNaN(p) && p > 0) {
-              hr = p
+            if (hasBatidas) {
+              const p = parseFloat(hrStr.replace(',', '.'))
+              if (!isNaN(p) && p > 0) {
+                hr = p
+              }
             }
 
             let horasTrabalhadas = '0'

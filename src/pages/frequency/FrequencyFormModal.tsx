@@ -56,6 +56,7 @@ const DailyRow = ({
       lower.includes('falta') ||
       lower.includes('atestado') ||
       lower.includes('médico') ||
+      lower.includes('medico') ||
       lower.includes('abono')
     const w = parseFloat(local.horasTrabalhadas.replace(',', '.') || '0')
 
@@ -303,7 +304,7 @@ export function FrequencyFormModal({
       if (w > 0) worked += w
       const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absences++
-      if (m.includes('atestado') || m.includes('médico')) medical++
+      if (m.includes('atestado') || m.includes('médico') || m.includes('medico')) medical++
       if (m.includes('abono')) abonos++
     })
     return { worked, absences, medical, abonos }
@@ -328,7 +329,8 @@ export function FrequencyFormModal({
       if (t > 0) workedDates.push(dr.date)
       const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absenceDates.push(dr.date)
-      if (m.includes('atestado') || m.includes('médico')) medicalCertificateDates.push(dr.date)
+      if (m.includes('atestado') || m.includes('médico') || m.includes('medico'))
+        medicalCertificateDates.push(dr.date)
       if (m.includes('abono')) abonoDates.push(dr.date)
     })
 
