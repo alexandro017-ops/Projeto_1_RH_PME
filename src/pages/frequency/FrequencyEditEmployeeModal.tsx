@@ -48,13 +48,27 @@ export function FrequencyEditEmployeeModal({
     let abonos = 0
 
     employeeRecords.forEach((r) => {
-      // Logic Engine: Value is directly driven by 'horasTrabalhadasDias' definition in store/import
-      const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
-      if (!isNaN(valDias)) diasTrabalhados += valDias
+      // Logic Engine: 3-condition validation rule
+      // 1. Dia present
+      const hasDia = Boolean(r.dia && r.dia !== '-')
+      // 2. Batidas filled (checking raw batidas or entry columns as fallback)
+      const hasBatidas = Boolean(
+        (r.batidas && r.batidas !== '-') || (r.entrada1 && r.entrada1 !== '-'),
+      )
+      // 3. Horas Trabalhadas (dias) filled/not empty
+      const hasHoras = Boolean(r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-')
 
-      // Only missing days without punches count as "Falta", if marked as such.
+      const isWorked = hasDia && hasBatidas && hasHoras
+
+      if (isWorked) {
+        // If it's a worked day, we parse the value. Fallback to 1.0 to ensure a count exists.
+        const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
+        diasTrabalhados += valDias > 0 ? valDias : 1.0
+      }
+
       const motivo = (r.motivos || '').toLowerCase()
-      if (valDias === 0 && motivo.includes('falta')) faltas++
+      // Only unworked days missing conditions can count as absence/falta if marked
+      if (!isWorked && motivo.includes('falta')) faltas++
       if (motivo.includes('abono')) abonos++
     })
 
@@ -64,7 +78,6 @@ export function FrequencyEditEmployeeModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-5xl max-h-[90vh] flex flex-col p-0 gap-0 border-0 shadow-2xl rounded-xl overflow-hidden bg-[#f8fafc]">
-        {/* Header mimicking the executive layout */}
         <div className="bg-white p-6 pb-5 border-b border-slate-200 shadow-sm relative z-10 flex-shrink-0">
           <VisuallyHidden>
             <DialogTitle>Espelho de Ponto - {employeeData?.nome}</DialogTitle>
@@ -95,13 +108,12 @@ export function FrequencyEditEmployeeModal({
           </button>
         </div>
 
-        {/* Detailed Table Content */}
         <div className="flex-1 overflow-auto p-6 relative">
           <div className="bg-white rounded-lg border border-slate-200 overflow-hidden shadow-sm">
             <Table className="w-full text-sm">
               <TableHeader className="bg-slate-50 text-slate-500">
                 <TableRow className="border-b-slate-200 hover:bg-transparent">
-                  <TableHead className="w-[120px] font-medium py-3 px-4">Data</TableHead>
+                  <TableHead className="w-[120px] font-medium py-3 px-4">Dia</TableHead>
                   <TableHead className="font-medium py-3 px-4">Entrada 1</TableHead>
                   <TableHead className="font-medium py-3 px-4">Saída 1</TableHead>
                   <TableHead className="font-medium py-3 px-4">Entrada 2</TableHead>
@@ -153,7 +165,6 @@ export function FrequencyEditEmployeeModal({
           </div>
         </div>
 
-        {/* Executive Summary Footer */}
         <div className="bg-white p-6 border-t border-slate-200 flex-shrink-0">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="rounded-lg border border-indigo-100 bg-indigo-50/50 p-5 flex items-center gap-4 transition-all hover:shadow-sm">

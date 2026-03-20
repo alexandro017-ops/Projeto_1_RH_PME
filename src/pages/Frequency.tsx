@@ -25,7 +25,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog'
-import { Badge } from '@/components/ui/badge'
 import {
   Pagination,
   PaginationContent,
@@ -37,7 +36,6 @@ import { FrequencyImportModal } from './frequency/FrequencyImportModal'
 import { FrequencyBulkEditModal } from './frequency/FrequencyBulkEditModal'
 import { FrequencyEditEmployeeModal } from './frequency/FrequencyEditEmployeeModal'
 import { useToast } from '@/hooks/use-toast'
-import { cn } from '@/lib/utils'
 
 export default function Frequency() {
   const [searchTerm, setSearchTerm] = useState('')
@@ -45,9 +43,11 @@ export default function Frequency() {
   const [isImportModalOpen, setIsImportModalOpen] = useState(false)
   const [isBulkEditModalOpen, setIsBulkEditModalOpen] = useState(false)
   const [viewingEmployee, setViewingEmployee] = useState<any | null>(null)
-  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
 
-  const itemsPerPage = 50
+  // Now tracks selected employee 'matricula's instead of individual record IDs
+  const [selectedMatriculas, setSelectedMatriculas] = useState<Set<string>>(new Set())
+
+  const itemsPerPage = 20
 
   const { toast } = useToast()
   const records = useHrStore((state) => state.frequencyRecords)
@@ -57,57 +57,88 @@ export default function Frequency() {
     setCurrentPage(1)
   }, [searchTerm])
 
-  const filteredRecords = useMemo(() => {
-    return records.filter(
-      (r) =>
-        (r.nome || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (r.matricula || '').includes(searchTerm) ||
-        (r.departmentName || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (r.dia || '').includes(searchTerm) ||
-        (r.localizacao || '').toLowerCase().includes(searchTerm.toLowerCase()),
+  // Group records by Employee for the consolidated view
+  const groupedEmployees = useMemo(() => {
+    const map = new Map<string, any>()
+    records.forEach((r) => {
+      const matricula = r.matricula || 'N/A'
+      if (!map.has(matricula)) {
+        map.set(matricula, {
+          matricula,
+          nome: r.nome || 'Sem Nome',
+          localizacao: r.localizacao || '-',
+          departmentName: r.departmentName || r.departamento || '-',
+          periodoPonto: r.periodoPonto || '-',
+          recordIds: [],
+        })
+      }
+      map.get(matricula).recordIds.push(r.id)
+    })
+    return Array.from(map.values()).sort((a, b) => a.nome.localeCompare(b.nome))
+  }, [records])
+
+  const filteredEmployees = useMemo(() => {
+    return groupedEmployees.filter(
+      (e) =>
+        e.nome.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        e.matricula.includes(searchTerm) ||
+        e.departmentName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        e.localizacao.toLowerCase().includes(searchTerm.toLowerCase()),
     )
-  }, [records, searchTerm])
+  }, [groupedEmployees, searchTerm])
 
-  const totalPages = Math.max(1, Math.ceil(filteredRecords.length / itemsPerPage))
+  const totalPages = Math.max(1, Math.ceil(filteredEmployees.length / itemsPerPage))
 
-  const paginatedRecords = useMemo(() => {
-    return filteredRecords.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
-  }, [filteredRecords, currentPage])
+  const paginatedEmployees = useMemo(() => {
+    return filteredEmployees.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage)
+  }, [filteredEmployees, currentPage])
 
   const allSelectedOnPage =
-    paginatedRecords.length > 0 && paginatedRecords.every((r) => selectedIds.has(r.id))
+    paginatedEmployees.length > 0 &&
+    paginatedEmployees.every((e) => selectedMatriculas.has(e.matricula))
   const someSelectedOnPage =
-    paginatedRecords.some((r) => selectedIds.has(r.id)) && !allSelectedOnPage
+    paginatedEmployees.some((e) => selectedMatriculas.has(e.matricula)) && !allSelectedOnPage
 
   const handleSelectAll = (checked: boolean) => {
-    const next = new Set(selectedIds)
+    const next = new Set(selectedMatriculas)
     if (checked) {
-      paginatedRecords.forEach((r) => next.add(r.id))
+      paginatedEmployees.forEach((e) => next.add(e.matricula))
     } else {
-      paginatedRecords.forEach((r) => next.delete(r.id))
+      paginatedEmployees.forEach((e) => next.delete(e.matricula))
     }
-    setSelectedIds(next)
+    setSelectedMatriculas(next)
   }
 
-  const handleSelectRow = (id: string, checked: boolean) => {
-    const next = new Set(selectedIds)
-    if (checked) next.add(id)
-    else next.delete(id)
-    setSelectedIds(next)
+  const handleSelectRow = (matricula: string, checked: boolean) => {
+    const next = new Set(selectedMatriculas)
+    if (checked) next.add(matricula)
+    else next.delete(matricula)
+    setSelectedMatriculas(next)
   }
+
+  const selectedRecordIds = useMemo(() => {
+    return groupedEmployees
+      .filter((e) => selectedMatriculas.has(e.matricula))
+      .flatMap((e) => e.recordIds)
+  }, [groupedEmployees, selectedMatriculas])
 
   const handleDeleteSelected = () => {
-    deleteFrequencyRecords(Array.from(selectedIds))
+    if (selectedRecordIds.length === 0) return
+    deleteFrequencyRecords(selectedRecordIds)
     toast({
       title: 'Registros excluídos',
-      description: `${selectedIds.size} registros foram removidos.`,
+      description: `${selectedRecordIds.length} registros foram removidos de ${selectedMatriculas.size} colaboradores.`,
     })
-    setSelectedIds(new Set())
+    setSelectedMatriculas(new Set())
   }
 
   const handleExportPDF = () => {
     const recordsToExport =
-      selectedIds.size > 0 ? filteredRecords.filter((r) => selectedIds.has(r.id)) : filteredRecords
+      selectedMatriculas.size > 0
+        ? records.filter((r) => selectedMatriculas.has(r.matricula || 'N/A'))
+        : records.filter((r) =>
+            filteredEmployees.some((e) => e.matricula === (r.matricula || 'N/A')),
+          )
 
     if (recordsToExport.length === 0) return
 
@@ -126,8 +157,9 @@ export default function Frequency() {
 
     const grouped = new Map<string, typeof recordsToExport>()
     recordsToExport.forEach((r) => {
-      if (!grouped.has(r.matricula!)) grouped.set(r.matricula!, [])
-      grouped.get(r.matricula!)!.push(r)
+      const mat = r.matricula || 'N/A'
+      if (!grouped.has(mat)) grouped.set(mat, [])
+      grouped.get(mat)!.push(r)
     })
 
     let contentHtml = ''
@@ -147,11 +179,22 @@ export default function Frequency() {
 
       const rowsHtml = empRecords
         .map((r) => {
-          const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
-          if (!isNaN(valDias)) diasTrab += valDias
+          // New strict 3-condition logic applied to exports
+          const hasDia = Boolean(r.dia && r.dia !== '-')
+          const hasBatidas = Boolean(
+            (r.batidas && r.batidas !== '-') || (r.entrada1 && r.entrada1 !== '-'),
+          )
+          const hasHoras = Boolean(r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-')
+
+          const isWorked = hasDia && hasBatidas && hasHoras
+
+          if (isWorked) {
+            const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
+            diasTrab += valDias > 0 ? valDias : 1.0
+          }
 
           const motivo = (r.motivos || '').toLowerCase()
-          if (valDias === 0 && motivo.includes('falta')) faltas++
+          if (!isWorked && motivo.includes('falta')) faltas++
           if (motivo.includes('abono')) abonos++
 
           return `
@@ -252,7 +295,11 @@ export default function Frequency() {
 
   const handleExportExcel = () => {
     const recordsToExport =
-      selectedIds.size > 0 ? filteredRecords.filter((r) => selectedIds.has(r.id)) : filteredRecords
+      selectedMatriculas.size > 0
+        ? records.filter((r) => selectedMatriculas.has(r.matricula || 'N/A'))
+        : records.filter((r) =>
+            filteredEmployees.some((e) => e.matricula === (r.matricula || 'N/A')),
+          )
 
     const sortedRecords = [...recordsToExport].sort((a, b) => {
       if (a.matricula !== b.matricula) return (a.matricula || '').localeCompare(b.matricula || '')
@@ -316,7 +363,7 @@ export default function Frequency() {
     const url = URL.createObjectURL(blob)
     const link = document.createElement('a')
     link.href = url
-    link.download = `espelho_ponto_${new Date().getTime()}.xls` // Standard fallback for native Excel support
+    link.download = `espelho_ponto_${new Date().getTime()}.xls`
     document.body.appendChild(link)
     link.click()
     document.body.removeChild(link)
@@ -334,10 +381,18 @@ export default function Frequency() {
     let totalHorasDias = 0
     const uniqueEmployees = new Set()
 
-    adminRecords.forEach((record) => {
-      const dias = parseFloat(record.horasTrabalhadasDias?.replace(',', '.') || '0')
-      if (!isNaN(dias)) totalHorasDias += dias
-      if (record.matricula) uniqueEmployees.add(record.matricula)
+    adminRecords.forEach((r) => {
+      const hasDia = Boolean(r.dia && r.dia !== '-')
+      const hasBatidas = Boolean(
+        (r.batidas && r.batidas !== '-') || (r.entrada1 && r.entrada1 !== '-'),
+      )
+      const hasHoras = Boolean(r.horasTrabalhadasDias && r.horasTrabalhadasDias !== '-')
+
+      if (hasDia && hasBatidas && hasHoras) {
+        const valDias = parseFloat(r.horasTrabalhadasDias?.replace(',', '.') || '0')
+        totalHorasDias += valDias > 0 ? valDias : 1.0
+      }
+      if (r.matricula) uniqueEmployees.add(r.matricula)
     })
 
     return { totalHorasDias, uniqueEmployeesCount: uniqueEmployees.size }
@@ -380,21 +435,31 @@ export default function Frequency() {
                 <div>
                   <CardTitle>Painel Principal de Frequência</CardTitle>
                   <CardDescription>
-                    {filteredRecords.length} registros encontrados.{' '}
-                    {selectedIds.size > 0 && (
+                    {filteredEmployees.length} colaboradores encontrados.{' '}
+                    {selectedMatriculas.size > 0 && (
                       <span className="font-semibold text-primary">
-                        {selectedIds.size} selecionado(s).
+                        {selectedMatriculas.size} selecionado(s).
                       </span>
                     )}
                   </CardDescription>
                 </div>
                 <div className="flex flex-wrap items-center gap-2 w-full lg:w-auto">
                   <div className="flex gap-2">
-                    <Button variant="outline" size="sm" onClick={handleExportExcel}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExportExcel}
+                      disabled={records.length === 0}
+                    >
                       <FileText className="mr-2 h-4 w-4 text-green-600" />
                       Excel
                     </Button>
-                    <Button variant="outline" size="sm" onClick={handleExportPDF}>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={handleExportPDF}
+                      disabled={records.length === 0}
+                    >
                       <Download className="mr-2 h-4 w-4 text-red-500" />
                       PDF
                     </Button>
@@ -406,7 +471,7 @@ export default function Frequency() {
                     <Button
                       variant="secondary"
                       size="sm"
-                      disabled={selectedIds.size === 0}
+                      disabled={selectedMatriculas.size === 0}
                       onClick={() => setIsBulkEditModalOpen(true)}
                     >
                       <Edit className="mr-2 h-4 w-4" />
@@ -414,7 +479,11 @@ export default function Frequency() {
                     </Button>
                     <AlertDialog>
                       <AlertDialogTrigger asChild>
-                        <Button variant="destructive" size="sm" disabled={selectedIds.size === 0}>
+                        <Button
+                          variant="destructive"
+                          size="sm"
+                          disabled={selectedMatriculas.size === 0}
+                        >
                           <Trash2 className="mr-2 h-4 w-4" />
                           Excluir
                         </Button>
@@ -423,7 +492,9 @@ export default function Frequency() {
                         <AlertDialogHeader>
                           <AlertDialogTitle>Excluir registros?</AlertDialogTitle>
                           <AlertDialogDescription>
-                            Esta ação removerá permanentemente {selectedIds.size} registros.
+                            Esta ação removerá permanentemente os espelhos de ponto dos{' '}
+                            {selectedMatriculas.size} colaboradores selecionados (
+                            {selectedRecordIds.length} registros).
                           </AlertDialogDescription>
                         </AlertDialogHeader>
                         <AlertDialogFooter>
@@ -457,8 +528,7 @@ export default function Frequency() {
                   <Upload className="mx-auto h-12 w-12 text-muted-foreground/50 mb-4" />
                   <h3 className="text-lg font-medium">Nenhum dado importado</h3>
                   <p className="text-muted-foreground mt-2 max-w-sm mx-auto">
-                    Faça o upload do espelho de ponto para visualizar os registros de todos os
-                    colaboradores.
+                    Faça o upload do espelho de ponto para visualizar a frequência consolidada.
                   </p>
                   <Button
                     onClick={() => setIsImportModalOpen(true)}
@@ -471,7 +541,6 @@ export default function Frequency() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Clean, responsive data grid. No horizontal scrolling. */}
                   <div className="rounded-md border overflow-hidden w-full bg-background shadow-sm">
                     <div className="overflow-y-auto max-h-[600px] w-full">
                       <Table className="table-fixed w-full border-collapse">
@@ -490,74 +559,58 @@ export default function Frequency() {
                                 aria-label="Selecionar todos"
                               />
                             </TableHead>
-                            <TableHead className="w-[90px] text-xs font-semibold tracking-wider uppercase">
+                            <TableHead className="w-[120px] text-xs font-semibold tracking-wider uppercase">
                               Matrícula
                             </TableHead>
                             <TableHead className="w-auto text-xs font-semibold tracking-wider uppercase">
                               Nome
                             </TableHead>
-                            <TableHead className="w-[18%] hidden md:table-cell text-xs font-semibold tracking-wider uppercase">
+                            <TableHead className="w-[20%] hidden md:table-cell text-xs font-semibold tracking-wider uppercase">
+                              Departamento
+                            </TableHead>
+                            <TableHead className="w-[15%] hidden lg:table-cell text-xs font-semibold tracking-wider uppercase">
                               Localização
                             </TableHead>
-                            <TableHead className="w-[90px] text-xs font-semibold tracking-wider uppercase">
-                              Dia
-                            </TableHead>
-                            <TableHead className="w-[20%] hidden lg:table-cell text-xs font-semibold tracking-wider uppercase">
-                              Batidas
-                            </TableHead>
-                            <TableHead className="w-[110px] text-center text-xs font-semibold tracking-wider uppercase hidden sm:table-cell">
-                              Horas Trab.
-                            </TableHead>
-                            <TableHead className="w-[90px] text-center text-xs font-semibold tracking-wider uppercase">
+                            <TableHead className="w-[110px] text-center text-xs font-semibold tracking-wider uppercase">
                               Ações
                             </TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {paginatedRecords.map((r) => (
+                          {paginatedEmployees.map((e) => (
                             <TableRow
-                              key={r.id}
+                              key={e.matricula}
                               className="group hover:bg-muted/40 transition-colors"
-                              data-state={selectedIds.has(r.id) ? 'selected' : undefined}
+                              data-state={
+                                selectedMatriculas.has(e.matricula) ? 'selected' : undefined
+                              }
                             >
                               <TableCell className="text-center px-2">
                                 <Checkbox
-                                  checked={selectedIds.has(r.id)}
-                                  onCheckedChange={(checked) => handleSelectRow(r.id, !!checked)}
-                                  aria-label={`Selecionar registro ${r.id}`}
+                                  checked={selectedMatriculas.has(e.matricula)}
+                                  onCheckedChange={(checked) =>
+                                    handleSelectRow(e.matricula, !!checked)
+                                  }
+                                  aria-label={`Selecionar colaborador ${e.nome}`}
                                 />
                               </TableCell>
-                              <TableCell className="font-medium text-slate-700">
-                                {r.matricula}
+                              <TableCell className="font-mono text-slate-700">
+                                {e.matricula}
                               </TableCell>
-                              <TableCell className="truncate text-sm pr-4" title={r.nome}>
-                                {r.nome}
+                              <TableCell className="truncate font-medium pr-4" title={e.nome}>
+                                {e.nome}
                               </TableCell>
                               <TableCell
-                                className="truncate text-sm text-muted-foreground hidden md:table-cell pr-4"
-                                title={r.localizacao}
+                                className="truncate text-sm text-slate-500 hidden md:table-cell pr-4"
+                                title={e.departmentName}
                               >
-                                {r.localizacao}
+                                {e.departmentName}
                               </TableCell>
-                              <TableCell className="text-sm">{r.dia}</TableCell>
                               <TableCell
                                 className="truncate text-sm text-slate-500 hidden lg:table-cell pr-4"
-                                title={r.batidas}
+                                title={e.localizacao}
                               >
-                                {r.batidas || '-'}
-                              </TableCell>
-                              <TableCell className="text-center hidden sm:table-cell">
-                                <Badge
-                                  variant={r.horasTrabalhadasDias === '1' ? 'default' : 'outline'}
-                                  className={cn(
-                                    'font-mono text-xs font-semibold',
-                                    r.horasTrabalhadasDias === '1'
-                                      ? 'bg-blue-100 text-blue-700 hover:bg-blue-100'
-                                      : 'text-slate-500 border-slate-200',
-                                  )}
-                                >
-                                  {r.horasTrabalhadasDias}
-                                </Badge>
+                                {e.localizacao}
                               </TableCell>
                               <TableCell className="text-center px-2">
                                 <div className="flex items-center justify-center gap-1">
@@ -566,10 +619,10 @@ export default function Frequency() {
                                     size="icon"
                                     onClick={() =>
                                       setViewingEmployee({
-                                        matricula: r.matricula,
-                                        nome: r.nome,
-                                        departmentName: r.departmentName,
-                                        periodoPonto: r.periodoPonto,
+                                        matricula: e.matricula,
+                                        nome: e.nome,
+                                        departmentName: e.departmentName,
+                                        periodoPonto: e.periodoPonto,
                                       })
                                     }
                                     className="h-8 w-8 text-blue-600 hover:text-blue-700 hover:bg-blue-50"
@@ -581,11 +634,11 @@ export default function Frequency() {
                                     variant="ghost"
                                     size="icon"
                                     onClick={() => {
-                                      setSelectedIds(new Set([r.id]))
+                                      setSelectedMatriculas(new Set([e.matricula]))
                                       setIsBulkEditModalOpen(true)
                                     }}
                                     className="h-8 w-8 text-slate-400 hover:text-slate-700 hover:bg-slate-100"
-                                    title="Editar"
+                                    title="Editar Registros"
                                   >
                                     <Edit className="h-4 w-4" />
                                   </Button>
@@ -593,13 +646,13 @@ export default function Frequency() {
                               </TableCell>
                             </TableRow>
                           ))}
-                          {paginatedRecords.length === 0 && (
+                          {paginatedEmployees.length === 0 && (
                             <TableRow>
                               <TableCell
-                                colSpan={8}
+                                colSpan={6}
                                 className="h-24 text-center text-muted-foreground"
                               >
-                                Nenhum registro encontrado para esta busca.
+                                Nenhum colaborador encontrado para esta busca.
                               </TableCell>
                             </TableRow>
                           )}
@@ -672,7 +725,7 @@ export default function Frequency() {
                       {adminSummary.totalHorasDias.toFixed(2)}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Dias de trabalho acumulados no período.
+                      Dias de trabalho acumulados no período usando regras estritas.
                     </p>
                   </CardContent>
                 </Card>
@@ -689,7 +742,7 @@ export default function Frequency() {
                       {adminSummary.uniqueEmployeesCount}
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
-                      Quantidade de registros únicos avaliados neste filtro.
+                      Quantidade de colaboradores únicos avaliados neste filtro.
                     </p>
                   </CardContent>
                 </Card>
@@ -708,8 +761,8 @@ export default function Frequency() {
       <FrequencyBulkEditModal
         open={isBulkEditModalOpen}
         onOpenChange={setIsBulkEditModalOpen}
-        selectedIds={Array.from(selectedIds)}
-        onClearSelection={() => setSelectedIds(new Set())}
+        selectedIds={selectedRecordIds}
+        onClearSelection={() => setSelectedMatriculas(new Set())}
       />
     </div>
   )

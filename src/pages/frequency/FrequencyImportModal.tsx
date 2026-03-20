@@ -222,7 +222,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
           toast({
             title: 'Importação Concluída',
-            description: `Importação finalizada com sucesso! Processados ${analysisStats.employees} colaboradores.`,
+            description: `Importação finalizada com sucesso! Processados ${analysisStats.employees} colaboradores e ${analysisStats.records} registros de ponto.`,
           })
 
           setTimeout(() => {
@@ -268,7 +268,6 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
     )
   }, [uniqueEmployees, searchTerm])
 
-  // Virtual List Configuration
   const itemHeight = 64
   const containerHeight = 280
   const totalHeight = filteredEmployees.length * itemHeight
@@ -377,7 +376,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                     <div className="grid grid-cols-2 gap-3 text-sm">
                       <div className="bg-background p-4 rounded border border-border/50 shadow-sm">
                         <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                          Quantidade de colaboradores importados
+                          Colaboradores Identificados
                         </span>
                         <span className="font-bold text-foreground text-xl">
                           {analysisStats.employees}
@@ -385,7 +384,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                       </div>
                       <div className="bg-background p-4 rounded border border-border/50 shadow-sm">
                         <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                          Quantidade de registros
+                          Registros Processados
                         </span>
                         <span className="font-bold text-foreground text-xl">
                           {analysisStats.records}
@@ -403,7 +402,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
                       <h4 className="text-sm font-semibold text-foreground">
-                        Colaboradores Identificados
+                        Colaboradores Encontrados
                       </h4>
                       <div className="relative w-64">
                         <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
