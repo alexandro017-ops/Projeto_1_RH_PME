@@ -40,6 +40,9 @@ export type Employee = {
 
   avatarSeed: number
   gender: 'male' | 'female'
+
+  purchaseDate?: string
+  competence?: string
 }
 
 export type Benefit = {

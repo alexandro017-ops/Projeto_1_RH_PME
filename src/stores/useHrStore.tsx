@@ -440,6 +440,8 @@ export function HrProvider({ children }: { children: ReactNode }) {
             vtDiario: data.vtDiario,
             vrDiario: data.vrDiario,
             escala: data.escala || '',
+            purchaseDate: data.purchaseDate,
+            competence: data.competence,
             avatarSeed: Math.floor(Math.random() * 100),
             gender: Math.random() > 0.5 ? 'male' : 'female',
           } as Employee)
