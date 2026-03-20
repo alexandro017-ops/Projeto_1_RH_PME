@@ -47,9 +47,10 @@ export function FrequencyAuditModal({
 
   const getStatus = (d: Date) => {
     const iso = d.toISOString().split('T')[0]
-    if (record.workedDates?.includes(iso)) return 'Dia Trabalhado'
+    if (record.workedDates?.includes(iso)) return 'Trabalhado'
     if (record.absenceDates?.includes(iso)) return 'Falta'
-    if (record.medicalCertificateDates?.includes(iso)) return 'Atestado Médico'
+    if (record.medicalCertificateDates?.includes(iso)) return 'Atestado'
+    if (record.abonoDates?.includes(iso)) return 'Abono'
     return 'Folga / DSR'
   }
 
@@ -90,12 +91,12 @@ export function FrequencyAuditModal({
                           variant="outline"
                           className={cn(
                             'font-medium text-[11px]',
-                            status === 'Dia Trabalhado' &&
+                            status === 'Trabalhado' &&
                               'border-emerald-200 bg-emerald-50 text-emerald-700',
                             status === 'Falta' &&
                               'border-destructive/30 bg-destructive/10 text-destructive',
-                            status === 'Atestado Médico' &&
-                              'border-amber-200 bg-amber-50 text-amber-700',
+                            status === 'Atestado' && 'border-amber-200 bg-amber-50 text-amber-700',
+                            status === 'Abono' && 'border-blue-200 bg-blue-50 text-blue-700',
                             status === 'Folga / DSR' &&
                               'border-muted-foreground/20 bg-muted/50 text-muted-foreground',
                           )}

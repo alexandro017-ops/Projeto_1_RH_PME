@@ -1,5 +1,14 @@
 import { useState } from 'react'
-import { CalendarOff, PlusCircle, UploadCloud, Search, Edit2, Trash2, List } from 'lucide-react'
+import {
+  CalendarOff,
+  PlusCircle,
+  UploadCloud,
+  Search,
+  Edit2,
+  Trash2,
+  List,
+  Download,
+} from 'lucide-react'
 import { Card, CardContent } from '@/components/ui/card'
 import {
   Table,
@@ -42,13 +51,19 @@ export default function Frequency() {
   const [viewDatesFreq, setViewDatesFreq] = useState<FrequencyRecord | null>(null)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
 
-  const getEmployeeName = (id: string) => employees.find((e) => e.id === id)?.name || 'Desconhecido'
+  const getEmployee = (id: string) => employees.find((e) => e.id === id)
 
-  const filtered = frequencies.filter(
-    (f) =>
-      getEmployeeName(f.employeeId).toLowerCase().includes(searchTerm.toLowerCase()) ||
-      f.reason.toLowerCase().includes(searchTerm.toLowerCase()),
-  )
+  const filtered = frequencies.filter((f) => {
+    const emp = getEmployee(f.employeeId)
+    const name = emp?.name || 'Desconhecido'
+    const matricula = f.matricula || emp?.matricula || ''
+    const term = searchTerm.toLowerCase()
+    return (
+      name.toLowerCase().includes(term) ||
+      matricula.toLowerCase().includes(term) ||
+      f.reason.toLowerCase().includes(term)
+    )
+  })
 
   const handleEdit = (freq: FrequencyRecord) => {
     setEditFreq(freq)
@@ -80,6 +95,58 @@ export default function Frequency() {
     setFormOpen(true)
   }
 
+  const handleExportCSV = () => {
+    const headers = [
+      'Matrícula',
+      'Colaborador',
+      'Nº Departamento',
+      'Departamento',
+      'Período Início',
+      'Período Fim',
+      'Motivo',
+      'Dias Trabalhados',
+      'Faltas',
+      'Atestados',
+      'Abonos',
+      'Status',
+    ]
+
+    const csvData = filtered.map((f) => {
+      const emp = getEmployee(f.employeeId)
+      const matricula = f.matricula || emp?.matricula || '-'
+      const deptCode = f.departmentCode || emp?.deptCode || '-'
+      const deptName = f.departmentName || emp?.department || '-'
+      const name = emp?.name || 'Desconhecido'
+
+      return [
+        matricula,
+        name,
+        deptCode,
+        deptName,
+        new Date(f.startDate).toLocaleDateString('pt-BR'),
+        new Date(f.endDate).toLocaleDateString('pt-BR'),
+        f.reason,
+        f.daysWorked,
+        f.absenceDates?.length || 0,
+        f.medicalCertificateDates?.length || 0,
+        f.abonoDates?.length || 0,
+        f.status,
+      ]
+        .map((val) => `"${val}"`)
+        .join(',')
+    })
+
+    const csvContent = [headers.join(','), ...csvData].join('\n')
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.setAttribute('href', url)
+    link.setAttribute('download', `frequencias_${new Date().toISOString().split('T')[0]}.csv`)
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+  }
+
   const currentFilteredIds = filtered.map((f) => f.id)
   const allSelected =
     currentFilteredIds.length > 0 && currentFilteredIds.every((id) => selectedIds.includes(id))
@@ -109,7 +176,7 @@ export default function Frequency() {
             Registre faltas, atestados, férias e importe espelhos de ponto.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           {selectedIds.length > 0 && (
             <AlertDialog>
               <AlertDialogTrigger asChild>
@@ -137,6 +204,9 @@ export default function Frequency() {
               </AlertDialogContent>
             </AlertDialog>
           )}
+          <Button variant="outline" onClick={handleExportCSV} title="Exportar Relatório CSV">
+            <Download className="mr-2 h-4 w-4" /> Exportar
+          </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadCloud className="mr-2 h-4 w-4" /> Importar Ponto
           </Button>
@@ -151,7 +221,7 @@ export default function Frequency() {
           <div className="relative max-w-md w-full">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por colaborador ou motivo..."
+              placeholder="Buscar por colaborador, matrícula ou motivo..."
               className="pl-9 bg-background"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
@@ -170,6 +240,9 @@ export default function Frequency() {
                   />
                 </TableHead>
                 <TableHead>Colaborador</TableHead>
+                <TableHead>Matrícula</TableHead>
+                <TableHead>Nº Departamento</TableHead>
+                <TableHead>Departamento</TableHead>
                 <TableHead>Período</TableHead>
                 <TableHead>Motivo</TableHead>
                 <TableHead className="text-center">Dias Trabalhados</TableHead>
@@ -178,77 +251,93 @@ export default function Frequency() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filtered.map((freq) => (
-                <TableRow
-                  key={freq.id}
-                  className={`hover:bg-muted/30 transition-colors ${
-                    selectedIds.includes(freq.id) ? 'bg-primary/5' : ''
-                  }`}
-                >
-                  <TableCell className="text-center pl-4">
-                    <Checkbox
-                      checked={selectedIds.includes(freq.id)}
-                      onCheckedChange={(checked) => handleSelectOne(freq.id, checked === true)}
-                      aria-label={`Selecionar registro de ${getEmployeeName(freq.employeeId)}`}
-                    />
-                  </TableCell>
-                  <TableCell className="font-medium">{getEmployeeName(freq.employeeId)}</TableCell>
-                  <TableCell>
-                    {new Date(freq.startDate).toLocaleDateString('pt-BR')} -{' '}
-                    {new Date(freq.endDate).toLocaleDateString('pt-BR')}
-                  </TableCell>
-                  <TableCell>{freq.reason}</TableCell>
-                  <TableCell className="text-center font-semibold">{freq.daysWorked}</TableCell>
-                  <TableCell>
-                    <Badge
-                      variant="outline"
-                      className={
-                        freq.status === 'Aprovado'
-                          ? 'border-emerald-500 text-emerald-600'
-                          : freq.status === 'Rejeitado'
-                            ? 'border-destructive text-destructive'
-                            : 'border-amber-500 text-amber-600'
-                      }
-                    >
-                      {freq.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className="text-right pr-4">
-                    <div className="flex justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
-                        onClick={() => setViewDatesFreq(freq)}
-                        title="Auditoria de Frequência"
+              {filtered.map((freq) => {
+                const emp = getEmployee(freq.employeeId)
+                return (
+                  <TableRow
+                    key={freq.id}
+                    className={`hover:bg-muted/30 transition-colors ${
+                      selectedIds.includes(freq.id) ? 'bg-primary/5' : ''
+                    }`}
+                  >
+                    <TableCell className="text-center pl-4">
+                      <Checkbox
+                        checked={selectedIds.includes(freq.id)}
+                        onCheckedChange={(checked) => handleSelectOne(freq.id, checked === true)}
+                        aria-label={`Selecionar registro`}
+                      />
+                    </TableCell>
+                    <TableCell className="font-medium">{emp?.name || 'Desconhecido'}</TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {freq.matricula || emp?.matricula || '-'}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {freq.departmentCode || emp?.deptCode || '-'}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">
+                      {freq.departmentName || emp?.department || '-'}
+                    </TableCell>
+                    <TableCell>
+                      {new Date(freq.startDate).toLocaleDateString('pt-BR')} -{' '}
+                      {new Date(freq.endDate).toLocaleDateString('pt-BR')}
+                    </TableCell>
+                    <TableCell>
+                      <div className="max-w-[200px] truncate" title={freq.reason}>
+                        {freq.reason}
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-center font-semibold">{freq.daysWorked}</TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          freq.status === 'Aprovado'
+                            ? 'border-emerald-500 text-emerald-600'
+                            : freq.status === 'Rejeitado'
+                              ? 'border-destructive text-destructive'
+                              : 'border-amber-500 text-amber-600'
+                        }
                       >
-                        <List className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleEdit(freq)}
-                        title="Editar"
-                      >
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive hover:bg-destructive/10"
-                        onClick={() => handleDelete(freq.id)}
-                        title="Excluir"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+                        {freq.status}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="text-right pr-4">
+                      <div className="flex justify-end gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-blue-600 hover:text-blue-700 hover:bg-blue-100 dark:hover:bg-blue-900/50"
+                          onClick={() => setViewDatesFreq(freq)}
+                          title="Auditoria de Frequência"
+                        >
+                          <List className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleEdit(freq)}
+                          title="Editar"
+                        >
+                          <Edit2 className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                          onClick={() => handleDelete(freq.id)}
+                          title="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
               {filtered.length === 0 && (
                 <TableRow>
                   <TableCell
-                    colSpan={7}
+                    colSpan={10}
                     className="h-32 text-center text-muted-foreground flex flex-col items-center justify-center w-full absolute inset-x-0"
                   >
                     <CalendarOff className="h-8 w-8 mb-2 opacity-20" />
@@ -275,7 +364,9 @@ export default function Frequency() {
         open={!!viewDatesFreq}
         onOpenChange={(o) => !o && setViewDatesFreq(null)}
         record={viewDatesFreq}
-        employeeName={viewDatesFreq ? getEmployeeName(viewDatesFreq.employeeId) : ''}
+        employeeName={
+          viewDatesFreq ? getEmployee(viewDatesFreq.employeeId)?.name || 'Colaborador' : ''
+        }
       />
     </div>
   )

@@ -51,6 +51,7 @@ interface DailyRecord {
   faltas: string
   atestados: string
   batidas: string
+  motivos: string
   _edited?: boolean
 }
 
@@ -170,6 +171,7 @@ export function FrequencyImportModal({
         (h) => h.includes('atestado') || h.includes('afastamento'),
       )
       const idxBatidas = headers.findIndex((h) => h.includes('batida') || h.includes('marcacao'))
+      const idxMotivos = headers.findIndex((h) => h.includes('motivo'))
 
       if (idxMatricula === -1) {
         setParseErrors(['A coluna "Matrícula" é obrigatória.'])
@@ -198,6 +200,7 @@ export function FrequencyImportModal({
           faltas: idxFaltas !== -1 ? columns[idxFaltas]?.trim() : '0',
           atestados: idxAtestados !== -1 ? columns[idxAtestados]?.trim() : '0',
           batidas: idxBatidas !== -1 ? columns[idxBatidas]?.trim() : '',
+          motivos: idxMotivos !== -1 ? columns[idxMotivos]?.trim() : '',
         })
       }
 
@@ -230,14 +233,17 @@ export function FrequencyImportModal({
         map.set(row.matricula, {
           matricula: row.matricula,
           nome: row.nome,
+          departamento: row.departamento,
           worked: 0,
           faltas: 0,
           atestados: 0,
+          abonos: 0,
           minDate: null,
           maxDate: null,
           workedDates: [] as string[],
           absenceDates: [] as string[],
           medicalCertificateDates: [] as string[],
+          abonoDates: [] as string[],
         })
       }
       const s = map.get(row.matricula)
@@ -245,10 +251,12 @@ export function FrequencyImportModal({
       const hr = parseTimeOrNumber(row.horas)
       const f = parseTimeOrNumber(row.faltas)
       const a = parseTimeOrNumber(row.atestados)
+      const motivos = (row.motivos || '').toLowerCase()
 
-      const isWorked = (hr > 0 || row.batidas.length > 3) && f === 0 && a === 0
-      const isAbsence = f > 0
-      const isMedical = a > 0
+      const isAbono = motivos.includes('abono')
+      const isMedical = a > 0 || motivos.includes('atestado') || motivos.includes('médico')
+      const isAbsence = (f > 0 || motivos.includes('falta')) && !isAbono && !isMedical
+      const isWorked = (hr > 0 || row.batidas.length > 3) && !isAbsence && !isMedical && !isAbono
 
       const normDate = normalizeDateStr(row.dia)
 
@@ -271,12 +279,30 @@ export function FrequencyImportModal({
           s.medicalCertificateDates.push(normDate)
         }
       }
+      if (isAbono) {
+        s.abonos++
+        if (normDate && !s.abonoDates.includes(normDate)) {
+          s.abonoDates.push(normDate)
+        }
+      }
     })
 
     return Array.from(map.values()).map((s) => {
       const emp = employees.find((e) => e.matricula === s.matricula)
+      let deptCode = emp?.deptCode
+      let deptName = s.departamento || emp?.department
+
+      // Try to parse code from department string if format is "code - name"
+      if (!deptCode && s.departamento) {
+        const parts = s.departamento.split('-').map((p: string) => p.trim())
+        if (parts.length > 1 && !isNaN(Number(parts[0]))) {
+          deptCode = parts[0]
+          deptName = parts.slice(1).join(' - ')
+        }
+      }
+
       const rule = customerRules.find(
-        (r) => r['Nº DEPARTAMENTO'] === emp?.deptCode || r['NOME'] === emp?.department,
+        (r) => r['Nº DEPARTAMENTO'] === deptCode || r['NOME'] === deptName,
       )
 
       const expectedDays = rule?.vrDias || 22
@@ -288,10 +314,13 @@ export function FrequencyImportModal({
       s.workedDates.sort()
       s.absenceDates.sort()
       s.medicalCertificateDates.sort()
+      s.abonoDates.sort()
 
       return {
         ...s,
         empId: emp?.id,
+        deptCode,
+        deptName,
         periodo:
           rule?.periodoPontoInicio && rule?.periodoPontoFim
             ? `Dia ${rule.periodoPontoInicio} a ${rule.periodoPontoFim}`
@@ -313,18 +342,22 @@ export function FrequencyImportModal({
         .filter((s) => s.empId)
         .map((s) => {
           let reason = 'Trabalho Regular'
-          if (s.faltas > 0 || s.atestados > 0) {
-            reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados})`
+          if (s.faltas > 0 || s.atestados > 0 || s.abonos > 0) {
+            reason = `Ponto Importado (Faltas: ${s.faltas}, Atestados: ${s.atestados}, Abonos: ${s.abonos})`
           }
 
           return {
             employeeId: s.empId,
+            matricula: s.matricula,
+            departmentCode: s.deptCode,
+            departmentName: s.deptName,
             startDate: s.minDate || new Date().toISOString().split('T')[0],
             endDate: s.maxDate || new Date().toISOString().split('T')[0],
             daysWorked: s.worked,
             workedDates: s.workedDates,
             absenceDates: s.absenceDates,
             medicalCertificateDates: s.medicalCertificateDates,
+            abonoDates: s.abonoDates,
             reason,
             status: 'Aprovado',
           }
@@ -387,12 +420,13 @@ export function FrequencyImportModal({
   }
 
   const loadSampleData = () => {
-    setPastedData(`Matrícula\tNome\tDepartamento\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas
-EMP-001\tAna Silva\tTecnologia\t01/05/2024\t08:00\t0\t0\t09:00 - 18:00
-EMP-001\tAna Silva\tTecnologia\t02/05/2024\t08:00\t0\t0\t09:00 - 18:00
-EMP-001\tAna Silva\tTecnologia\t03/05/2024\t00:00\t1\t0\t
-EMP-002\tCarlos Souza\tRH\t01/05/2024\t08:00\t0\t0\t08:00 - 17:00
-EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
+    setPastedData(`Matrícula\tNome\tDepartamento\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas\tMotivo(s)
+EMP-001\tAna Silva\t429 - Tecnologia\t01/05/2024\t08:00\t0\t0\t09:00 - 18:00\t
+EMP-001\tAna Silva\t429 - Tecnologia\t02/05/2024\t08:00\t0\t0\t09:00 - 18:00\t
+EMP-001\tAna Silva\t429 - Tecnologia\t03/05/2024\t00:00\t1\t0\t\tFalta
+EMP-002\tCarlos Souza\t22401001 - RH\t01/05/2024\t08:00\t0\t0\t08:00 - 17:00\t
+EMP-002\tCarlos Souza\t22401001 - RH\t02/05/2024\t00:00\t0\t1\t\tAtestado Médico
+EMP-002\tCarlos Souza\t22401001 - RH\t03/05/2024\t00:00\t0\t0\t\tAbono | Abono (dias)`)
   }
 
   const handleCellChange = (id: string, field: keyof DailyRecord, value: string) => {
@@ -421,12 +455,12 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
         }
       }}
     >
-      <DialogContent className="max-w-6xl max-h-[90vh] overflow-hidden flex flex-col p-0">
+      <DialogContent className="max-w-[90vw] max-h-[95vh] w-full overflow-hidden flex flex-col p-0">
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Importe o relatório de ponto para calcular os dias trabalhados e projeções de
-            reembolso/devolução.
+            Importe o relatório de ponto para mapear o status diário de cada colaborador, incluindo
+            departamentos.
           </DialogDescription>
         </DialogHeader>
 
@@ -498,7 +532,7 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                   className="flex min-h-[200px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 font-mono whitespace-pre"
                   value={pastedData}
                   onChange={(e) => setPastedData(e.target.value)}
-                  placeholder={`Estrutura Esperada:\nMatrícula\tNome\tDia\tHoras Trabalhadas\tFaltas\tAtestados\tBatidas`}
+                  placeholder={`Estrutura Esperada:\nMatrícula\tNome\tDepartamento\tDia\tBatidas\tMotivo(s)`}
                   disabled={isUploading}
                 />
               </div>
@@ -511,7 +545,7 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
               <div className="text-center space-y-2 w-full max-w-md">
                 <h3 className="text-xl font-semibold">Analisando Espelho de Ponto...</h3>
                 <p className="text-sm text-muted-foreground font-medium">
-                  Cruzando dados de frequência com regras de cliente e benefícios.
+                  Mapeando dados de frequência, motivos e status diário...
                 </p>
               </div>
             </div>
@@ -549,7 +583,7 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
               <Tabs defaultValue="detalhes" className="flex-1 flex flex-col min-h-0">
                 <TabsList className="grid w-full grid-cols-3 shrink-0">
                   <TabsTrigger value="detalhes">Detalhes (Registros Diários)</TabsTrigger>
-                  <TabsTrigger value="resumo">Resumo & Reembolsos</TabsTrigger>
+                  <TabsTrigger value="resumo">Resumo Departamentos</TabsTrigger>
                   <TabsTrigger value="dias">Detalhamento de Dias</TabsTrigger>
                 </TabsList>
                 <TabsContent
@@ -562,11 +596,10 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                         <TableHead className="w-10 px-4"></TableHead>
                         <TableHead>Matrícula</TableHead>
                         <TableHead>Nome</TableHead>
+                        <TableHead>Departamento</TableHead>
                         <TableHead>Dia</TableHead>
-                        <TableHead>Horas</TableHead>
-                        <TableHead>Faltas</TableHead>
-                        <TableHead>Atestados</TableHead>
                         <TableHead>Batidas</TableHead>
+                        <TableHead>Motivo(s)</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -604,44 +637,29 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                           </TableCell>
                           <TableCell className="p-0 border-r border-border/50">
                             <EditableCell
+                              value={r.departamento}
+                              onChange={(v) => handleCellChange(r.id, 'departamento', v)}
+                              className="text-muted-foreground"
+                            />
+                          </TableCell>
+                          <TableCell className="p-0 border-r border-border/50">
+                            <EditableCell
                               value={r.dia}
                               onChange={(v) => handleCellChange(r.id, 'dia', v)}
                             />
                           </TableCell>
                           <TableCell className="p-0 border-r border-border/50">
                             <EditableCell
-                              value={r.horas}
-                              onChange={(v) => handleCellChange(r.id, 'horas', v)}
-                              className="font-semibold text-center"
-                            />
-                          </TableCell>
-                          <TableCell className="p-0 border-r border-border/50">
-                            <EditableCell
-                              value={r.faltas}
-                              onChange={(v) => handleCellChange(r.id, 'faltas', v)}
-                              className={
-                                parseTimeOrNumber(r.faltas) > 0
-                                  ? 'text-destructive font-bold text-center'
-                                  : 'text-center'
-                              }
-                            />
-                          </TableCell>
-                          <TableCell className="p-0 border-r border-border/50">
-                            <EditableCell
-                              value={r.atestados}
-                              onChange={(v) => handleCellChange(r.id, 'atestados', v)}
-                              className={
-                                parseTimeOrNumber(r.atestados) > 0
-                                  ? 'text-amber-600 font-bold text-center'
-                                  : 'text-center'
-                              }
+                              value={r.batidas}
+                              onChange={(v) => handleCellChange(r.id, 'batidas', v)}
+                              className="text-muted-foreground"
                             />
                           </TableCell>
                           <TableCell className="p-0">
                             <EditableCell
-                              value={r.batidas}
-                              onChange={(v) => handleCellChange(r.id, 'batidas', v)}
-                              className="text-muted-foreground"
+                              value={r.motivos}
+                              onChange={(v) => handleCellChange(r.id, 'motivos', v)}
+                              className="font-medium"
                             />
                           </TableCell>
                         </TableRow>
@@ -674,12 +692,13 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                     <TableHeader className="bg-muted/50 sticky top-0 z-10 shadow-sm">
                       <TableRow>
                         <TableHead>Colaborador</TableHead>
-                        <TableHead>Ciclo (Regra)</TableHead>
+                        <TableHead>Matrícula</TableHead>
+                        <TableHead>Nº Dept.</TableHead>
+                        <TableHead>Departamento</TableHead>
                         <TableHead className="text-center">Dias Trab.</TableHead>
-                        <TableHead className="text-center">Esperado</TableHead>
-                        <TableHead className="text-right">Devolução VR</TableHead>
-                        <TableHead className="text-right">Reembolso VR</TableHead>
-                        <TableHead className="text-right">Devolução VT</TableHead>
+                        <TableHead className="text-center">Faltas</TableHead>
+                        <TableHead className="text-center">Atestados</TableHead>
+                        <TableHead className="text-center">Abonos</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
@@ -687,54 +706,32 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                         <TableRow key={i}>
                           <TableCell>
                             <div className="font-medium">{s.nome}</div>
-                            <div className="text-xs text-muted-foreground">
-                              Mat: {s.matricula}{' '}
-                              {!s.empId && (
-                                <span className="text-destructive font-bold">(Não Encontrado)</span>
-                              )}
-                            </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="flex items-center gap-1 text-xs">
-                              <Calendar className="h-3 w-3" /> {s.periodo}
-                            </div>
-                          </TableCell>
-                          <TableCell className="text-center font-bold">{s.worked}</TableCell>
-                          <TableCell className="text-center text-muted-foreground">
-                            {s.expectedDays}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            {s.devVR > 0 ? (
-                              <span className="text-destructive font-bold">
-                                R$ {s.devVR.toFixed(2)}
-                              </span>
-                            ) : (
-                              '-'
+                            {!s.empId && (
+                              <div className="text-xs text-destructive font-bold">
+                                (Não Encontrado)
+                              </div>
                             )}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {s.reembVR > 0 ? (
-                              <span className="text-emerald-600 font-bold">
-                                R$ {s.reembVR.toFixed(2)}
-                              </span>
-                            ) : (
-                              '-'
-                            )}
+                          <TableCell className="text-muted-foreground">{s.matricula}</TableCell>
+                          <TableCell className="text-muted-foreground">{s.deptCode}</TableCell>
+                          <TableCell className="text-muted-foreground">{s.deptName}</TableCell>
+                          <TableCell className="text-center font-bold text-emerald-600">
+                            {s.worked}
                           </TableCell>
-                          <TableCell className="text-right">
-                            {s.devVT > 0 ? (
-                              <span className="text-destructive font-bold">
-                                R$ {s.devVT.toFixed(2)}
-                              </span>
-                            ) : (
-                              '-'
-                            )}
+                          <TableCell className="text-center font-semibold text-destructive">
+                            {s.faltas}
+                          </TableCell>
+                          <TableCell className="text-center font-semibold text-amber-600">
+                            {s.atestados}
+                          </TableCell>
+                          <TableCell className="text-center font-semibold text-blue-600">
+                            {s.abonos}
                           </TableCell>
                         </TableRow>
                       ))}
                       {summaryData.length === 0 && (
                         <TableRow>
-                          <TableCell colSpan={7} className="text-center py-6">
+                          <TableCell colSpan={8} className="text-center py-6">
                             Nenhum dado para resumir.
                           </TableCell>
                         </TableRow>
@@ -758,12 +755,8 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                                   ({s.matricula})
                                 </span>
                               </span>
-                              <Badge
-                                variant={
-                                  s.workedDates.length === s.expectedDays ? 'default' : 'secondary'
-                                }
-                              >
-                                {s.workedDates.length} dias trabalhados
+                              <Badge variant="outline">
+                                {s.worked + s.faltas + s.atestados + s.abonos} registros mapeados
                               </Badge>
                             </div>
                           </AccordionTrigger>
@@ -789,47 +782,62 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
                               )}
                             </div>
 
-                            {(s.absenceDates.length > 0 ||
-                              s.medicalCertificateDates.length > 0) && (
-                              <div className="grid grid-cols-2 gap-4">
-                                {s.absenceDates.length > 0 && (
-                                  <div>
-                                    <p className="text-xs font-semibold text-muted-foreground mb-2">
-                                      Faltas ({s.absenceDates.length})
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                      {s.absenceDates.map((d: string, idx: number) => (
-                                        <Badge
-                                          variant="outline"
-                                          key={idx}
-                                          className="bg-destructive/10 text-destructive border-destructive/20 font-mono"
-                                        >
-                                          {d}
-                                        </Badge>
-                                      ))}
-                                    </div>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                              {s.absenceDates.length > 0 && (
+                                <div>
+                                  <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                    Faltas ({s.absenceDates.length})
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {s.absenceDates.map((d: string, idx: number) => (
+                                      <Badge
+                                        variant="outline"
+                                        key={idx}
+                                        className="bg-destructive/10 text-destructive border-destructive/20 font-mono"
+                                      >
+                                        {d}
+                                      </Badge>
+                                    ))}
                                   </div>
-                                )}
-                                {s.medicalCertificateDates.length > 0 && (
-                                  <div>
-                                    <p className="text-xs font-semibold text-muted-foreground mb-2">
-                                      Atestados ({s.medicalCertificateDates.length})
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                      {s.medicalCertificateDates.map((d: string, idx: number) => (
-                                        <Badge
-                                          variant="outline"
-                                          key={idx}
-                                          className="bg-amber-50 text-amber-700 border-amber-200 font-mono"
-                                        >
-                                          {d}
-                                        </Badge>
-                                      ))}
-                                    </div>
+                                </div>
+                              )}
+                              {s.medicalCertificateDates.length > 0 && (
+                                <div>
+                                  <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                    Atestados ({s.medicalCertificateDates.length})
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {s.medicalCertificateDates.map((d: string, idx: number) => (
+                                      <Badge
+                                        variant="outline"
+                                        key={idx}
+                                        className="bg-amber-50 text-amber-700 border-amber-200 font-mono"
+                                      >
+                                        {d}
+                                      </Badge>
+                                    ))}
                                   </div>
-                                )}
-                              </div>
-                            )}
+                                </div>
+                              )}
+                              {s.abonoDates.length > 0 && (
+                                <div>
+                                  <p className="text-xs font-semibold text-muted-foreground mb-2">
+                                    Abonos ({s.abonoDates.length})
+                                  </p>
+                                  <div className="flex flex-wrap gap-2">
+                                    {s.abonoDates.map((d: string, idx: number) => (
+                                      <Badge
+                                        variant="outline"
+                                        key={idx}
+                                        className="bg-blue-50 text-blue-700 border-blue-200 font-mono"
+                                      >
+                                        {d}
+                                      </Badge>
+                                    ))}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
                           </AccordionContent>
                         </AccordionItem>
                       ))}
@@ -851,8 +859,7 @@ EMP-002\tCarlos Souza\tRH\t02/05/2024\t00:00\t0\t1\tAtestado Médico`)
               </div>
               <h3 className="text-2xl font-bold">Frequências Processadas!</h3>
               <p className="text-muted-foreground max-w-md">
-                O espelho de ponto foi importado e as frequências agregadas foram integradas ao
-                histórico de cálculos da folha.
+                O espelho de ponto foi importado com os mapeamentos diários e dados de departamento.
               </p>
 
               <div className="bg-muted/50 p-6 rounded-xl w-full max-w-sm mt-4 grid grid-cols-2 gap-4 text-left border">

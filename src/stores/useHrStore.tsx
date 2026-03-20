@@ -201,6 +201,9 @@ const initialFrequencies: FrequencyRecord[] = [
   {
     id: '1',
     employeeId: '1',
+    matricula: 'EMP-001',
+    departmentCode: '429',
+    departmentName: 'Tecnologia',
     startDate: '2024-05-01',
     endDate: '2024-05-31',
     reason: 'Trabalho Regular',
@@ -209,6 +212,7 @@ const initialFrequencies: FrequencyRecord[] = [
     workedDates: ['2024-05-02', '2024-05-03'],
     absenceDates: ['2024-05-04'],
     medicalCertificateDates: [],
+    abonoDates: [],
   },
 ]
 
