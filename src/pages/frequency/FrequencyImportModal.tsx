@@ -275,13 +275,13 @@ export function FrequencyImportModal({
 
       const hrStr = String(row.horas || '').trim()
       const hasBatidas = row.batidas && row.batidas.trim().length > 0
-      let hr = 0
+      let isWorkedDay = false
 
-      // Strict validation: Must have batidas to count as worked
+      // Strict validation: Must have batidas AND a value > 0 to count as exactly 1 worked day
       if (hasBatidas) {
         const parsed = parseFloat(hrStr.replace(',', '.'))
         if (!isNaN(parsed) && parsed > 0) {
-          hr = parsed
+          isWorkedDay = true
         }
       }
 
@@ -292,8 +292,8 @@ export function FrequencyImportModal({
         if (!s.maxDate || normDate > s.maxDate) s.maxDate = normDate
       }
 
-      if (hr > 0) {
-        s.worked += hr
+      if (isWorkedDay) {
+        s.worked += 1
         if (normDate && !s.workedDates.includes(normDate)) s.workedDates.push(normDate)
       }
 
@@ -411,22 +411,8 @@ export function FrequencyImportModal({
           }
 
           const empDaily = empDailyRaw.map((r) => {
-            const hrStr = String(r.horas || '').trim()
-            const hasBatidas = r.batidas && r.batidas.trim().length > 0
-            let hr = 0
-
-            if (hasBatidas) {
-              const p = parseFloat(hrStr.replace(',', '.'))
-              if (!isNaN(p) && p > 0) {
-                hr = p
-              }
-            }
-
-            let horasTrabalhadas = '0'
-            // Literal Engine mapped specifically to empty/0 or literal value
-            if (hr > 0) {
-              horasTrabalhadas = String(hr)
-            }
+            let horasTrabalhadas = String(r.horas || '').trim()
+            if (!horasTrabalhadas) horasTrabalhadas = '0'
 
             let motivos = r.motivos || ''
             if (!motivos && parseTimeOrNumber(r.faltas) > 0) motivos = 'Falta'
@@ -578,8 +564,8 @@ export function FrequencyImportModal({
         <DialogHeader className="p-6 pb-2 shrink-0">
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
-            Importe o relatório de ponto. O motor de cálculo utilizará a coluna de Horas Trabalhadas
-            para apurar os dias de direito com exatidão.
+            Importe o relatório de ponto. O motor de cálculo utilizará a validação dupla de Batidas
+            + Horas para apurar os dias de direito com exatidão.
           </DialogDescription>
         </DialogHeader>
 

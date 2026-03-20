@@ -65,10 +65,6 @@ const DailyRow = ({
       newTrab = '0'
       newBat = ''
       changed = true
-    } else if (!isAbsence && !isWeekend && w === 0 && val.trim() === '') {
-      newTrab = '1'
-      newBat = '09:00 | 18:00'
-      changed = true
     }
 
     setLocal((prev) => ({
@@ -191,7 +187,6 @@ export function FrequencyFormModal({
         eDate = new Date(year, month + 1, rule.periodoPontoFim)
       }
     } else {
-      // Default to 01 to 30 of the current month
       sDate = new Date(year, month, 1)
       const lastDayOfMonth = new Date(year, month + 1, 0).getDate()
       eDate = new Date(year, month, Math.min(30, lastDayOfMonth))
@@ -214,16 +209,27 @@ export function FrequencyFormModal({
     const newRecords: DailyFrequencyRecord[] = []
     let curr = new Date(s)
     let idCounter = 1
+
+    // Convert existing records to a lookup map to preserve them and avoid overwriting imported data
+    const existingMap = new Map(dailyRecords.map((dr) => [dr.date, dr]))
+
     while (curr <= e && newRecords.length < 65) {
-      const isWeekend = curr.getDay() === 0 || curr.getDay() === 6
-      newRecords.push({
-        id: `gen-${idCounter++}`,
-        date: formatYMD(curr),
-        batidas: isWeekend ? '' : '09:00 | 18:00',
-        horasExtras: '00:00',
-        horasTrabalhadas: isWeekend ? '0' : '1',
-        motivos: isWeekend ? 'Folga / DSR' : '',
-      })
+      const dateStr = formatYMD(curr)
+      const existing = existingMap.get(dateStr)
+
+      if (existing) {
+        newRecords.push(existing)
+      } else {
+        const isWeekend = curr.getDay() === 0 || curr.getDay() === 6
+        newRecords.push({
+          id: `gen-${idCounter++}`,
+          date: dateStr,
+          batidas: isWeekend ? '' : '09:00 | 18:00',
+          horasExtras: '00:00',
+          horasTrabalhadas: isWeekend ? '0' : '1',
+          motivos: isWeekend ? 'Folga / DSR' : '',
+        })
+      }
       curr.setDate(curr.getDate() + 1)
     }
     setDailyRecords(newRecords)
@@ -285,7 +291,28 @@ export function FrequencyFormModal({
       const { startStr, endStr } = getAutoDates(employeeId)
       setStartDate(startStr)
       setEndDate(endStr)
-      generateDays(startStr, endStr)
+
+      const sParts = startStr.split('-')
+      const eParts = endStr.split('-')
+      const s = new Date(Number(sParts[0]), Number(sParts[1]) - 1, Number(sParts[2]))
+      const e = new Date(Number(eParts[0]), Number(eParts[1]) - 1, Number(eParts[2]))
+
+      const newRecords: DailyFrequencyRecord[] = []
+      let curr = new Date(s)
+      let idCounter = 1
+      while (curr <= e && newRecords.length < 65) {
+        const isWeekend = curr.getDay() === 0 || curr.getDay() === 6
+        newRecords.push({
+          id: `gen-init-${idCounter++}`,
+          date: formatYMD(curr),
+          batidas: isWeekend ? '' : '09:00 | 18:00',
+          horasExtras: '00:00',
+          horasTrabalhadas: isWeekend ? '0' : '1',
+          motivos: isWeekend ? 'Folga / DSR' : '',
+        })
+        curr.setDate(curr.getDate() + 1)
+      }
+      setDailyRecords(newRecords)
     }
   }, [employeeId, open, initialData, customerRules])
 
@@ -293,7 +320,7 @@ export function FrequencyFormModal({
     setDailyRecords((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: val } : r)))
   }
 
-  // Real-time synchronization of footer values
+  // Real-time synchronization of footer values with Dual Layer Validation (Value + Clock-ins = literal count)
   const summary = useMemo(() => {
     let worked = 0,
       absences = 0,
@@ -301,7 +328,10 @@ export function FrequencyFormModal({
       abonos = 0
     dailyRecords.forEach((dr) => {
       const w = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
-      if (w > 0) worked += w
+      const hasBatidas = dr.batidas && dr.batidas.trim().length > 0
+
+      if (w > 0 && hasBatidas) worked += 1
+
       const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absences++
       if (m.includes('atestado') || m.includes('médico') || m.includes('medico')) medical++
@@ -326,7 +356,10 @@ export function FrequencyFormModal({
 
     dailyRecords.forEach((dr) => {
       const t = parseFloat(dr.horasTrabalhadas.replace(',', '.') || '0')
-      if (t > 0) workedDates.push(dr.date)
+      const hasBatidas = dr.batidas && dr.batidas.trim().length > 0
+
+      if (t > 0 && hasBatidas) workedDates.push(dr.date)
+
       const m = (dr.motivos || '').toLowerCase()
       if (m.includes('falta')) absenceDates.push(dr.date)
       if (m.includes('atestado') || m.includes('médico') || m.includes('medico'))
@@ -401,7 +434,7 @@ export function FrequencyFormModal({
               <Button
                 variant="secondary"
                 onClick={() => generateDays(startDate, endDate)}
-                title="Recriar a tabela com base nas datas selecionadas"
+                title="Recriar a tabela preservando os dados já importados/inseridos"
               >
                 Gerar Dias
               </Button>
