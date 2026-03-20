@@ -1,5 +1,5 @@
-import { useState, useRef } from 'react'
-import { UploadCloud, File, CheckCircle2, AlertCircle, Image as ImageIcon } from 'lucide-react'
+import { useState, useRef, useMemo } from 'react'
+import { UploadCloud, File, CheckCircle2, AlertCircle, Search } from 'lucide-react'
 import {
   Dialog,
   DialogContent,
@@ -10,6 +10,8 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
+import { Input } from '@/components/ui/input'
+import { Badge } from '@/components/ui/badge'
 import { useToast } from '@/hooks/use-toast'
 import { useHrStore } from '@/stores/useHrStore'
 import { FrequencyRecord } from '@/lib/types'
@@ -32,6 +34,9 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const [previewData, setPreviewData] = useState<FrequencyRecord[]>([])
   const [analysisStats, setAnalysisStats] = useState({ employees: 0, records: 0, period: '' })
+
+  const [searchTerm, setSearchTerm] = useState('')
+  const [scrollTop, setScrollTop] = useState(0)
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
@@ -67,39 +72,38 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
 
   const generateMockParsedData = async (): Promise<FrequencyRecord[]> => {
     return new Promise((resolve) => {
-      // Simulate real calculation latency for 1000+ records
       setTimeout(() => {
         const records: FrequencyRecord[] = []
-        const totalDays = 28 // Capturing full period for February
-        const numEmployees = 1050 // Scalable data import engine requirement
+        const totalDays = 28
+        const numEmployees = 1050
 
         const baseEmployees = [
           {
             nome: 'CAROLINE MARTINS FREIRE LEITE',
-            departamento: '14401001',
-            departmentName: 'Administração de Pessoal',
-            dataAdmissao: '24/02/2025',
+            dep: '14401001',
+            dName: 'Adm de Pessoal',
+            adm: '24/02/2025',
             cargo: 'ASSISTENTE DE BACKOFFICE',
           },
           {
             nome: 'JOÃO SILVA SANTOS',
-            departamento: '14401002',
-            departmentName: 'Vendas',
-            dataAdmissao: '10/01/2024',
+            dep: '14401002',
+            dName: 'Vendas',
+            adm: '10/01/2024',
             cargo: 'VENDEDOR SR',
           },
           {
             nome: 'MARIA SOUZA OLIVEIRA',
-            departamento: '14401001',
-            departmentName: 'Administração de Pessoal',
-            dataAdmissao: '05/03/2023',
+            dep: '14401001',
+            dName: 'Adm de Pessoal',
+            adm: '05/03/2023',
             cargo: 'ANALISTA DE RH',
           },
           {
             nome: 'CARLOS EDUARDO LIMA',
-            departamento: '14401003',
-            departmentName: 'TI',
-            dataAdmissao: '12/08/2022',
+            dep: '14401003',
+            dName: 'TI',
+            adm: '12/08/2022',
             cargo: 'DESENVOLVEDOR',
           },
         ]
@@ -112,60 +116,35 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
             const dateStr = `${d.toString().padStart(2, '0')}/02/2026`
             const isWeekend = d % 7 === 0 || d % 7 === 1
 
-            // Smart Calculation Engine Logic Definitions
-            const isFalta = d === 10 || (i === 0 && d === 18)
-            const isFullAbono = d === 13 || (i % 5 === 0 && d === 21)
-            const isPartialAbono = d === 20 || (i % 3 === 0 && d === 25)
-
-            let entrada1 = '-'
-            let saida1 = '-'
-            let entrada2 = '-'
-            let saida2 = '-'
-            let batidas = '-'
-            let horasTrab = '-'
-            let horasTrabDias = '0'
-            let motivos = ''
+            let entrada1 = '-',
+              saida1 = '-',
+              entrada2 = '-',
+              saida2 = '-'
+            let batidas = '-',
+              horasTrab = '-',
+              horasTrabDias = '0',
+              motivos = ''
 
             if (isWeekend) {
               horasTrab = '-'
-              horasTrabDias = '0'
-            } else if (isFalta) {
-              // Absence: Zero clock-ins and no excuse
-              horasTrab = '00:00'
-              motivos = 'Falta'
-              horasTrabDias = '0'
-            } else if (isFullAbono) {
-              // Full Excuse: Zero clock-ins, but has excuse
-              horasTrab = '00:00'
-              motivos = 'Abono'
-              horasTrabDias = '0'
-            } else if (isPartialAbono) {
-              // Partial Excuse: Has clock-ins, rest is excused -> Counts as 1 worked day
-              entrada1 = '09:00'
-              saida1 = '11:00'
-              batidas = '09:00 | 11:00'
-              horasTrab = '02:00'
-              horasTrabDias = '1' // CRITICAL: Any day with punch = 1
-              motivos = 'Abono'
             } else {
-              // Normal Worked Day
               entrada1 = '09:00'
               saida1 = '12:30'
               entrada2 = '13:30'
               saida2 = '16:00'
               batidas = '09:00 | 12:30 | 13:30 | 16:00'
               horasTrab = '06:00'
-              horasTrabDias = '1' // CRITICAL: Any day with punch = 1
+              horasTrabDias = '1'
             }
 
             records.push({
               id: `freq-${matricula}-${d}-${Date.now()}`,
-              matricula: matricula,
+              matricula,
               nome: `${template.nome}${i > 3 ? ` (${i})` : ''}`,
               cargo: template.cargo,
-              dataAdmissao: template.dataAdmissao,
-              departamento: template.departamento,
-              departmentName: template.departmentName,
+              dataAdmissao: template.adm,
+              departamento: template.dep,
+              departmentName: template.dName,
               periodoPonto: '01/02/2026 a 28/02/2026',
               localizacao: 'São Paulo/SP',
               dia: dateStr,
@@ -176,12 +155,11 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               batidas,
               horasTrabalhadas: horasTrab,
               horasTrabalhadasDias: horasTrabDias,
-              motivos: motivos,
+              motivos,
               escala: '5X2 - 09:00 AS 16:00',
             })
           }
         }
-
         resolve(records)
       }, 800)
     })
@@ -212,7 +190,6 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           setStatus('analyzing')
           setProgress(0)
 
-          // Trigger pre-analysis
           generateMockParsedData().then((data) => {
             const uniqueEmps = new Set(data.map((r) => r.matricula)).size
             setPreviewData(data)
@@ -265,7 +242,42 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
     setProgress(0)
     setStatus('idle')
     setPreviewData([])
+    setSearchTerm('')
+    setScrollTop(0)
   }
+
+  const uniqueEmployees = useMemo(() => {
+    const map = new Map<string, { matricula: string; nome: string; departamento: string }>()
+    previewData.forEach((record) => {
+      if (record.matricula && !map.has(record.matricula)) {
+        map.set(record.matricula, {
+          matricula: record.matricula,
+          nome: record.nome || 'Sem Nome',
+          departamento: record.departmentName || record.departamento || 'N/A',
+        })
+      }
+    })
+    return Array.from(map.values())
+  }, [previewData])
+
+  const filteredEmployees = useMemo(() => {
+    if (!searchTerm) return uniqueEmployees
+    const lower = searchTerm.toLowerCase()
+    return uniqueEmployees.filter(
+      (e) => e.nome.toLowerCase().includes(lower) || e.matricula.toLowerCase().includes(lower),
+    )
+  }, [uniqueEmployees, searchTerm])
+
+  // Virtual List Configuration
+  const itemHeight = 64
+  const containerHeight = 280
+  const totalHeight = filteredEmployees.length * itemHeight
+  const startIndex = Math.max(0, Math.floor(scrollTop / itemHeight) - 2)
+  const endIndex = Math.min(
+    filteredEmployees.length - 1,
+    Math.floor((scrollTop + containerHeight) / itemHeight) + 2,
+  )
+  const visibleEmployees = filteredEmployees.slice(startIndex, endIndex + 1)
 
   return (
     <Dialog
@@ -280,7 +292,7 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
           <Button variant="outline">Importar Planilha</Button>
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Importar Espelho de Ponto</DialogTitle>
           <DialogDescription>
@@ -353,33 +365,95 @@ export function FrequencyImportModal({ children, open, onOpenChange }: Frequency
               )}
 
               {status === 'pre-analysis' && (
-                <div className="bg-primary/5 border border-primary/20 rounded-md p-4 space-y-3 animate-in fade-in zoom-in-95">
-                  <div className="flex items-center gap-2 text-primary font-medium text-sm">
-                    <CheckCircle2 className="h-5 w-5" />
-                    Pré-análise Concluída
+                <div className="space-y-6 animate-in fade-in zoom-in-95">
+                  <div className="bg-primary/5 border border-primary/20 rounded-md p-5 space-y-4">
+                    <div className="flex items-center gap-2 text-primary font-medium text-sm">
+                      <CheckCircle2 className="h-5 w-5" />
+                      <span>Pré-análise Concluída</span>
+                      <span className="ml-auto text-xs font-normal text-muted-foreground bg-primary/10 px-2 py-1 rounded-md">
+                        Colunas obrigatórias validadas
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3 text-sm">
+                      <div className="bg-background p-4 rounded border border-border/50 shadow-sm">
+                        <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
+                          Quantidade de colaboradores importados
+                        </span>
+                        <span className="font-bold text-foreground text-xl">
+                          {analysisStats.employees}
+                        </span>
+                      </div>
+                      <div className="bg-background p-4 rounded border border-border/50 shadow-sm">
+                        <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
+                          Quantidade de registros
+                        </span>
+                        <span className="font-bold text-foreground text-xl">
+                          {analysisStats.records}
+                        </span>
+                      </div>
+                      <div className="bg-background p-3 rounded border border-border/50 col-span-2">
+                        <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
+                          Período Identificado
+                        </span>
+                        <span className="font-bold text-foreground">{analysisStats.period}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div className="bg-background p-3 rounded border border-border/50 shadow-sm">
-                      <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                        Quantidade de colaboradores importados
-                      </span>
-                      <span className="font-bold text-foreground text-lg">
-                        {analysisStats.employees}
-                      </span>
+
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-semibold text-foreground">
+                        Colaboradores Identificados
+                      </h4>
+                      <div className="relative w-64">
+                        <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                        <Input
+                          placeholder="Buscar por nome ou matrícula..."
+                          value={searchTerm}
+                          onChange={(e) => setSearchTerm(e.target.value)}
+                          className="h-9 pl-9 text-xs bg-muted/30"
+                        />
+                      </div>
                     </div>
-                    <div className="bg-background p-3 rounded border border-border/50 shadow-sm">
-                      <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                        Quantidade de registros
-                      </span>
-                      <span className="font-bold text-foreground text-lg">
-                        {analysisStats.records}
-                      </span>
-                    </div>
-                    <div className="bg-background p-2 rounded border border-border/50 col-span-2">
-                      <span className="text-muted-foreground block text-[11px] uppercase tracking-wider mb-1">
-                        Período Identificado
-                      </span>
-                      <span className="font-bold text-foreground">{analysisStats.period}</span>
+
+                    <div
+                      onScroll={(e) => setScrollTop(e.currentTarget.scrollTop)}
+                      className="h-[280px] overflow-auto border rounded-md bg-background relative shadow-inner"
+                    >
+                      {filteredEmployees.length === 0 ? (
+                        <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+                          Nenhum colaborador encontrado para a busca.
+                        </div>
+                      ) : (
+                        <div style={{ height: totalHeight }} className="w-full relative">
+                          {visibleEmployees.map((emp, idx) => {
+                            const actualIndex = startIndex + idx
+                            const top = actualIndex * itemHeight
+                            return (
+                              <div
+                                key={emp.matricula}
+                                style={{ top, height: itemHeight }}
+                                className="absolute w-full px-4 py-3 border-b flex items-center justify-between hover:bg-muted/50 transition-colors group"
+                              >
+                                <div className="flex flex-col gap-1">
+                                  <span className="font-medium text-sm text-foreground group-hover:text-primary transition-colors">
+                                    {emp.nome}
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    Matrícula: <span className="font-mono">{emp.matricula}</span>
+                                  </span>
+                                </div>
+                                <Badge
+                                  variant="secondary"
+                                  className="text-[10px] uppercase font-medium bg-muted"
+                                >
+                                  {emp.departamento}
+                                </Badge>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>
